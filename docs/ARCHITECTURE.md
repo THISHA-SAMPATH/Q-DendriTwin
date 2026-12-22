@@ -1,0 +1,295 @@
+# Architecture
+
+Status: **designed, not yet implemented.** The FastAPI application arrives in
+Milestone 2 and the frontend in Milestone 1. This document is the contract those
+milestones build against.
+
+---
+
+## 1. Shape of the system
+
+A **modular monolith**, not microservices. On a 3.69 GB machine, every extra
+process is memory that the application does not get, and there is no concurrency
+requirement that would justify the split.
+
+```
+C:\Users\Admin\Downloads\Q-DendriTwin\
+├── backend/
+│   ├── app/                     # web layer — knows HTTP, knows nothing about science
+│   │   ├── main.py              # app factory, CORS, static mount, lifespan
+│   │   ├── config.py            # pydantic-settings, reads .env
+│   │   ├── logging.py           # structured JSON logging
+│   │   ├── errors.py            # centralised exception handlers
+│   │   ├── routers/             # scans, inference, federated, qkd, drugs, twin, health
+│   │   ├── schemas/             # Pydantic models — the single source of API truth
+│   │   ├── services/            # orchestration, job lifecycle, transactions
+│   │   ├── adapters/            # one Protocol per scientific module + fakes
+│   │   ├── db/                  # SQLAlchemy models, session, Alembic migrations
+│   │   ├── jobs/                # single asyncio worker + job registry
+│   │   └── telemetry/           # WebSocket hub, pub/sub, ring buffer
+│   ├── modules/                 # pure science — no web imports, independently testable
+│   │   ├── dendritic/
+│   │   ├── quantum_qkd/
+│   │   ├── federated/
+│   │   ├── quantum_drug/
+│   │   └── digital_twin/
+│   └── tests/
+├── frontend/
+├── notebooks/                   # Colab/Kaggle training, self-contained
+├── experiments/                 # experiment configs; outputs go to D:\qdt\runs
+└── docs/
+```
+
+### The one hard rule
+
+`modules/` never imports FastAPI. `app/` never imports torch at module scope.
+
+This is what makes the split Python environments possible: the API layer runs in
+`qdt-serve` (188 MB) without torch or RDKit present, loading heavy adapters lazily
+or talking to artefacts on disk. It also means the science is testable without a
+server, and the server is testable without models, using the `fake` adapters.
+
+---
+
+## 2. Adapter protocols
+
+Each scientific module is reached through exactly one typed interface, with at
+least two implementations: the real one and a clearly-labelled fake.
+
+| Protocol | Real implementation | Fake |
+|---|---|---|
+| `SegmenterProtocol` | ONNX Runtime session | fixed mask from a fixture |
+| `RuleEngineProtocol` | pruned dendritic head | canned rule set |
+| `QKDProtocol` | decoy-state BB84 simulator | deterministic pass/abort |
+| `StrategyProtocol` | Flower, else direct FedAvg (ADR-0005) | identity aggregation |
+| `ScreenerProtocol` | PennyLane quantum kernel / sklearn RBF | fixed ranking |
+| `MesherProtocol` | marching cubes on pseudo-volume | unit cube |
+
+Fakes exist so the full pipeline integration test runs in under five seconds with
+no models present. **Fake data is always labelled as such in API responses and is
+rendered with a visible badge in the UI**, so a demo can never look connected to a
+real model when it is not.
+
+---
+
+## 3. Provenance as a type
+
+Per ADR-0004 and `CLAUDE.md` §4, every quantitative value crossing the API
+boundary carries its provenance.
+
+```python
+class Provenance(StrEnum):
+    MEASURED     = "measured"      # read directly from a real source
+    DERIVED      = "derived"       # computed from measured data
+    SIMULATED    = "simulated"     # output of a physical-process simulation
+    SYNTHETIC    = "synthetic"     # artificially generated, no real counterpart
+    ILLUSTRATIVE = "illustrative"  # explanatory representation, not a result
+
+
+class Quantity(BaseModel):
+    value: float
+    unit: str | None = None
+    provenance: Provenance
+    ci_low: float | None = None
+    ci_high: float | None = None
+    note: str | None = None
+```
+
+A contract test enumerates every numeric field in every response schema and fails
+if one is not wrapped in `Quantity` or otherwise carrying provenance. The frontend
+has a matching rule: a `Quantity` renders through one component, and that
+component always draws the badge.
+
+Every response additionally carries a run envelope:
+
+```python
+class RunMeta(BaseModel):
+    run_id: str
+    git_sha: str
+    seed: int
+    model_version: str | None
+    created_at: datetime
+```
+
+So any screenshot traces back to a reproducible run.
+
+---
+
+## 4. Data flow
+
+### Per-scan path
+
+```
+POST /scans (multipart)
+   └─ store blob at D:\qdt\runs\{scan_id}\input.png, insert row, return scan_id
+
+POST /scans/{id}/analyze
+   └─ enqueue job → single asyncio worker
+        ├─ segmenter   → mask.png            (DERIVED)
+        ├─ radiomics   → features.json       (DERIVED)
+        ├─ dendritic   → label, confidence   (DERIVED)
+        ├─ rules       → rules.json          (DERIVED)
+        └─ mesher      → twin.glb            (ILLUSTRATIVE)
+   └─ progress over WebSocket; result at GET /scans/{id}/result
+```
+
+### Per-round path (separate lifecycle, not per scan)
+
+```
+POST /federated/rounds {clients, eve}
+   └─ for each client, sequentially:
+        ├─ QKD session → {qber, Y1_lower, e1_upper, key_rate}   (SIMULATED)
+        ├─ if key_rate <= 0 or PNS yield check fails → ABORT, record reason
+        └─ else AES-256-GCM(weights) → accepted
+   └─ FedAvg over accepted updates → new global weights
+   └─ telemetry streamed throughout
+```
+
+The 2.5-second end-to-end target applies to the per-scan path with federated and
+screening results **cached**, not recomputed. Recomputing a decoy-state analysis
+per scan would be wasteful and is not done.
+
+---
+
+## 5. API contract
+
+```
+GET    /health                                  → {status, version, git_sha}
+
+POST   /scans                      multipart    → {scan_id, sha256}
+GET    /scans/{id}                              → ScanMeta
+POST   /scans/{id}/analyze                      → {job_id}
+GET    /scans/{id}/result                       → DiagnosticResult
+GET    /scans/{id}/mesh.glb                     → binary
+
+GET    /jobs/{job_id}                           → {state, progress, error?}
+
+POST   /qkd/sessions   {distance_km, mu_s, mu_d, pulses, attack}
+                                                → QKDSession
+GET    /qkd/keyrate-curve?d_min&d_max&steps     → [{distance_km, rate, qber}]
+
+POST   /federated/rounds  {clients, epochs, eve}→ {round_id}
+GET    /federated/rounds/{id}                   → FederatedRound
+WS     /ws/telemetry                            → TelemetryEvent stream
+
+POST   /drugs/screen  {target, backend, top_k}  → ScreeningResult
+GET    /drugs/compare?target                    → {quantum: Metrics, classical: Metrics}
+
+GET    /twin/{scan_id}/stiffness                → StiffnessField  (SYNTHETIC)
+POST   /copilot/report  {scan_id}               → ClinicalReport
+```
+
+The TypeScript client is generated from FastAPI's OpenAPI schema with
+`openapi-typescript`. Hand-written clients drift from the backend within a week,
+so none is written by hand.
+
+---
+
+## 6. Persistence
+
+SQLite with WAL mode, through SQLAlchemy, with Alembic migrations from the first
+commit. No Postgres: there is no concurrency requirement and no memory to spare.
+`CLAUDE.md` §5 asks to avoid unnecessary database infrastructure; SQLite is a
+single file with no server process, so it does not introduce infrastructure.
+
+```
+scans(id, sha256, path, width, height, source_dataset, created_at)
+analyses(id, scan_id, model_version, label, confidence, dice, latency_ms, seed, git_sha)
+rules(id, analysis_id, expression, support, fidelity, rank)
+qkd_sessions(id, distance_km, mu_s, mu_d, pulses, qber, y1_lower, e1_upper,
+             key_rate, attack, decision, abort_reason, created_at)
+fed_rounds(id, n_clients, eve, status, global_metric, created_at)
+fed_updates(id, round_id, client_id, qkd_session_id, bytes, accepted, reason)
+screenings(id, target, backend, roc_auc, ci_low, ci_high, n_compounds, seed)
+compound_scores(id, screening_id, source_id, smiles, score, rank)
+```
+
+Large artefacts — masks, meshes, weights — live on disk under
+`D:\qdt\runs\{id}\`. The database stores paths and hashes, never blobs.
+
+---
+
+## 7. Jobs and concurrency
+
+A single in-process asyncio worker with an in-memory job registry. No Celery, no
+Redis, no message broker. Each would cost hundreds of megabytes for a system that
+runs one job at a time by design. Jobs are idempotent and keyed by scan id, so a
+repeat request returns the existing job rather than starting a second one.
+
+---
+
+## 8. Frontend
+
+React 18 + TypeScript + Vite, with the stack named in `CLAUDE.md` §6.
+
+```
+frontend/src/
+├── app/            # router, providers, layout shell
+├── features/
+│   ├── diagnostics/    # upload, mask overlay, rule tree
+│   ├── security/       # QBER, decoy stats, key rate, client status, Eve toggle
+│   ├── twin/           # 3D viewport, overlays, measurements
+│   ├── pharmacology/   # ranked compounds, quantum vs classical
+│   └── copilot/        # structured report
+├── components/
+│   ├── ui/             # shadcn/ui primitives
+│   └── provenance/     # Quantity renderer + badges — the only way a number renders
+├── lib/                # generated API client, WS client, formatters
+└── design/             # tokens, theme
+```
+
+Three.js is used through React Three Fiber and Drei. Imperative Three.js inside
+React is a maintenance trap and is avoided.
+
+Charts use Apache ECharts, per `CLAUDE.md` §6. ECharts `markArea` and `markLine`
+cover the QBER threshold bands and abort markers that the security panel needs,
+so no second charting library is introduced.
+
+---
+
+## 9. Configuration
+
+`pydantic-settings`, reading `.env`, with `.env.example` committed and `.env`
+ignored. Key settings:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `QDT_DATA_ROOT` | `D:\qdt` | Datasets, runs, models |
+| `QDT_DB_URL` | `sqlite:///{DATA_ROOT}/qdt.sqlite` | Metadata store |
+| `QDT_MODEL_DIR` | `{DATA_ROOT}/models` | ONNX artefacts |
+| `QDT_ADAPTERS` | `fake` | `fake` or `real` per module |
+| `QDT_MAX_TRIANGLES` | `8000` | Mesh budget, lowered for HD 4600 |
+| `QDT_LOG_LEVEL` | `INFO` | Structured logging level |
+
+No secrets are required by the application. Nothing is hard-coded.
+
+---
+
+## 10. Deployment
+
+Local only, zero cloud cost.
+
+- `scripts/dev.ps1` — uvicorn with reload, for backend work.
+- `scripts/demo.ps1` — builds the frontend to static assets, mounts them on
+  FastAPI, serves everything from one process on one port. This is the rehearsed
+  demo configuration, because running Vite and Python together does not fit in
+  3.69 GB.
+- Training happens in Colab or Kaggle notebooks that write `.onnx` to Drive; the
+  artefact is downloaded by hand into `D:\qdt\models\`. Weights are never
+  committed. `models/MANIFEST.json` records sha256, source notebook and metrics.
+
+---
+
+## 11. Module boundaries
+
+Each `modules/*` package:
+
+- exposes exactly one entry point,
+- accepts plain arrays and dataclasses, returns dataclasses,
+- performs no I/O beyond explicitly passed paths,
+- takes an injected RNG seed,
+- imports no other module.
+
+Cross-module data travels as serialised artefacts on disk, never as Python
+imports. This keeps the environments genuinely independent and makes each module
+reproducible on its own in a notebook.

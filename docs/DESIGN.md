@@ -1,0 +1,195 @@
+# Design
+
+The visual identity and the reasoning behind it. For the token values as
+actually implemented, see `docs/DESIGN_SYSTEM.md`; for how to build a component
+against them, `docs/COMPONENT_GUIDELINES.md`.
+
+Status: **implemented in Milestone 1** and running. Verified in a real browser,
+not only in a passing build.
+
+---
+
+## 1. Concept: Clinical Instrument
+
+This is a measurement device, not a marketing site. Every pixel either carries
+information or gets out of the way. Credibility comes from precision and
+restraint — which is also, conveniently, the project's scientific argument.
+
+What the interface is trying to earn is a specific reaction from a technical
+reader: *this person knows what they measured and what they did not*. A design
+that oversells would work against the research.
+
+### Deliberately avoided
+
+Cyberpunk "quantum" aesthetics: neon on black, glow, particle fields,
+glassmorphism, gradient washes, oversized type, decorative motion. These read as
+mockup. A reviewer who sees a glowing hexagon grid discounts the science behind
+it, and they are usually right to.
+
+### References
+
+Instrument interfaces rather than consumer dashboards — Palantir Foundry for
+dense multi-source operator views, Linear for restraint under density, 3D Slicer
+and Horos for viewport conventions clinicians already trust, Siemens syngo for
+diagnostic panel grammar, Observable Plot for annotation-first charting.
+
+---
+
+## 2. The central idea: provenance has visual grammar
+
+This is the design decision that matters most, and it is the one that makes the
+interface specific to this project rather than generically tasteful.
+
+The project's integrity rules require every value to be labelled MEASURED,
+DERIVED, SIMULATED, SYNTHETIC or ILLUSTRATIVE. Most projects would satisfy that
+with a tooltip and move on. Here it is rendered:
+
+| Provenance | Value treatment | Badge |
+|---|---|---|
+| `measured` | Plain. It is the baseline the others deviate from. | None |
+| `derived` | Thin rule under the value | `DERIV` |
+| `simulated` | Dotted left border | `SIM`, amber |
+| `synthetic` | Diagonal hatch behind the value | `SYNTH`, orange |
+| `illustrative` | Italic | `ILLUS`, teal |
+
+A reader learns the grammar in a few seconds and can then tell a measurement
+from a simulation at a glance, from across a room, in greyscale, and with any
+form of colour blindness — because the distinction is carried by border style,
+texture and slant, never by hue alone.
+
+It is enforced in code. `QuantityValue` is the only component that renders a
+number, and a value arriving without a valid provenance label **throws in
+development** and renders a red `UNLABELLED VALUE` marker in production. An
+unlabelled number in a scientific interface is worse than no number, because the
+reader has no way to tell what they are looking at. Failing loudly is correct.
+
+---
+
+## 3. Colour
+
+### Surfaces
+
+Deep desaturated slate with a slight teal cast. Dark is the **primary** theme
+because it is the correct viewing condition for medical imagery; light exists as
+a printable report surface and is forced on in `@media print`.
+
+Adjacent surfaces sit about **1.08:1** apart in luminance. That is deliberate and
+would be a defect in a consumer product: elevation here is carried by **hairline
+rings**, not by brightness steps, which is how instrument panels read and which
+keeps the eye on the data rather than on the furniture.
+
+### The accent
+
+One teal, from the `#0F4C5C` family named in the project instructions. In the
+dark theme it steps up to `#2BA8C4` (6.31:1 against the panel surface); in the
+light theme it is `#0F4C5C` itself (9.51:1 on white). It marks primary actions
+and measured data. It is used for nothing decorative.
+
+### Status colour is rationed
+
+The four status steps are **reserved for security and safety state**. They are
+never reused as a series colour and never appear as decoration. This is what
+makes an amber QBER reading unmistakable rather than just another coloured thing
+on a colourful screen.
+
+Every status ships as **icon + label**, never colour alone. That pairing is also
+what makes the amber and orange steps usable on the light report surface, where
+they sit below 3:1 by design.
+
+### The series palette was validated, not chosen
+
+Categorical colours come from the dataviz reference palette in its **validated
+order**, and the order is the colour-blindness-safety mechanism, not a cosmetic
+choice. It was re-validated against *this project's own surfaces* rather than the
+defaults, because contrast results are only meaningful against the surface the
+chart actually renders on:
+
+| Theme | Surface | Result |
+|---|---|---|
+| Dark | `#111A1D` | **All checks pass.** Worst adjacent CVD ΔE 10.1, normal-vision ΔE 21.1, all eight clear 3:1. |
+| Light | `#FFFFFF` | No failures. Four slots below 3:1, which triggers the documented **relief rule** — visible direct labels or a table view, both of which the chart layer will ship. |
+
+Scatter, bubble, choropleth and small-multiple forms compare *all* pairs rather
+than adjacent ones, and no four of these eight hues clear the all-pairs floors in
+both themes. Those forms therefore cap at **three** series; past three, fold into
+"Other" or facet. `ALL_PAIRS_SERIES_CAP` in `src/design/tokens.ts` encodes this.
+
+---
+
+## 4. Typography
+
+Inter Tight for the interface. **JetBrains Mono with tabular figures for every
+number**, so telemetry digits do not jitter as values update — a small thing that
+makes a live dashboard feel like an instrument instead of a webpage.
+
+A compact scale (12 / 13 / 14 / 16 / 20 / 28) because density matters more than
+drama here. All-caps letterspaced text is permitted in exactly one place: panel
+labels.
+
+---
+
+## 5. Motion
+
+120–200 ms, ease-out, opacity and small transforms only. `prefers-reduced-motion`
+is honoured globally.
+
+No spinners anywhere. Progress is determinate and driven by real job state, and
+skeletons match the final layout so nothing shifts when data arrives.
+
+**One deliberate exception**: the eavesdropper abort gets a 400 ms red sweep
+across the security panel. That event *should* feel alarming, and making it the
+only dramatic motion in the product is what gives it weight.
+
+---
+
+## 6. Layout
+
+A four-panel command centre on a 12-column grid, under a persistent 48 px rail.
+
+| Panel | Wide layout | Share |
+|---|---|---|
+| Diagnostics | top-left | 7 cols, 5fr row |
+| Security | top-right | 5 cols, 5fr row |
+| Bio-Digital Twin | bottom-left | 7 cols, **7fr row — the largest panel** |
+| Molecular Screening | bottom-right | 5 cols, 7fr row |
+
+Below 1280 px the grid collapses to a single column with the **twin first**,
+because on a narrow viewport the 3D view is the thing worth the vertical space.
+Verified at 375 px: no horizontal overflow, and the panel label never truncates
+(the hint drops first).
+
+The rail exists for traceability: run id, commit, model version and seed, so any
+screenshot of this application can be traced back to a reproducible run.
+
+---
+
+## 7. Hardware shaped these decisions
+
+This machine has Intel HD Graphics 4600 on a 2016-era driver and 3.69 GB of RAM
+(ADR-0001). WebGL2 was verified as working — `WebGL 2.0 (OpenGL ES 3.0
+Chromium)` through ANGLE/D3D11, max texture 16384 — so the 3D panel is viable.
+But the budget is tight, and the design reflects it:
+
+- Mesh budget 8,000 triangles, not the blueprint's 15,000.
+- Antialiasing off; device pixel ratio capped at 1.
+- One directional light plus a hemisphere light. No post-processing, no SSAO, no
+  shadow maps.
+- Three.js and ECharts are split into separate chunks so they load only on the
+  routes that need them.
+
+---
+
+## 8. Accessibility
+
+WCAG 2.2 AA is the floor, and it was audited in a real browser rather than
+assumed. Two defects were found and fixed during Milestone 1:
+
+1. Every panel used a nested `<header>`, which Chrome exposed as a second
+   `banner` landmark. A page may have only one. Panels now use a `<div>`.
+2. The command centre had four `h2`s and no `h1`. A visually-hidden `h1` now
+   names the page and states that it is a research demonstration, not a medical
+   device.
+
+Current state: one banner, one `main`, four labelled regions, correct heading
+order, no element without an accessible name, no unlabelled SVG, `lang="en"`, no
+horizontal overflow at 375 px. Focus rings are visible and use the accent.

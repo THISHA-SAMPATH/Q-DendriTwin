@@ -1,0 +1,136 @@
+# Testing Strategy
+
+Status: **no test suite exists yet** — there is no application code to test. The
+three verification checks run during Milestone 0 are recorded in
+`docs/PROJECT_STATUS.md`.
+
+---
+
+## Principle
+
+A milestone is not complete because code exists. It is complete when the code has
+been run, its behaviour observed, and its results recorded. If a test fails, it
+gets investigated and fixed, not hidden or skipped.
+
+---
+
+## Layers, in order of value
+
+### 1. Mathematical invariants — the highest-value tests in this project
+
+These catch the errors that actually matter here, the ones that would otherwise
+survive into a result.
+
+| Invariant | Module |
+|---|---|
+| Log-space dendritic computation equals the naive product within 1e-6 at small fan-in | 1 |
+| No NaN or inf for extreme steepness `k` and saturated inputs | 1 |
+| Pruning is idempotent: pruning twice equals pruning once | 1 |
+| ONNX output matches PyTorch within 1e-4 | 1 |
+| Full intercept-resend drives QBER to 0.25 ± 0.01 | 2 |
+| **PNS leaves QBER statistically unchanged while tripping the yield check** | 2 |
+| Vacuum-state yield equals the dark-count rate within sampling error | 2 |
+| Secure key rate is monotonically non-increasing in distance | 2 |
+| Key rate reaches zero at the expected breakdown distance | 2 |
+| Decoy bounds reproduce a published reference figure (Ma et al. 2005) as a fixture | 2 |
+| FedAvg of identical weights is the identity | 2 |
+| Weighted averaging matches a hand-computed fixture | 2 |
+| AES-256-GCM round trip recovers weights bit-exactly | 2 |
+| Kernel matrix is PSD with unit diagonal | 3 |
+| Kernel off-diagonal spread exceeds a stated concentration floor | 3 |
+| Fingerprints are invariant to SMILES canonicalisation | 3 |
+| Mesh triangle count stays within the configured budget | 4 |
+
+The PNS test is the one that proves ADR-0006 was actually implemented rather than
+merely documented.
+
+### 2. Unit tests
+
+Per module, seeded, on small fixtures. Target roughly 80% coverage on
+`backend/modules/`. The web layer is not the coverage target; the science is.
+
+### 3. Property-based tests (Hypothesis)
+
+Mask-to-mesh-to-mask round trips, fingerprint invariances, encryption round
+trips across random payload sizes.
+
+### 4. Golden-file tests
+
+Mesh triangle count and bounding box, the extracted rule set for a fixed scan,
+and the key-rate curve to three decimals. These catch silent numerical drift from
+refactors.
+
+### 5. Contract tests
+
+- Schemathesis against the generated OpenAPI schema.
+- **A test that walks every response schema and fails if any numeric field lacks
+  a provenance label.** This is what makes ADR-0004 real rather than aspirational.
+- A test that the run envelope (`run_id`, `git_sha`, `seed`, `model_version`) is
+  present on every result response.
+
+### 6. Integration tests
+
+The full pipeline against three committed sample scans using the `fake` adapters,
+completing in under five seconds with no models present.
+
+### 7. Frontend tests (Vitest)
+
+Component tests for the provenance renderer, including the assertion that a
+`Quantity` **cannot** render without its badge. Formatters, the WebSocket client,
+and state reducers.
+
+### 8. End-to-end tests (Playwright)
+
+Two specs, not twenty:
+
+1. Upload a scan, see a result.
+2. Toggle the eavesdropper, see the round abort with a stated reason.
+
+### 9. Accessibility
+
+`axe` run against the command-centre shell. Keyboard-only traversal of the 3D
+viewport. Contrast verified against WCAG AA.
+
+### 10. Performance gates
+
+`pytest-benchmark` on CPU inference latency, and a frame-rate measurement for the
+3D viewport. Because this machine is far slower than the blueprint assumed
+(ADR-0001), these gates record measurements rather than asserting the blueprint's
+original thresholds.
+
+### 11. Scientific regression suite
+
+A script asserting that headline metrics stay within tolerance bands, so a
+refactor cannot silently degrade Dice or rule fidelity without failing.
+
+---
+
+## Quality gates per milestone
+
+Every milestone must pass all eight before it is reported complete:
+
+1. Relevant tests run and pass.
+2. `ruff check` clean; TypeScript compiles with no errors.
+3. Behaviour verified by actually running it, not by reading the code.
+4. Logs inspected for warnings and errors.
+5. No regressions in the scientific regression suite.
+6. Documentation updated, including `PROJECT_STATUS.md`.
+7. Limitations recorded in `SCIENTIFIC_LIMITATIONS.md`.
+8. Exact results reported, including failures.
+
+---
+
+## Running the tests
+
+Once the backend exists:
+
+```powershell
+D:\qdt\envs\qdt-serve\Scripts\python.exe -m pytest backend/tests -v
+```
+
+```powershell
+D:\qdt\envs\qdt-serve\Scripts\python.exe -m ruff check backend
+```
+
+Expected: all tests pass, ruff reports no issues. Neither command currently has
+anything to run.

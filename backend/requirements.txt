@@ -1,0 +1,36 @@
+# Q-DendriTwin — API layer (environment: qdt-serve)
+# Python 3.11 ONLY. Python 3.14 has no wheels for the scientific stack.
+# Install with:
+#   py -3.11 -m venv D:\qdt\envs\qdt-serve
+#   D:\qdt\envs\qdt-serve\Scripts\python.exe -m pip install -r backend\requirements.txt
+#
+# Direct dependencies only; versions are those verified on 2026-12-22.
+# Heavy scientific packages live in separate environments on purpose
+# (see docs/DEVELOPMENT_SETUP.md and ADR-0002).
+
+# --- web ---
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+python-multipart==0.0.37
+orjson==3.13.0
+
+# --- validation and config ---
+pydantic==2.14.4
+pydantic-settings==2.16.4
+
+# --- persistence ---
+sqlalchemy==2.1.10
+alembic==1.20.1
+
+# --- cryptography (AES-256-GCM; nothing hand-rolled) ---
+cryptography==51.0.1
+
+# --- minimal numerics and imaging for the API layer ---
+numpy==2.4.6
+pillow==13.0.0
+
+# --- testing and quality ---
+httpx==0.29.0
+pytest==9.2.0
+pytest-asyncio==1.5.0
+ruff==0.17.8

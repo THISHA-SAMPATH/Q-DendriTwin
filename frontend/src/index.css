@@ -1,0 +1,263 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   Q-DendriTwin design tokens — "Clinical Instrument"
+   ----------------------------------------------------------------------------
+   Dark is the PRIMARY workspace theme: it is the correct viewing condition for
+   medical imagery. Light exists as a printable report surface.
+
+   Every colour here is a token. Components never hard-code a hex value.
+
+   The categorical series palette is the dataviz reference palette, validated
+   with scripts/validate_palette.js against THIS project's surfaces:
+     dark  (surface #111A1D) — ALL CHECKS PASS
+     light (surface #ffffff) — no failures; 4 slots below 3:1 contrast, which
+                               triggers the documented relief rule (visible
+                               direct labels or a table view, both of which the
+                               chart components ship).
+   Accent and ink contrast ratios were computed, not eyeballed; the measured
+   value is noted beside each token.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Surfaces (deep desaturated slate with a teal cast) ---------------- */
+  --qdt-plane:        #0a1113;  /* page plane, behind panels                 */
+  --qdt-surface-1:    #111a1d;  /* panel surface, and the chart surface      */
+  --qdt-surface-2:    #162125;  /* raised: inputs, table header, tooltip     */
+  --qdt-surface-3:    #1c292e;  /* hover / pressed                           */
+
+  /* Adjacent surfaces sit ~1.08:1 apart on purpose. Elevation is carried by
+     hairline rings, not by luminance — correct for instrument interfaces. */
+  --qdt-border:       rgba(232, 241, 243, 0.10);
+  --qdt-border-str:   rgba(232, 241, 243, 0.18);
+
+  /* ---- Ink (measured against --qdt-surface-1) --------------------------- */
+  --qdt-ink-1:        #e8f1f3;  /* 15.39:1  primary text                     */
+  --qdt-ink-2:        #94a8ad;  /*  7.12:1  secondary, axis ticks, legend    */
+  --qdt-ink-3:        #6b7f85;  /*  4.20:1  tertiary — large text only       */
+  --qdt-ink-inverse:  #0a1113;  /* text placed on an accent or status fill   */
+
+  /* ---- Accent: the single restrained teal, #0F4C5C family ---------------- */
+  /* Used for primary actions and MEASURED data. Nothing decorative. */
+  --qdt-accent:       #2ba8c4;  /*  6.31:1 on surface-1                      */
+  --qdt-accent-hover: #35b8d6;  /*  7.55:1                                   */
+  --qdt-accent-muted: #17788f;  /*  3.46:1 — fills and rings only            */
+  --qdt-accent-wash:  rgba(43, 168, 196, 0.12);
+
+  /* ---- Status. RESERVED for security and safety state. Never decorative,
+          never reused as a series colour. Always shipped with icon + label. */
+  --qdt-good:         #0aac23;  /*  5.83:1                                   */
+  --qdt-warning:      #fbb315;  /*  9.72:1                                   */
+  --qdt-serious:      #f18a59;  /*  7.16:1                                   */
+  --qdt-critical:     #dc3c3d;  /*  4.00:1                                   */
+  --qdt-good-wash:    rgba(10, 172, 35, 0.12);
+  --qdt-warning-wash: rgba(251, 179, 21, 0.12);
+  --qdt-serious-wash: rgba(241, 138, 89, 0.12);
+  --qdt-critical-wash:rgba(220, 60, 61, 0.12);
+
+  /* ---- Categorical series (validated adjacent order — do not reorder) ----
+     Scatter / bubble / small-multiple forms cap at the FIRST THREE slots;
+     past three, fold to "Other" or facet. See docs/DESIGN_SYSTEM.md. */
+  --qdt-series-1:     #338ced;  /* blue    */
+  --qdt-series-2:     #e76624;  /* orange  */
+  --qdt-series-3:     #00a888;  /* aqua    */
+  --qdt-series-4:     #d28e05;  /* yellow  */
+  --qdt-series-5:     #e24d8b;  /* magenta */
+  --qdt-series-6:     #0aac23;  /* green   */
+  --qdt-series-7:     #9887ef;  /* violet  */
+  --qdt-series-8:     #eb6263;  /* red     */
+
+  /* ---- Chart chrome ------------------------------------------------------ */
+  --qdt-grid:         #303d41;
+  --qdt-axis:         #475a60;
+
+  /* ---- Sequential ramp (one hue, light to dark) -------------------------- */
+  --qdt-seq-100:      #cce3fd;
+  --qdt-seq-250:      #84b9f3;
+  --qdt-seq-400:      #338ced;
+  --qdt-seq-550:      #1b64be;
+  --qdt-seq-700:      #0e3d7e;
+
+  /* ---- Typography -------------------------------------------------------- */
+  --qdt-font-ui:   "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --qdt-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Consolas", monospace;
+
+  /* ---- Spacing: 4px base -------------------------------------------------- */
+  --qdt-rail-h: 48px;
+  --qdt-radius: 6px;
+
+  /* ---- Motion: 120–200ms, ease-out, opacity and small transforms only ----- */
+  --qdt-dur-fast: 120ms;
+  --qdt-dur-base: 160ms;
+  --qdt-dur-slow: 200ms;
+  --qdt-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- Light: the printable report surface --------------------------------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --qdt-plane:        #f6f8f8;
+  --qdt-surface-1:    #ffffff;
+  --qdt-surface-2:    #f1f5f5;
+  --qdt-surface-3:    #e7eded;
+
+  --qdt-border:       rgba(12, 23, 25, 0.10);
+  --qdt-border-str:   rgba(12, 23, 25, 0.18);
+
+  --qdt-ink-1:        #0c1719;  /* 18.23:1 on white */
+  --qdt-ink-2:        #374b50;  /*  9.19:1 */
+  --qdt-ink-3:        #5c7076;  /*  5.21:1 */
+  --qdt-ink-inverse:  #ffffff;
+
+  --qdt-accent:       #0f4c5c;  /*  9.51:1 — the brand colour itself */
+  --qdt-accent-hover: #17788f;  /*  5.10:1 */
+  --qdt-accent-muted: #1e90aa;
+  --qdt-accent-wash:  rgba(15, 76, 92, 0.08);
+
+  --qdt-good-wash:    rgba(0, 108, 16, 0.10);
+  --qdt-warning-wash: rgba(251, 179, 21, 0.16);
+  --qdt-serious-wash: rgba(241, 138, 89, 0.16);
+  --qdt-critical-wash:rgba(220, 60, 61, 0.10);
+
+  --qdt-series-1:     #257de0;
+  --qdt-series-2:     #f47230;
+  --qdt-series-3:     #00b894;
+  --qdt-series-4:     #f2a600;
+  --qdt-series-5:     #ee7fac;
+  --qdt-series-6:     #008a17;
+  --qdt-series-7:     #6a4ce2;
+  --qdt-series-8:     #ec4647;
+
+  --qdt-grid:         #e7e7e7;
+  --qdt-axis:         #c2c2c2;
+}
+
+/* Tailwind v4 theme bridge: tokens become utility classes. */
+@theme inline {
+  --color-plane:       var(--qdt-plane);
+  --color-surface-1:   var(--qdt-surface-1);
+  --color-surface-2:   var(--qdt-surface-2);
+  --color-surface-3:   var(--qdt-surface-3);
+  --color-ink-1:       var(--qdt-ink-1);
+  --color-ink-2:       var(--qdt-ink-2);
+  --color-ink-3:       var(--qdt-ink-3);
+  --color-ink-inverse: var(--qdt-ink-inverse);
+  --color-accent:      var(--qdt-accent);
+  --color-accent-hover:var(--qdt-accent-hover);
+  --color-accent-muted:var(--qdt-accent-muted);
+  --color-accent-wash: var(--qdt-accent-wash);
+  --color-good:        var(--qdt-good);
+  --color-warning:     var(--qdt-warning);
+  --color-serious:     var(--qdt-serious);
+  --color-critical:    var(--qdt-critical);
+  --color-hairline:    var(--qdt-border);
+  --color-hairline-strong: var(--qdt-border-str);
+
+  --font-ui:   var(--qdt-font-ui);
+  --font-mono: var(--qdt-font-mono);
+
+  --radius-panel: var(--qdt-radius);
+}
+
+/* ============================================================================
+   Base
+   ========================================================================== */
+
+* { border-color: var(--qdt-border); }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--qdt-plane);
+  color: var(--qdt-ink-1);
+  font-family: var(--qdt-font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Numbers never jitter as telemetry updates. */
+.qdt-num {
+  font-family: var(--qdt-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Panel labels: the only place all-caps is allowed. */
+.qdt-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--qdt-ink-2);
+}
+
+:focus-visible {
+  outline: 2px solid var(--qdt-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection { background: var(--qdt-accent-wash); }
+
+/* Scrollbars, tuned down so they read as instrument chrome. */
+* { scrollbar-width: thin; scrollbar-color: var(--qdt-surface-3) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: var(--qdt-surface-3);
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* ---- The SYNTHETIC hatch, used by the provenance renderer ---------------- */
+.qdt-hatch {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--qdt-border) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+/* ---- Motion: one deliberate exception, the eavesdropper abort ------------ */
+@keyframes qdt-abort-sweep {
+  0%   { transform: translateX(-100%); opacity: 0; }
+  40%  { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+.qdt-abort-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--qdt-critical-wash), transparent);
+  animation: qdt-abort-sweep 400ms var(--qdt-ease) 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Print: force the light report surface ------------------------------- */
+@media print {
+  :root {
+    color-scheme: light;
+    --qdt-plane: #ffffff;
+    --qdt-surface-1: #ffffff;
+    --qdt-surface-2: #ffffff;
+    --qdt-ink-1: #0c1719;
+    --qdt-ink-2: #374b50;
+    --qdt-border: rgba(12, 23, 25, 0.25);
+  }
+  .qdt-no-print { display: none !important; }
+}

@@ -1,0 +1,60 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.sqlite
+*.sqlite3
+*.db
+
+# Virtual environments are kept OFF this drive (see docs/DEVELOPMENT_SETUP.md).
+# These patterns only catch accidental local creations.
+.venv/
+venv/
+env/
+
+# ---- Node / frontend ----
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.local
+
+# ---- Secrets ----
+.env
+.env.*
+!.env.example
+
+# ---- Data, models, experiment outputs ----
+# Canonical locations live on D:\qdt\ (see docs/DEVELOPMENT_SETUP.md).
+# These patterns catch anything mirrored into the repo.
+datasets/**
+!datasets/README.md
+!datasets/.gitkeep
+experiments/runs/
+experiments/**/outputs/
+runs/
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.glb
+*.npz
+*.h5
+
+# ---- OS / editor ----
+Thumbs.db
+desktop.ini
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# ---- Claude Code local overrides ----
+.claude/settings.local.json

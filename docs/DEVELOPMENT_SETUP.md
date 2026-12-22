@@ -1,0 +1,207 @@
+# Development Setup
+
+Status: **Milestone 0 — backend environment installed and verified.**
+Last verified: 2026-12-22
+
+---
+
+## 1. Measured hardware (this machine)
+
+These values were measured on 2026-12-22, not assumed. They differ substantially
+from the hardware described in `docs/Q-DendriTwin_Blueprint.pdf`, and the project
+plan has been adjusted accordingly (see §6 and `docs/DECISIONS.md`).
+
+| Property | Blueprint assumption | **Measured reality** |
+|---|---|---|
+| CPU | Intel Core i5-1235U, 10 cores (2022, Alder Lake) | **Intel Core i5-4440, 4 cores / 4 threads @ 3.10 GHz (2013, Haswell)** |
+| RAM | 8 GB | **3.69 GB usable (single 4 GB DDR3-1600 DIMM)** |
+| GPU | Intel UHD / Iris Xe | **Intel HD Graphics 4600, 1 GB shared, driver 20.19.15.4835** |
+| Free disk | "limited" | **C: 14.8 GB free / D: 139 GB free / E: 150 GB free** |
+| Pagefile | n/a | 11 GB on `D:` |
+
+Software found:
+
+| Tool | Version | Location |
+|---|---|---|
+| Python (default) | 3.14.3 | `C:\Users\Admin\AppData\Local\Microsoft\WindowsApps\python.exe` |
+| **Python (used by this project)** | **3.11.9** | `C:\Users\Admin\AppData\Local\Python\pythoncore-3.11-64\python.exe` |
+| Node.js | 24.14.0 | `C:\Program Files\nodejs\node.exe` |
+| npm | 11.9.0 | — |
+| Git | 2.53.0.windows.2 | — |
+| VS Code | installed | `%LOCALAPPDATA%\Programs\Microsoft VS Code` |
+| Chrome | installed | `C:\Program Files\Google\Chrome\Application\chrome.exe` |
+| Conda / Miniconda | **not installed** | — |
+
+---
+
+## 2. Why Python 3.11, not 3.14
+
+The default `python` on this machine is 3.14.3. The scientific stack this project
+needs (PyTorch, ONNX Runtime, RDKit, PennyLane) does not yet publish Windows
+wheels for CPython 3.14. Python **3.11.9** is already installed and is the
+best-supported version across the whole stack.
+
+Always invoke it through the `py` launcher:
+
+```powershell
+py -3.11 --version
+```
+
+---
+
+## 3. Why `venv` and not Miniconda
+
+The blueprint recommends Miniconda. We use `venv` instead:
+
+- Miniconda is not installed, and installing it costs roughly 0.5–3 GB on `C:`,
+  which has only 14.8 GB free.
+- The one historical reason to need conda was RDKit. RDKit has published pip
+  wheels on PyPI since 2022, so conda is no longer required.
+- `venv` is part of the standard library and adds no package manager overhead on
+  a 3.69 GB machine.
+
+Recorded as ADR-0002 in `docs/DECISIONS.md`.
+
+---
+
+## 4. Directory layout: code on `C:`, data and environments on `D:`
+
+`C:` has 14.8 GB free, which is not enough for several scientific environments
+plus datasets plus model checkpoints. `D:` has 139 GB free.
+
+```
+C:\Users\Admin\Downloads\Q-DendriTwin\     <- the Git repository (code + docs only)
+D:\qdt\
+  envs\        <- Python virtual environments
+    qdt-serve\   (installed, verified)
+    qdt-vision\  (Milestone 3)
+    qdt-quantum\ (Milestone 4/5)
+  datasets\    <- raw downloaded datasets, never committed
+  runs\        <- experiment outputs, never committed
+  models\      <- exported .onnx / checkpoints, never committed
+```
+
+Nothing under `D:\qdt\` is tracked by Git. `.gitignore` reflects this.
+
+Recorded as ADR-0003 in `docs/DECISIONS.md`.
+
+---
+
+## 5. Environments
+
+### 5.1 `qdt-serve` — API layer (INSTALLED AND VERIFIED)
+
+Location: `D:\qdt\envs\qdt-serve`
+Footprint: **188 MB**
+Python: 3.11.9
+
+Installed and import-verified on 2026-12-22:
+
+| Package | Version |
+|---|---|
+| fastapi | 0.168.4 |
+| uvicorn | 0.58.0 |
+| starlette | 1.11.2 |
+| pydantic | 2.14.4 |
+| pydantic-settings | 2.16.4 |
+| sqlalchemy | 2.1.10 |
+| alembic | 1.20.1 |
+| cryptography | 51.0.1 |
+| numpy | 2.4.6 |
+| pillow | 13.0.0 |
+| httpx | 0.29.0 |
+| orjson | 3.13.0 |
+| pytest | 9.2.0 |
+| pytest-asyncio | 1.5.0 |
+| ruff | 0.17.8 |
+| python-multipart | 0.0.37 |
+
+Verification performed:
+
+- All packages import cleanly under Python 3.11.9.
+- AES-256-GCM encrypt/decrypt round trip passes (`cryptography.hazmat.primitives.ciphers.aead.AESGCM`).
+
+To activate:
+
+```powershell
+D:\qdt\envs\qdt-serve\Scripts\Activate.ps1
+```
+
+If PowerShell blocks the activation script, run this once for your user account:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+You can also skip activation entirely and call the interpreter directly, which is
+what the project scripts do:
+
+```powershell
+D:\qdt\envs\qdt-serve\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+### 5.2 `qdt-vision` — NOT YET CREATED (Milestone 3)
+
+Planned: `torch` (CPU wheel only), `torchvision`, `onnx`, `onnxruntime`,
+`scikit-image`, `scikit-learn`, `opencv-python-headless`, `scipy`.
+Estimated footprint: ~700 MB–1.1 GB.
+
+**CUDA must not be installed.** Install torch from the CPU index:
+
+```powershell
+py -3.11 -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+```
+
+### 5.3 `qdt-quantum` — NOT YET CREATED (Milestone 4/5)
+
+Planned: `pennylane`, `rdkit`, `scikit-learn`, `scipy`, `pandas`.
+Estimated footprint: ~400–600 MB.
+
+Kept separate from `qdt-vision` because the quantum and deep-learning stacks pin
+NumPy differently and have historically conflicted.
+
+### 5.4 Frontend — NOT YET CREATED (Milestone 1)
+
+Node 24.14.0 and npm 11.9.0 are present and adequate for Vite.
+
+---
+
+## 6. Working within 3.69 GB of RAM
+
+This is the dominant constraint on the project and it is tighter than the
+blueprint assumed. Rules:
+
+1. **Never run the Vite dev server and a Python training or inference job at the
+   same time.** Run one, stop it, then run the other.
+2. **Close Chrome tabs before backend work.** Chrome was measured using ~520 MB
+   across three processes during setup.
+3. **No local model training.** All training goes to Google Colab or Kaggle.
+4. **Federated clients run strictly sequentially**, one process at a time. The
+   blueprint's "keep total RAM below 5 GB" target is not achievable here, because
+   the machine does not have 5 GB.
+5. **Quantum simulations stay at 6–8 qubits.** At 8 qubits a statevector is
+   ~4 KB, so this is not the binding constraint; circuit count is.
+6. For demos, serve the **built** frontend from FastAPI as static files on a
+   single port rather than running two servers.
+
+---
+
+## 7. Verifying your setup
+
+Run this to confirm the backend environment is healthy:
+
+```powershell
+D:\qdt\envs\qdt-serve\Scripts\python.exe -c "import fastapi, pydantic, sqlalchemy, cryptography, numpy, PIL; print('environment OK')"
+```
+
+Expected output: `environment OK`
+
+---
+
+## 8. Known setup issues
+
+- Two zero-byte test files, `D:\qdt_write_test.txt` and `E:\qdt_write_test.txt`,
+  were created while checking drive writability and could not be removed
+  automatically (the sandbox blocks deletion at a drive root). They are harmless
+  and can be deleted manually.
+- `README.md` at the repository root is currently a stub.
