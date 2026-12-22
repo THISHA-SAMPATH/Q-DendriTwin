@@ -7,6 +7,59 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — Milestone 2: Backend foundation
+
+### Added
+
+- FastAPI application factory with a lifespan that initialises the database,
+  creates the run directory and wires the adapter set. CORS restricted to the
+  Vite dev origin; docs at `/api/docs`.
+- `Provenance` and `Quantity` in `app/schemas/common.py`: the backend half of
+  ADR-0004. `Quantity` cannot be constructed without a provenance label, and
+  confidence-interval bounds must be paired and ordered.
+- **The provenance contract test.** `tests/test_provenance_contract.py` walks
+  every registered response model and fails on a bare numeric field. A second
+  test fails if a route's response model is missing from `RESPONSE_MODELS`, so
+  the contract cannot silently stop covering new endpoints.
+- Settings via pydantic-settings, `QDT_`-prefixed, no secrets required.
+- Structured logging with a per-request correlation id, returned as
+  `X-Correlation-ID` and echoed when the client supplies one.
+- Centralised error handling: one response shape, and a 500 that carries no
+  stack trace, exception message or filesystem path.
+- `GET /api/health`, `GET /api/ready` (database, data root, adapter checks) and
+  `GET /api/meta` (the five-term vocabulary plus an honest per-module status).
+- SQLAlchemy models for `runs`, `scans`, `analyses` and `rules`, with the
+  SQLite foreign-key and WAL pragmas that the declared cascades depend on.
+- Adapter protocols for all five module boundaries, plus deterministic fakes.
+  Every fake marks its output synthetic.
+- Cross-boundary test asserting the frontend's provenance enum matches the
+  backend's, value for value.
+
+### Decisions recorded here
+
+- **`QDT_ADAPTERS=real` raises rather than falling back.** Requesting a real
+  adapter that does not exist returns 503 with the list of missing modules. A
+  silent substitution would leave a caller unable to tell a model result from a
+  fixture, which is the failure this project most needs to avoid.
+- **`Base.metadata.create_all` for now; Alembic in Milestone 3.** A migration
+  tool with nothing yet to migrate is ceremony. The dependency is pinned and
+  the switch happens with the first schema change.
+- **Only four tables.** The QKD, federated and screening tables arrive with
+  their own milestones rather than being speculated about now.
+
+### Verified
+
+- 56 tests pass; `ruff check` and `ruff format --check` both clean.
+- Live server: health, readiness, meta, the 404 shape and `/api/docs` all
+  correct, with `X-Correlation-ID` on every response.
+- **Full frontend-to-backend path confirmed.** With both dev servers running,
+  `GET http://localhost:5173/api/meta` returns the API's response through the
+  Vite proxy.
+- `git_sha` now resolves to a real commit, so the traceability envelope carries
+  genuine provenance rather than `unknown`.
+
+---
+
 ## [Unreleased] — Milestone 1: Design system and frontend foundation
 
 ### Verified

@@ -134,3 +134,58 @@ D:\qdt\envs\qdt-serve\Scripts\python.exe -m ruff check backend
 
 Expected: all tests pass, ruff reports no issues. Neither command currently has
 anything to run.
+
+---
+
+## Milestone 2 — results as measured
+
+Run on 2026-12-22 against Python 3.11.9 in `D:\qdt\envs\qdt-serve`.
+
+| Command | Result |
+|---|---|
+| `python -m pytest` | **56 passed** in 1.26 s |
+| `python -m ruff check .` | **All checks passed** (exit 0) |
+| `python -m ruff format --check .` | **Clean** (exit 0) |
+
+### What the 56 tests cover
+
+| File | Tests | What it protects |
+|---|---|---|
+| `test_provenance_contract.py` | 8 | Every response model is walked for bare numeric fields; `Quantity` cannot be built without a provenance label |
+| `test_meta_routes.py` | 11 | Health, readiness, the five-term vocabulary, no module overclaiming, the disclaimer, OpenAPI generation |
+| `test_adapters.py` | 14 | Protocol conformance, seed determinism, everything a fake produces is marked synthetic, PNS physics |
+| `test_db.py` | 8 | Foreign-key pragma, unique scan hash, cascade deletes, transaction rollback |
+| `test_config.py` | 9 | Settings validation, path fallbacks, and the refusal to substitute a fake for a real adapter |
+| `test_errors.py` | 5 | The error shape, correlation ids, and that a 500 leaks no internals |
+| `test_frontend_parity.py` | 1 | The frontend's provenance enum matches the backend's, value for value |
+
+### Two tests worth singling out
+
+**`test_pns_is_flagged_without_raising_qber`** asserts, across four seeds, that a
+photon-number-splitting attack is flagged *while QBER stays below 0.11*. It is a
+direct guard against the blueprint's central scientific error (ADR-0006): a PNS
+attacker forwards untouched photons and introduces no error, so detecting it by
+QBER inverts the physics. If someone later "fixes" the simulator to raise QBER
+under PNS, this test fails.
+
+**`test_registry_covers_all_response_models`** walks the application's routes and
+fails if a response model is not listed in `RESPONSE_MODELS`. Without it, the
+contract test would silently stop covering new endpoints — which is the exact
+failure mode it exists to prevent.
+
+### The contract test caught something on its first run
+
+`MetaResponse.modules.milestone` was a bare `int`. That is the intended
+workflow: the test reported it, and the field was added to
+`BARE_NUMERIC_ALLOWLIST` with a stated reason (a milestone number is a label,
+not a measurement) rather than being wrapped in a `Quantity`. Every entry in
+that allowlist is a deliberate, reviewable decision.
+
+### Not covered yet
+
+- **No frontend unit tests.** `src/test/setup.ts` was declined in Milestone 1 and
+  `vite.config.ts` has no `setupFiles` entry, so Vitest cannot run component
+  tests. Unresolved.
+- **No Hypothesis property tests.** They arrive with the first real numerical
+  module (Milestone 3), where there are invariants worth generating inputs for.
+- **No Playwright.** No end-to-end journey exists yet; Milestone 7.

@@ -187,15 +187,41 @@ so none is written by hand.
 
 ## 6. Persistence
 
-SQLite with WAL mode, through SQLAlchemy, with Alembic migrations from the first
-commit. No Postgres: there is no concurrency requirement and no memory to spare.
-`CLAUDE.md` §5 asks to avoid unnecessary database infrastructure; SQLite is a
-single file with no server process, so it does not introduce infrastructure.
+SQLite with WAL mode, through SQLAlchemy. No Postgres: there is no concurrency
+requirement and no memory to spare. `CLAUDE.md` §5 asks to avoid unnecessary
+database infrastructure; SQLite is a single file with no server process, so it
+does not introduce infrastructure.
+
+**Migrations.** Alembic is pinned and takes over at Milestone 3, with the first
+schema change. Milestone 2 uses `Base.metadata.create_all`: a migration tool
+with nothing yet to migrate is ceremony, and a hand-written "initial" revision
+that merely restates the models is a file to keep in step for no benefit.
+
+**Foreign keys are enforced explicitly.** SQLite ignores them unless
+`PRAGMA foreign_keys=ON` is set per connection, so the cascade behaviour the
+models declare would otherwise do nothing. `test_foreign_keys_are_enforced`
+asserts the pragma is active.
+
+Implemented in Milestone 2 (`backend/app/db/models.py`):
 
 ```
-scans(id, sha256, path, width, height, source_dataset, created_at)
-analyses(id, scan_id, model_version, label, confidence, dice, latency_ms, seed, git_sha)
-rules(id, analysis_id, expression, support, fidelity, rank)
+runs(id, git_sha, seed, adapters, app_version, model_version, note, created_at)
+scans(id, sha256 UNIQUE, path, media_type, width, height, byte_size,
+      source_dataset, created_at)
+analyses(id, scan_id FK, run_id FK, label, confidence, dice, latency_ms,
+         mask_path, mesh_path, adapters, created_at)
+rules(id, analysis_id FK, expression, support, fidelity, rank)
+```
+
+`runs` was added during implementation: the reproducibility envelope the top
+rail renders needs a row of its own rather than being denormalised across every
+analysis. `analyses.adapters` records whether a fixture or a model produced the
+result, without which the two are indistinguishable after the fact.
+
+Planned, each arriving with its own milestone rather than being created
+speculatively now:
+
+```
 qkd_sessions(id, distance_km, mu_s, mu_d, pulses, qber, y1_lower, e1_upper,
              key_rate, attack, decision, abort_reason, created_at)
 fed_rounds(id, n_clients, eve, status, global_metric, created_at)

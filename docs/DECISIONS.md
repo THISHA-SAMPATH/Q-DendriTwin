@@ -243,3 +243,56 @@ and are never described as measured.
 **Consequences.** The digital twin remains a legitimate visualisation and
 integration achievement. It is not, and is never presented as, volumetric anatomy
 or validated biomechanics.
+
+---
+
+## ADR-0011 — A missing real adapter raises; it never falls back to a fake
+
+**Date:** 2026-12-22
+**Status:** Accepted
+
+**Problem.** The application ships fixture-backed adapters so the pipeline, the
+tests and the interface can run before any model exists. The obvious convenience
+is to fall back to them when a real model is absent — and that convenience is
+exactly how a demonstration becomes dishonest. A caller that receives a fixture
+result labelled as a model result has no way to detect the substitution, and
+neither does a screenshot of the interface.
+
+**Decision.** `QDT_ADAPTERS=real` with any module unimplemented raises
+`AdapterUnavailableError` (HTTP 503) naming the missing modules. There is no
+fallback path. `app.adapters.registry.REAL_AVAILABLE` is the single record of
+which modules have real implementations, is updated as each milestone lands, and
+is served through `/api/meta` so the interface states the truth from one source.
+
+**Consequences.** Running with `real` before Milestone 6 fails loudly, which is
+the intent. Two tests enforce it: `test_real_adapters_refuse_rather_than_fall_back`
+and `test_no_module_claims_a_real_implementation_yet`. Every value a fake
+produces is marked `synthetic=True`, which carries through to a SYNTHETIC
+provenance label and a visible badge.
+
+---
+
+## ADR-0012 — Provenance is enforced by a contract test, not by convention
+
+**Date:** 2026-12-22
+**Status:** Accepted
+
+**Problem.** ADR-0004 requires every quantitative value to carry a provenance
+label. A rule that is only written down decays: the tenth endpoint written under
+deadline returns a bare float, nobody notices, and the guarantee is gone.
+
+**Decision.** Two tests make the rule structural. `test_no_bare_numeric_fields`
+recursively walks every model in `app.main.RESPONSE_MODELS` — through unions,
+optionals, lists and nested models — and fails on any `int` or `float` not
+wrapped in a `Quantity`. `test_registry_covers_all_response_models` inspects the
+application's routes and fails if a response model is missing from that tuple,
+so the first test cannot silently stop covering new endpoints.
+
+Fields that are legitimately bare — identifiers, ordinal ranks, collection sizes
+— live in `BARE_NUMERIC_ALLOWLIST` in `app/schemas/common.py`. Each entry is a
+deliberate, reviewable decision with a comment giving the reason.
+
+**Consequences.** Adding an endpoint that returns an unlabelled number fails the
+build. The test earned its place on its first run by catching
+`MetaResponse.modules.milestone`, which was resolved by an allowlist entry
+rather than by a meaningless `Quantity` wrapper.

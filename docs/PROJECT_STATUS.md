@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2026-12-22
-**Current milestone:** 1 — Design system and frontend foundation (**complete**)
-**Next milestone:** 2 — Backend foundation
+**Current milestone:** 2 — Backend foundation (**complete**)
+**Next milestone:** 3 — Dendritic Edge AI
 
 ---
 
@@ -12,7 +12,7 @@
 |---|---|---|
 | 0 | Environment, skills, project foundation | **Complete** |
 | 1 | Design system and frontend foundation | **Complete** |
-| 2 | Backend foundation | Not started |
+| 2 | Backend foundation | **Complete** |
 | 3 | Dendritic Edge AI | Not started |
 | 4 | Federated learning and simulated QKD | Not started |
 | 5 | Molecular screener | Not started |
@@ -84,6 +84,103 @@ Also fixed from visual inspection: units were rendering flush against values
   This needs resolving before the first test — see "Known problems".
 - **ECharts and Three.js installed but not imported.** They belong to the panels
   that need them (Milestones 4 and 6).
+
+---
+
+## Milestone 2 — detail
+
+### What the milestone actually delivers
+
+An API layer that enforces the project's integrity rules in code rather than in
+prose, and that knows nothing about science: the web layer imports no torch, no
+RDKit and no PennyLane, which is why `D:\qdt\envs\qdt-serve` is **202 MB**
+rather than several gigabytes (ADR-0002).
+
+### Done
+
+- **FastAPI application factory** with a lifespan that initialises the engine,
+  creates the run directory, wires the adapter set and logs a warning when the
+  fakes are in use.
+- **`Quantity` and `Provenance`** — the backend half of ADR-0004. A `Quantity`
+  cannot be constructed without a provenance label; interval bounds must be
+  paired and ordered.
+- **The provenance contract test.** It walks every registered response model
+  looking for bare numeric fields, and a companion test fails if a route's
+  response model is missing from `RESPONSE_MODELS`.
+- **Configuration** via pydantic-settings, `QDT_`-prefixed, no secrets needed.
+- **Structured logging** with a per-request correlation id, returned on every
+  response and echoed when the client supplies one.
+- **Error handling** with one response shape and a 500 that leaks nothing.
+- **Three endpoints**: `/api/health`, `/api/ready`, `/api/meta`.
+- **Four tables** — `runs`, `scans`, `analyses`, `rules` — with the SQLite
+  pragmas the declared cascades depend on.
+- **Adapter protocols for all five module boundaries**, plus deterministic fakes.
+
+### Three decisions worth stating
+
+1. **`QDT_ADAPTERS=real` raises rather than falling back.** Requesting an
+   adapter that does not exist returns 503 naming the missing modules. A silent
+   fallback would leave a caller unable to tell a model result from a fixture.
+2. **`create_all` now, Alembic in Milestone 3.** A migration tool with nothing
+   to migrate is ceremony. The dependency is pinned; the switch happens with the
+   first schema change.
+3. **Only four tables.** The QKD, federated and screening tables arrive with
+   their own milestones rather than being speculated about now.
+
+### Files created in Milestone 2
+
+| File | Purpose |
+|---|---|
+| `backend/pyproject.toml` | Ruff and pytest configuration |
+| `backend/app/main.py` | Application factory, correlation middleware |
+| `backend/app/config.py` | Settings, adapter selection, git SHA |
+| `backend/app/logging_setup.py` | Console and JSON formatters |
+| `backend/app/errors.py` | Exception hierarchy and handlers |
+| `backend/app/schemas/common.py` | `Provenance`, `Quantity`, `RunMeta`, `Envelope` |
+| `backend/app/schemas/meta.py` | Health, readiness and metadata models |
+| `backend/app/routers/meta.py` | The three endpoints |
+| `backend/app/db/models.py` | `runs`, `scans`, `analyses`, `rules` |
+| `backend/app/db/session.py` | Engine, pragmas, transaction scope |
+| `backend/app/adapters/protocols.py` | The five module boundaries |
+| `backend/app/adapters/fakes.py` | Deterministic fixture adapters |
+| `backend/app/adapters/registry.py` | Adapter selection, no silent fallback |
+| `backend/tests/` (7 files) | 56 tests |
+
+Modified: `.env.example` (added `QDT_LOG_JSON`), `docs/TESTING.md`,
+`docs/CHANGELOG.md`, this file. Removed: three `.gitkeep` placeholders now that
+the directories hold real files.
+
+### Tests executed, with actual results
+
+| Check | Result |
+|---|---|
+| `python -m pytest` | **56 passed** in 1.26 s |
+| `python -m ruff check .` | **All checks passed** (exit 0) |
+| `python -m ruff format --check .` | **Clean** (exit 0) |
+| Live `GET /api/health` | 200, correct version and adapter set |
+| Live `GET /api/ready` | 200, all three checks pass |
+| Live `GET /api/meta` | 200, five terms, every module `planned` |
+| Live 404 | Correct error shape with a correlation id |
+| Live `/api/docs` | 200 |
+| CORS preflight from `http://localhost:5173` | Correct allow-origin and headers |
+| **Frontend proxy end to end** | **`GET localhost:5173/api/meta` returns the API response** |
+
+The contract test caught a real violation on its first run
+(`MetaResponse.modules.milestone` was a bare `int`), which was resolved by
+adding the field to `BARE_NUMERIC_ALLOWLIST` with a stated reason.
+
+### Known problems after Milestone 2
+
+1. **Vitest still has no setup file.** Unchanged from Milestone 1 and still
+   unresolved. No frontend component tests can run.
+2. **`starlette.testclient` deprecation warning** — it recommends `httpx2`. One
+   warning, no failures. Worth revisiting when the ecosystem settles.
+3. **Alembic is installed but unused** until Milestone 3.
+4. **No authentication, no rate limiting, no upload size enforcement.** The
+   application binds to `127.0.0.1` and is not intended for network exposure.
+   Upload limits land with the first upload endpoint in Milestone 3.
+5. **Free RAM measured at 0.26–0.41 GB.** Both dev servers do run together, but
+   the machine swaps.
 
 ---
 
@@ -231,9 +328,10 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 
 ## Next actions
 
-1. Owner: initialise Git and commit Milestones 0 and 1 (commands in the
-   milestone report).
-2. Owner: optionally install the offered design plugins.
-3. Claude: Milestone 2 — FastAPI application, configuration, structured logging,
-   health endpoint, typed schemas with the `Provenance` contract test, SQLite
-   experiment metadata, and the first real test suite.
+1. Owner: commit Milestone 2 (commands in the milestone report).
+2. Owner: decide on the Vitest setup file, which is still blocking frontend
+   component tests.
+3. Claude: Milestone 3 — Dendritic Edge AI. Dataset acquisition and
+   deduplication, the compact segmentation network, the dendritic model over
+   radiomic features, rule extraction, ONNX export, and the first measured
+   latency figures on this CPU.

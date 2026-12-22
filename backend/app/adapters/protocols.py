@@ -1,0 +1,160 @@
+"""Module boundaries.
+
+Each scientific module is reached through exactly one typed interface. The web
+layer depends on these protocols and never on torch, RDKit or PennyLane, which
+is what lets the API environment stay at 188 MB while the heavy stacks live in
+separate environments (ADR-0002).
+
+Every protocol has at least two implementations: the real one, and a fake used
+by tests and by the UI before a model exists. A fake's output is always labelled
+SYNTHETIC — a caller must never be unable to tell which it is talking to.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol, runtime_checkable
+
+# --- Module 1: Dendritic Edge AI ---------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class SegmentationResult:
+    mask_path: Path
+    area_px: int
+    latency_ms: float
+    synthetic: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ClassificationResult:
+    label: str
+    confidence: float
+    latency_ms: float
+    synthetic: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionRule:
+    expression: str
+    support: float
+    fidelity: float
+    rank: int
+
+
+@runtime_checkable
+class SegmenterProtocol(Protocol):
+    def segment(self, image_path: Path, *, out_dir: Path) -> SegmentationResult: ...
+
+
+@runtime_checkable
+class ClassifierProtocol(Protocol):
+    def classify(self, image_path: Path, mask_path: Path | None) -> ClassificationResult: ...
+
+
+@runtime_checkable
+class RuleEngineProtocol(Protocol):
+    def extract(self, features: dict[str, float]) -> list[DecisionRule]: ...
+
+
+# --- Module 2: Federated learning and simulated QKD ---------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class QKDSessionResult:
+    """Outcome of one simulated decoy-state BB84 exchange.
+
+    `aborted` is driven by `key_rate <= 0`, not by a fixed QBER threshold, and
+    `pns_flagged` comes from decoy-state yield consistency rather than from
+    QBER — a PNS attacker introduces no errors. See ADR-0006.
+    """
+
+    distance_km: float
+    qber: float
+    y1_lower: float
+    e1_upper: float
+    key_rate: float
+    pns_flagged: bool
+    aborted: bool
+    abort_reason: str | None
+    pulses: int
+
+
+@runtime_checkable
+class QKDProtocol(Protocol):
+    def exchange(
+        self, *, distance_km: float, pulses: int, attack: str | None
+    ) -> QKDSessionResult: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AggregationResult:
+    accepted_clients: int
+    rejected_clients: int
+    global_metric: float | None
+    rejected_reasons: list[str] = field(default_factory=list)
+
+
+@runtime_checkable
+class StrategyProtocol(Protocol):
+    """Federated aggregation.
+
+    Flower is attempted first and its memory footprint measured; a direct
+    FedAvg implementation substitutes behind this same interface if Flower
+    breaches the available RAM (ADR-0005).
+    """
+
+    def aggregate(self, *, round_id: str, eve: bool) -> AggregationResult: ...
+
+
+# --- Module 3: Molecular screener ---------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class ScoredCompound:
+    source_id: str
+    smiles: str
+    score: float
+    rank: int
+
+
+@dataclass(frozen=True, slots=True)
+class ScreeningResult:
+    backend: str
+    compounds: list[ScoredCompound]
+    roc_auc: float
+    ci_low: float
+    ci_high: float
+    n_compounds: int
+    n_qubits: int | None
+    circuit_depth: int | None
+    wall_clock_s: float
+    synthetic: bool
+
+
+@runtime_checkable
+class ScreenerProtocol(Protocol):
+    def screen(self, *, target: str, backend: str, top_k: int) -> ScreeningResult: ...
+
+
+# --- Module 4: 3D bio-digital twin --------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class MeshResult:
+    """Geometry derived from a 2D mask.
+
+    Always ILLUSTRATIVE: a single 2D ultrasound slice does not establish
+    three-dimensional structure (ADR-0010).
+    """
+
+    mesh_path: Path
+    triangles: int
+    bbox: tuple[float, float, float]
+    pseudo_volume: bool
+
+
+@runtime_checkable
+class MesherProtocol(Protocol):
+    def build(self, mask_path: Path, *, out_dir: Path, max_triangles: int) -> MeshResult: ...
