@@ -1,0 +1,523 @@
+{
+  "description": "FedAvg over non-IID BUSI shards with QKD-gated rounds",
+  "provenance": "DERIVED",
+  "configuration": {
+    "rounds": 15,
+    "local_epochs": 60,
+    "centralised_epochs": 900,
+    "budget_note": "Centralised and local-only baselines train for rounds x local_epochs steps so every condition sees the same gradient budget; otherwise the comparison measures budget, not federation.",
+    "seeds": 5,
+    "clients": 3,
+    "dirichlet_alpha": 0.5,
+    "pulses_per_session": 4000000,
+    "features": [
+      "echo_mean",
+      "echo_sd",
+      "echo_skew",
+      "echo_kurtosis",
+      "echo_entropy",
+      "echo_uniformity",
+      "area_fraction",
+      "circularity",
+      "elongation",
+      "height_width_ratio",
+      "extent",
+      "perimeter_roughness",
+      "margin_gradient",
+      "margin_irregularity",
+      "margin_definition",
+      "posterior_ratio",
+      "lesion_to_background",
+      "contrast_glcm"
+    ],
+    "feature_condition": "C -- all 18 features on U-Net predicted masks",
+    "train_size": 510,
+    "test_size": 128,
+    "test_base_rate": 0.328125,
+    "metric": "ROC AUC"
+  },
+  "deduplication": {
+    "n_records": 638,
+    "n_groups": 510,
+    "exact_duplicate_pairs": 32,
+    "near_duplicate_pairs": 115,
+    "largest_group": 4,
+    "cross_class_groups": [
+      [
+        "benign",
+        "malignant"
+      ],
+      [
+        "benign",
+        "malignant"
+      ],
+      [
+        "benign",
+        "malignant"
+      ],
+      [
+        "benign",
+        "malignant"
+      ],
+      [
+        "benign",
+        "malignant"
+      ],
+      [
+        "benign",
+        "malignant"
+      ]
+    ]
+  },
+  "partition": {
+    "non_iid": {
+      "description": "hospital-A: n=94, positive=0.000 | hospital-B: n=195, positive=0.723 | hospital-C: n=221, positive=0.113",
+      "positive_rate_spread": 0.7230769230769231,
+      "size_imbalance": 2.351063829787234
+    },
+    "iid": {
+      "description": "hospital-A: n=170, positive=0.312 | hospital-B: n=170, positive=0.341 | hospital-C: n=170, positive=0.324",
+      "positive_rate_spread": 0.02941176470588236
+    }
+  },
+  "conditions": {
+    "central_logistic": {
+      "label": "centralised logistic, pooled, 900 epochs (ceiling)",
+      "mean": 0.8403931339977853,
+      "stdev_across_seeds": 0.00019576599700623712,
+      "scores": [
+        0.8406699889258029,
+        0.8403931339977851,
+        0.8403931339977851,
+        0.8403931339977851,
+        0.8401162790697675
+      ],
+      "test_interval": {
+        "point": 0.8406699889258029,
+        "low": 0.7642722346462335,
+        "high": 0.9055423877122784
+      }
+    },
+    "central_dendritic": {
+      "label": "centralised dendritic, pooled, 900 epochs (ceiling)",
+      "mean": 0.7349114064230343,
+      "stdev_across_seeds": 0.1435440072888033,
+      "scores": [
+        0.7877906976744186,
+        0.8312569213732004,
+        0.8193521594684385,
+        0.4840808416389812,
+        0.7520764119601329
+      ],
+      "test_interval": {
+        "point": 0.7877906976744186,
+        "low": 0.700583512886902,
+        "high": 0.8643064559831347
+      }
+    },
+    "fedavg_logistic_iid": {
+      "label": "FedAvg logistic, IID",
+      "mean": 0.840060908084164,
+      "stdev_across_seeds": 0.00012381328779070754,
+      "scores": [
+        0.8401162790697675,
+        0.8398394241417497,
+        0.8401162790697675,
+        0.8401162790697675,
+        0.8401162790697675
+      ],
+      "test_interval": {
+        "point": 0.8401162790697675,
+        "low": 0.7637514630149813,
+        "high": 0.904628616997038
+      }
+    },
+    "fedavg_logistic_noniid": {
+      "label": "FedAvg logistic, non-IID (alpha=0.5)",
+      "mean": 0.8528516057585825,
+      "stdev_across_seeds": 0.0,
+      "scores": [
+        0.8528516057585825,
+        0.8528516057585825,
+        0.8528516057585825,
+        0.8528516057585825,
+        0.8528516057585825
+      ],
+      "test_interval": {
+        "point": 0.8528516057585825,
+        "low": 0.7780868611746757,
+        "high": 0.9129256006199948
+      }
+    },
+    "fedavg_dendritic_iid": {
+      "label": "FedAvg dendritic, IID",
+      "mean": 0.731921373200443,
+      "stdev_across_seeds": 0.14030282819064052,
+      "scores": [
+        0.7930509413067552,
+        0.7941583610188261,
+        0.8254429678848284,
+        0.4840808416389812,
+        0.7628737541528239
+      ],
+      "test_interval": {
+        "point": 0.7930509413067552,
+        "low": 0.7102058936990444,
+        "high": 0.8679567228580831
+      }
+    },
+    "fedavg_dendritic_noniid": {
+      "label": "FedAvg dendritic, non-IID",
+      "mean": 0.7021317829457364,
+      "stdev_across_seeds": 0.12976607199073883,
+      "scores": [
+        0.7822535991140642,
+        0.7207918050941307,
+        0.7412790697674418,
+        0.4757751937984496,
+        0.7905592469545958
+      ],
+      "test_interval": {
+        "point": 0.7822535991140642,
+        "low": 0.6911678757397364,
+        "high": 0.8626598169245896
+      }
+    },
+    "fedavg_dendritic_aligned": {
+      "label": "FedAvg dendritic, non-IID, branch-aligned",
+      "mean": 0.7021317829457364,
+      "stdev_across_seeds": 0.12976607199073883,
+      "scores": [
+        0.7822535991140642,
+        0.7207918050941307,
+        0.7412790697674418,
+        0.4757751937984496,
+        0.7905592469545958
+      ],
+      "test_interval": {
+        "point": 0.7822535991140642,
+        "low": 0.6911678757397364,
+        "high": 0.8626598169245896
+      }
+    },
+    "fedavg_logistic_attacked": {
+      "label": "FedAvg logistic, non-IID, hospital-B under PNS",
+      "mean": 0.8393410852713178,
+      "stdev_across_seeds": 0.00023163345142138126,
+      "scores": [
+        0.839562569213732,
+        0.839562569213732,
+        0.8392857142857143,
+        0.8392857142857143,
+        0.8390088593576965
+      ],
+      "test_interval": {
+        "point": 0.839562569213732,
+        "low": 0.7605965195573529,
+        "high": 0.9045183996471712
+      }
+    },
+    "local_only_logistic": {
+      "label": "local-only logistic (no federation, per hospital)",
+      "mean": 0.8057862679955704,
+      "stdev_across_seeds": 0.06440493036439222,
+      "scores": [
+        0.7318660022148394,
+        0.8498062015503876,
+        0.8356866002214839
+      ]
+    }
+  },
+  "branch_divergence": {
+    "mean_similarity_as_given": 0.9321423632109423,
+    "mean_similarity_best_matched": 0.9321423632109423,
+    "alignment_changes_anything": false
+  },
+  "findings": {
+    "cost_of_federation_auc": -0.012458471760797285,
+    "cost_of_the_security_gate_auc": 0.013510520487264754,
+    "dendritic_fedavg_damage_auc": 0.0327796234772979,
+    "branch_alignment_recovery_auc": 0.0
+  },
+  "runs": {
+    "honest": {
+      "rounds": [
+        {
+          "round": 0,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8384551495016611,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 1,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.839562569213732,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 2,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8420542635658915,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 3,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8453765227021041,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 4,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8475913621262459,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 5,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.846483942414175,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 6,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8475913621262459,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 7,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8481450719822813,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 8,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8495293466223699,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 9,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8509136212624585,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 10,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8522978959025471,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 11,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8525747508305648,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 12,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8528516057585825,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 13,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8528516057585825,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        },
+        {
+          "round": 14,
+          "accepted": 3,
+          "rejected": 0,
+          "global_metric": 0.8528516057585825,
+          "rejection_reasons": [],
+          "bytes_transferred": 504
+        }
+      ]
+    },
+    "attacked": {
+      "rounds": [
+        {
+          "round": 0,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8301495016611296,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0148 and key rate -3.220e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 1,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8301495016611296,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0148 and key rate -3.188e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 2,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8320874861572536,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0137 and key rate -3.064e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 3,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8312569213732004,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0141 and key rate -3.108e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 4,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8323643410852714,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0193 and key rate -3.957e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 5,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8343023255813954,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0142 and key rate -3.088e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 6,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8354097452934662,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0141 and key rate -3.076e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 7,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8351328903654485,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0156 and key rate -3.372e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 8,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8359634551495017,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0149 and key rate -3.201e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 9,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8370708748615725,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0157 and key rate -3.308e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 10,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8379014396456257,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0135 and key rate -2.994e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 11,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8387320044296789,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0132 and key rate -2.908e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 12,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8387320044296789,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0167 and key rate -3.539e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 13,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.8398394241417497,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0155 and key rate -3.301e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        },
+        {
+          "round": 14,
+          "accepted": 2,
+          "rejected": 1,
+          "global_metric": 0.839562569213732,
+          "rejection_reasons": [
+            "hospital-B: refusing to derive a key from an aborted session (vacuous_decoy_bound, non_positive_key_rate). The session measured QBER 0.0161 and key rate -3.428e-04 per pulse."
+          ],
+          "bytes_transferred": 336
+        }
+      ]
+    }
+  },
+  "runtime_seconds": 116.04682389999653
+}

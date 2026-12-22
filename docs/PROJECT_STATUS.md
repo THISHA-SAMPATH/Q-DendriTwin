@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2026-12-22
-**Current milestone:** 3 — Dendritic Edge AI (**complete**)
-**Next milestone:** 4 — Federated learning and simulated decoy-state BB84
+**Current milestone:** 4 — Quantum-secured federated learning (**complete**)
+**Next milestone:** 5 — Hybrid quantum molecular screener
 
 ---
 
@@ -14,11 +14,85 @@
 | 1 | Design system and frontend foundation | **Complete** |
 | 2 | Backend foundation | **Complete** |
 | 3 | Dendritic Edge AI | Complete |
-| 4 | Federated learning and simulated QKD | Not started |
+| 4 | Federated learning and simulated QKD | **Complete** |
 | 5 | Molecular screener | Not started |
 | 6 | 3D bio-digital twin | Not started |
 | 7 | End-to-end integration | Not started |
 | 8 | Final quality and research audit | Not started |
+
+---
+
+## Milestone 4 — detail
+
+### The headline result
+
+**The blueprint's central security claim is wrong, and now measured to be
+wrong.** The blueprint states a "100% session abort rate when simulated
+intercept-resend or Photon-Number-Splitting attacks elevate QBER above 11%".
+Over 1,400 simulated sessions:
+
+| Attack | Mean QBER | Abort under QBER > 11% | Abort under R ≤ 0 |
+|---|---|---|---|
+| none (honest) | 0.0150 | 0% | 0% |
+| intercept-resend | 0.2575 | **100%** | **100%** |
+| **photon-number-splitting** | **0.0150** | **0%** | **100%** |
+| beam-splitter (control) | 0.0153 | 0% | 0% |
+
+PNS leaves QBER identical to the honest channel to four decimal places, because
+Eve introduces no errors — that is what the attack *is*. A QBER-only abort rule
+catches none of it. The decoy-state key-rate criterion catches all of it. This
+was predicted in ADR-0006 during the Milestone 0 audit and is now demonstrated
+rather than asserted.
+
+There is a second case the 11% rule gets wrong with no attacker present: this
+channel stops producing secret key between **175 and 190 km**, where QBER is
+still about **6.9%**. The threshold is wrong in both directions — it misses a
+real attack and it passes a dead link.
+
+### What is implemented
+
+| Component | Status |
+|---|---|
+| Decoy-state BB84 channel model (Ma et al. 2005) | Implemented, 27 tests |
+| Two-decoy estimation of Y₁ᴸ and e₁ᵁ | Implemented, verified tight to O(ν), 31 tests |
+| GLLP secure key rate | Implemented |
+| Four eavesdropper models | Implemented, 36 tests |
+| Session sampling, sifting, abort decision | Implemented, 39 tests |
+| AES-256-GCM envelope with replay binding | Implemented (library primitives only) |
+| Non-IID Dirichlet partitioning | Implemented, 44 tests |
+| FedAvg + branch alignment | Implemented |
+| QKD-gated federated orchestrator | Implemented |
+
+**No new dependency was installed.** `cryptography` 51.0.1 was already present.
+
+### What the federated results show
+
+Everything measurable, and the honest reading of it:
+
+- FedAvg on an IID split reproduces centralised training to three decimals
+  (0.840 vs 0.840) — a correctness check, exactly as convex theory predicts.
+- Federating cost **nothing measurable**: 0.840 [0.764, 0.906] centralised
+  against 0.853 [0.778, 0.913] federated non-IID.
+- Excluding an entire hospital — the one holding **72% of malignant cases** —
+  cost **0.014 AUC**, also nothing measurable. The gate demonstrably *functions*;
+  the low cost should not be generalised beyond a 19-parameter convex model.
+- **Branch alignment is a no-op** and the permutation concern was overstated.
+  Measured branch similarity is +0.9321 both as given and best-matched, because
+  FedAvg re-synchronises clients every round. The module docstring was corrected
+  to match the measurement.
+- The dendritic model's seed variance (σ ≈ 0.14 AUC) swamps every federated
+  effect, so **no claim is made** about federated dendritic performance.
+
+### What is not done
+
+- **No HTTP endpoints.** Module 2 is wired into the adapter registry and covered
+  by tests, but no route exposes it; the frontend security panel still renders
+  an empty state. Routes are Milestone 6, consistent with how Milestone 3 left
+  the segmenter.
+- **No finite-key analysis.** The bounds are asymptotic even though the sampling
+  is finite. The abort figures are empirical frequencies, not guarantees.
+- **Flower is not used** (ADR-0019) and cannot be installed without downgrading
+  this project's cryptography library.
 
 ---
 

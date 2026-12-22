@@ -1,0 +1,252 @@
+{
+  "description": "GLLP key rate vs distance, two-decoy BB84 (mu=0.5, nu=0.1, vacuum)",
+  "provenance": "SIMULATED",
+  "channel": {
+    "loss_db_per_km": 0.2,
+    "detector_efficiency": 0.1,
+    "dark_count_rate": 1e-06,
+    "misalignment": 0.015,
+    "error_correction_efficiency": 1.16
+  },
+  "rows": [
+    {
+      "distance_km": 0,
+      "transmittance": 0.1,
+      "gain_signal": 0.0487715267287104,
+      "qber": 0.0150099593265008,
+      "y1_lower": 0.09725428004793894,
+      "e1_upper": 0.016966050330566803,
+      "key_rate_per_pulse": 0.009737483988340602,
+      "secure": true,
+      "single_photon_fraction": 0.6047350431069163
+    },
+    {
+      "distance_km": 10,
+      "transmittance": 0.06309573444801933,
+      "gain_signal": 0.031056394287917954,
+      "qber": 0.015015631751287051,
+      "y1_lower": 0.06129011442128716,
+      "e1_upper": 0.01702079579491388,
+      "key_rate_per_pulse": 0.006112126250618669,
+      "secure": true,
+      "single_photon_fraction": 0.5984972561394262
+    },
+    {
+      "distance_km": 20,
+      "transmittance": 0.03981071705534972,
+      "gain_signal": 0.019709535149114596,
+      "qber": 0.015024622378186626,
+      "y1_lower": 0.038641724740504944,
+      "e1_upper": 0.01705872649148804,
+      "key_rate_per_pulse": 0.0038431705543958894,
+      "secure": true,
+      "single_photon_fraction": 0.5945698521546644
+    },
+    {
+      "distance_km": 30,
+      "transmittance": 0.0251188643150958,
+      "gain_signal": 0.012481879160539234,
+      "qber": 0.015038871327556972,
+      "y1_lower": 0.024369462300815707,
+      "e1_upper": 0.017087487418944575,
+      "key_rate_per_pulse": 0.0024190621650615717,
+      "secure": true,
+      "single_photon_fraction": 0.5920913772697247
+    },
+    {
+      "distance_km": 40,
+      "transmittance": 0.015848931924611134,
+      "gain_signal": 0.00789414226370364,
+      "qber": 0.015061452958541688,
+      "y1_lower": 0.015371554697679996,
+      "e1_upper": 0.017113066609855246,
+      "key_rate_per_pulse": 0.001523535549894472,
+      "secure": true,
+      "single_photon_fraction": 0.5905213574918854
+    },
+    {
+      "distance_km": 50,
+      "transmittance": 0.010000000000000002,
+      "gain_signal": 0.004988515819796791,
+      "qber": 0.015097238303001533,
+      "y1_lower": 0.00969719621765393,
+      "e1_upper": 0.01714089602549641,
+      "key_rate_per_pulse": 0.0009597102835989924,
+      "secure": true,
+      "single_photon_fraction": 0.5895187097448237
+    },
+    {
+      "distance_km": 60,
+      "transmittance": 0.006309573444801934,
+      "gain_signal": 0.0031508124619254083,
+      "qber": 0.015153943547290341,
+      "y1_lower": 0.006118097230953999,
+      "e1_upper": 0.017176944967951545,
+      "key_rate_per_pulse": 0.0006044465631902015,
+      "secure": true,
+      "single_photon_fraction": 0.5888661407999113
+    },
+    {
+      "distance_km": 70,
+      "transmittance": 0.003981071705534973,
+      "gain_signal": 0.0019895540615613634,
+      "qber": 0.015243788212500919,
+      "y1_lower": 0.0038603103363702117,
+      "e1_upper": 0.01722897481823169,
+      "key_rate_per_pulse": 0.00038048499067375527,
+      "secure": true,
+      "single_photon_fraction": 0.5884224561298524
+    },
+    {
+      "distance_km": 80,
+      "transmittance": 0.0025118864315095794,
+      "gain_signal": 0.001256153594001683,
+      "qber": 0.015386114269496983,
+      "y1_lower": 0.0024359315981706867,
+      "e1_upper": 0.017308196460319482,
+      "key_rate_per_pulse": 0.0002392534220155353,
+      "secure": true,
+      "single_photon_fraction": 0.5880917772748643
+    },
+    {
+      "distance_km": 90,
+      "transmittance": 0.0015848931924611134,
+      "gain_signal": 0.0007931319012164367,
+      "qber": 0.015611514782406008,
+      "y1_lower": 0.0015372845650548587,
+      "e1_upper": 0.01743167220338695,
+      "key_rate_per_pulse": 0.00015017519954652433,
+      "secure": true,
+      "single_photon_fraction": 0.5878027475497596
+    },
+    {
+      "distance_km": 100,
+      "transmittance": 0.001,
+      "gain_signal": 0.0005008745209556059,
+      "qber": 0.015968321361608116,
+      "y1_lower": 0.0009703065934701775,
+      "e1_upper": 0.01762596443892988,
+      "key_rate_per_pulse": 9.398612326372071e-05,
+      "secure": true,
+      "single_photon_fraction": 0.587493148122369
+    },
+    {
+      "distance_km": 125,
+      "transmittance": 0.00031622776601683794,
+      "gain_signal": 0.00015910122556576478,
+      "qber": 0.018048388658210002,
+      "y1_lower": 0.00030750766809947374,
+      "e1_upper": 0.01875744334063016,
+      "key_rate_per_pulse": 2.8333682662537733e-05,
+      "secure": true,
+      "single_photon_fraction": 0.5861451668138531
+    },
+    {
+      "distance_km": 150,
+      "transmittance": 0.0001,
+      "gain_signal": 5.0998700022041996e-05,
+      "qber": 0.024510061036317855,
+      "y1_lower": 9.791885160793817e-05,
+      "e1_upper": 0.022300125494657187,
+      "key_rate_per_pulse": 7.646611815044552e-06,
+      "secure": true,
+      "single_photon_fraction": 0.5822774466642981
+    },
+    {
+      "distance_km": 175,
+      "transmittance": 3.1622776601683795e-05,
+      "gain_signal": 1.6811247490178368e-05,
+      "qber": 0.04384974701928189,
+      "y1_lower": 3.1641709366232886e-05,
+      "e1_upper": 0.03318665074294509,
+      "key_rate_per_pulse": 1.2577874257767102e-06,
+      "secure": true,
+      "single_photon_fraction": 0.5707984153927003
+    },
+    {
+      "distance_km": 190,
+      "transmittance": 1.584893192461114e-05,
+      "gain_signal": 8.924426639249518e-06,
+      "qber": 0.06934524126566606,
+      "y1_lower": 1.635237452258712e-05,
+      "e1_upper": 0.048224865518574835,
+      "key_rate_per_pulse": -9.317501128341034e-08,
+      "secure": false,
+      "single_photon_fraction": 0.5556780792747308
+    },
+    {
+      "distance_km": 200,
+      "transmittance": 1e-05,
+      "gain_signal": 5.999982499961955e-06,
+      "qber": 0.0958335815986333,
+      "y1_lower": 1.0683102843819382e-05,
+      "e1_upper": 0.06474056795312376,
+      "key_rate_per_pulse": -5.262009756120366e-07,
+      "secure": false,
+      "single_photon_fraction": 0.5399706928879181
+    },
+    {
+      "distance_km": 225,
+      "transmittance": 3.1622776601683796e-06,
+      "gain_signal": 2.581135998866864e-06,
+      "qber": 0.20290177035662432,
+      "y1_lower": 4.055416135611582e-06,
+      "e1_upper": 0.14259386034286903,
+      "key_rate_per_pulse": -8.378876096387338e-07,
+      "secure": false,
+      "single_photon_fraction": 0.47648287909307974
+    },
+    {
+      "distance_km": 250,
+      "transmittance": 1.0000000000000002e-06,
+      "gain_signal": 1.4999993748656125e-06,
+      "qber": 0.3383334730854032,
+      "y1_lower": 1.959558234493264e-06,
+      "e1_upper": 0.2768134899874694,
+      "key_rate_per_pulse": -7.589454659251538e-07,
+      "secure": false,
+      "single_photon_fraction": 0.3961775480136467
+    }
+  ],
+  "cutoff_between_km": [
+    175,
+    190
+  ],
+  "optimal_intensity": [
+    {
+      "distance_km": 0,
+      "optimal_mu": 0.6666666666666666,
+      "key_rate_per_pulse": 0.010185642325551001
+    },
+    {
+      "distance_km": 25,
+      "optimal_mu": 0.65,
+      "key_rate_per_pulse": 0.003171918619091141
+    },
+    {
+      "distance_km": 50,
+      "optimal_mu": 0.65,
+      "key_rate_per_pulse": 0.0009967935095942277
+    },
+    {
+      "distance_km": 75,
+      "optimal_mu": 0.65,
+      "key_rate_per_pulse": 0.0003132828268336474
+    },
+    {
+      "distance_km": 100,
+      "optimal_mu": 0.65,
+      "key_rate_per_pulse": 9.7581245128183e-05
+    },
+    {
+      "distance_km": 150,
+      "optimal_mu": 0.6333333333333333,
+      "key_rate_per_pulse": 7.956043102838705e-06
+    }
+  ],
+  "notes": [
+    "The rate is computed from the channel model directly, with no sampling, so the curve shows the protocol's shape rather than finite-key statistics. experiments/m4_eve_detection.py samples.",
+    "Y1^L sits a few percent below the true single-photon yield (eta) because the two-decoy bound is conservative by O(nu).",
+    "The link stops producing key between 175 and 190 km, while QBER is still about 6.9% -- below the blueprint's 11% abort threshold. The rate, not QBER, is what detects this (ADR-0006)."
+  ]
+}

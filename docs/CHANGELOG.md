@@ -7,6 +7,84 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — Milestone 4: quantum-secured federated learning
+
+No new dependency was installed. `cryptography` 51.0.1 was already present, and
+Flower was rejected (ADR-0019).
+
+### Added
+
+- `modules/qkd/channel.py` — weak-coherent-pulse channel model after Ma, Qi,
+  Zhao & Lo (2005): transmittance, per-photon-number yields and error rates,
+  gain, QBER, Poisson photon statistics.
+- `modules/qkd/keyrate.py` — binary entropy, two-decoy estimation of the
+  single-photon yield lower bound and error upper bound, the GLLP key rate, and
+  grid-search intensity optimisation.
+- `modules/qkd/eve.py` — four eavesdropper models (none, intercept-resend,
+  photon-number-splitting, beam-splitter), each declaring which signal detects
+  it, verified numerically rather than asserted.
+- `modules/qkd/bb84.py` — session sampling with finite counts, sifting, and the
+  abort decision under both criteria reported separately.
+- `modules/qkd/crypto.py` — HKDF-SHA256 → AES-256-GCM envelopes, with the round
+  number and client id bound as associated data so an envelope cannot be
+  replayed into another round. No primitive is implemented here.
+- `modules/federated/partition.py` — Dirichlet non-IID and IID partitioning with
+  measured skew reporting.
+- `modules/federated/fedavg.py` — weighted parameter averaging and greedy
+  branch alignment.
+- `modules/federated/adapters.py` — federated wrappers over the existing
+  logistic and dendritic models.
+- `modules/federated/orchestrator.py` — QKD-gated federated rounds; a client
+  whose session aborts is rejected for that round, never accepted unencrypted.
+- `app/adapters/qkd.py` — `SimulatedQKD` and `FedAvgStrategy`.
+- `experiments/m4_keyrate.py`, `m4_eve_detection.py`, `m4_federated.py` and
+  their results.
+- 196 tests across `test_qkd_channel.py`, `test_qkd_keyrate.py`,
+  `test_qkd_eve.py`, `test_qkd_session.py`, `test_qkd_adapter.py` and
+  `test_federated.py`.
+
+### Changed
+
+- `AggregationResult` gained a **required** `source` field (ADR-0020), so a
+  recorded run can never be served as a live computation.
+- `REAL_AVAILABLE` now marks `qkd` and `strategy` implemented, and the registry
+  wires the real adapters.
+- `app/routers/meta.py` gained `ARTEFACT_FREE_MODULES`, so a module that
+  legitimately loads nothing from disk is distinguishable from one that forgot
+  its checkpoint. The contract test now asserts a module appears in exactly one
+  of the two maps.
+- `tests/conftest.py` skips test files whose environment lacks their
+  dependencies and reports what it skipped, so a plain `pytest` now works in
+  both environments instead of failing collection twelve times in the training
+  environment.
+- `modules/federated/orchestrator.py` validates payload length before
+  reshaping, so a truncated update reports as truncated.
+
+### Corrected
+
+- **`modules/federated/fedavg.py` overstated the branch-permutation problem.**
+  It claimed naive averaging would mix unrelated conjunctions. Measurement shows
+  branch similarity is identical as-given and best-matched (+0.9321), because
+  FedAvg re-synchronises clients each round, so `align_branches` is a no-op in
+  this configuration. The docstring now says so and names the conditions under
+  which the hazard would return.
+- **The first federated run compared unequal training budgets** — 900 effective
+  epochs for FedAvg against 60 for centralised — which made FedAvg appear to beat
+  centralised training. Budgets are now matched and the apparent advantage
+  disappeared.
+- **Seed spread was being reported as if it were precision.** For a convex model
+  σ across seeds is ~0, which implies a precision the 128-case test set does not
+  support. Bootstrap intervals over the test set are now reported alongside, and
+  separately labelled.
+
+### Superseded
+
+- ADR-0005 (Flower first) → ADR-0019. Flower pins `cryptography<51.0.0`,
+  `fastapi<0.139.0`, `protobuf<7.0.0` and `starlette<1.4.0`; installing it would
+  downgrade the cryptography library this milestone depends on.
+
+---
+
 ## [Unreleased] — Milestone 3 completion: real data
 
 PyTorch and the BUSI dataset were approved on 2026-12-22. Everything that was

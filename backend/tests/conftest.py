@@ -8,6 +8,14 @@ fixtures that need them. The scientific modules under `modules/` are tested in
 the training environment too, which has torch and scipy but not FastAPI
 (ADR-0002); a module-level import here would make every such test fail at
 collection with an unrelated error.
+
+Some test modules nevertheless need a package that only one environment has:
+the API tests need FastAPI, the crypto tests need `cryptography`, and the
+segmentation tests need torch. `collect_ignore_glob` is not enough, because
+which files to skip depends on what is installed. `pytest_ignore_collect` below
+therefore probes for each module's own dependencies and skips the file with a
+stated reason, so a plain `pytest` works in **both** environments and reports
+what it left out instead of erroring on twelve collection failures.
 """
 
 from __future__ import annotations
@@ -20,6 +28,65 @@ import pytest
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.config import Settings
+
+
+#: Test file -> the import it cannot run without. Checked at collection time.
+_REQUIRED_PACKAGES: dict[str, tuple[str, ...]] = {
+    "test_adapters.py": ("fastapi", "pydantic_settings"),
+    "test_config.py": ("pydantic_settings",),
+    "test_db.py": ("sqlalchemy", "pydantic_settings"),
+    "test_dendritic_adapter.py": ("pydantic_settings",),
+    "test_errors.py": ("fastapi",),
+    "test_federated.py": ("cryptography",),
+    "test_frontend_parity.py": ("fastapi",),
+    "test_meta_routes.py": ("fastapi", "pydantic_settings"),
+    "test_provenance_contract.py": ("fastapi", "pydantic_settings"),
+    "test_qkd_adapter.py": ("fastapi", "pydantic_settings"),
+    "test_qkd_session.py": ("cryptography",),
+    "test_segmenter_adapter.py": ("pydantic_settings",),
+    "test_segmentation.py": ("torch",),
+}
+
+
+def _missing(packages: tuple[str, ...]) -> list[str]:
+    import importlib.util
+
+    return [name for name in packages if importlib.util.find_spec(name) is None]
+
+
+def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
+    """Skip test files whose environment lacks their dependencies.
+
+    Returning True ignores the file. The reason is reported through the
+    terminal summary hook below rather than silently, because a test file that
+    vanishes without comment is worse than one that fails loudly.
+    """
+    required = _REQUIRED_PACKAGES.get(collection_path.name)
+    if not required:
+        return None
+    missing = _missing(required)
+    if missing:
+        _SKIPPED_FILES[collection_path.name] = missing
+        return True
+    return None
+
+
+#: Populated during collection, reported at the end of the run.
+_SKIPPED_FILES: dict[str, list[str]] = {}
+
+
+def pytest_terminal_summary(terminalreporter: Any) -> None:
+    if not _SKIPPED_FILES:
+        return
+    terminalreporter.write_sep("=", "test files skipped for missing packages")
+    for name, missing in sorted(_SKIPPED_FILES.items()):
+        terminalreporter.write_line(f"  {name}: needs {', '.join(missing)}")
+    terminalreporter.write_line(
+        "  This is expected: the two environments are deliberately split "
+        "(ADR-0002). qdt-serve has the API stack but not torch; qdt-train has "
+        "torch and scipy but not FastAPI or cryptography. Run both to cover "
+        "every test."
+    )
 
 
 @pytest.fixture(autouse=True)

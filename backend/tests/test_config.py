@@ -51,12 +51,16 @@ def test_real_adapters_refuse_at_call_time_not_build_time(tmp_path: Path) -> Non
     config = Settings(_env_file=None, data_root=tmp_path, adapters=AdapterSet.REAL)
     adapters = build_adapters(config)
 
-    assert isinstance(adapters.qkd, Unavailable)
-    with pytest.raises(AdapterUnavailableError) as exc:
-        adapters.qkd.exchange(distance_km=10.0, pulses=1000, attack=None)
+    # Module 2 is implemented as of Milestone 4, so the unimplemented modules
+    # are now Module 3 (screener) and Module 4 (mesher).
+    assert isinstance(adapters.screener, Unavailable)
+    assert isinstance(adapters.mesher, Unavailable)
 
-    assert "no real implementation of 'qkd'" in str(exc.value)
-    assert "Milestone 4" in str(exc.value)
+    with pytest.raises(AdapterUnavailableError) as exc:
+        adapters.screener.screen(target="EGFR", backend="rbf", top_k=3)
+
+    assert "no real implementation of 'screener'" in str(exc.value)
+    assert "Milestone 5" in str(exc.value)
     assert exc.value.status_code == 503
 
 

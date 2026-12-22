@@ -122,12 +122,26 @@ def test_ready_reports_missing_checkpoints_rather_than_claiming_readiness(
     assert "dendritic_rules_v1.npz" in check["detail"]
 
 
-def test_every_implemented_module_declares_a_required_artefact() -> None:
-    """If a module is claimed implemented but names no artefact, /ready cannot
-    tell whether it can actually serve."""
+def test_every_implemented_module_accounts_for_its_artefacts() -> None:
+    """A module claimed implemented either names the artefact /ready must find,
+    or is explicitly recorded as needing none, with a reason.
+
+    Both halves matter. Without the first, /ready cannot tell whether a module
+    can actually serve. Without the second, a module that genuinely forgot its
+    checkpoint would be indistinguishable from one that legitimately has no
+    file to load.
+    """
     from app.adapters.registry import REAL_AVAILABLE
-    from app.routers.meta import REQUIRED_ARTEFACTS
+    from app.routers.meta import ARTEFACT_FREE_MODULES, REQUIRED_ARTEFACTS
 
     for name, available in REAL_AVAILABLE.items():
-        if available:
-            assert name in REQUIRED_ARTEFACTS, f"{name} is claimed real but names no artefact"
+        if not available:
+            continue
+        declared = (name in REQUIRED_ARTEFACTS) + (name in ARTEFACT_FREE_MODULES)
+        assert declared == 1, (
+            f"{name} is claimed real but appears in "
+            f"{declared} of the two artefact maps; it must appear in exactly one"
+        )
+
+    for name, reason in ARTEFACT_FREE_MODULES.items():
+        assert reason.strip(), f"{name} must say why it needs no artefact"

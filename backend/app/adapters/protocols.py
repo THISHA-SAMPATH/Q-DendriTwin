@@ -90,9 +90,21 @@ class QKDProtocol(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class AggregationResult:
+    """Outcome of one federated round.
+
+    `source` says where these numbers came from. Aggregation trains every
+    client from scratch and takes minutes, so it cannot run inside a request;
+    the API serves the figures recorded by `experiments/m4_federated.py` and
+    says so, rather than either recomputing them live or presenting a recorded
+    run as a live one (ADR-0020).
+    """
+
     accepted_clients: int
     rejected_clients: int
     global_metric: float | None
+    #: "live" or "recorded:<file>". Never omitted: a figure whose origin is
+    #: unstated is the thing this whole project is built to avoid.
+    source: str
     rejected_reasons: list[str] = field(default_factory=list)
 
 

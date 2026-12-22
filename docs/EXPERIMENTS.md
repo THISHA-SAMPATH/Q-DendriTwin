@@ -662,3 +662,266 @@ No test caught it: the segmenter was correct to return an empty mask, the
 classifier was correct to classify the vector it was given, and the failure lived
 in the seam between them. The classifier now raises on an empty mask, and
 `test_classify_refuses_an_empty_mask` pins the behaviour.
+
+---
+
+# Milestone 4 — Quantum-secured federated learning
+
+All figures below are **SIMULATED** unless marked otherwise: they come from a
+statistical model of a quantum channel, not from a physical one. The
+*mathematics* (decoy-state estimation, GLLP rate, AES-256-GCM) is real; the
+physics is modelled. `docs/SECURITY_MODEL.md` §1 states the limits.
+
+Environment: `D:\qdt\envs\qdt-serve`, Python 3.11.9, NumPy 2.4.6,
+cryptography 51.0.1. No new dependency was installed for this milestone.
+
+Channel parameters, held fixed throughout (after Ma, Qi, Zhao & Lo, *Phys. Rev.
+A* **72**, 012326 (2005)):
+
+| Parameter | Value |
+|---|---|
+| Fibre loss | 0.2 dB/km |
+| Detector efficiency | 0.1 |
+| Dark count rate | 1 × 10⁻⁶ per pulse |
+| Misalignment error | 0.015 |
+| Error-correction inefficiency `f(E)` | 1.16 |
+| Signal / decoy intensities | μ = 0.5, ν = 0.1, vacuum |
+| Sifting factor `q` | 1/2 |
+
+---
+
+## M4.1 — Key rate versus distance
+
+`experiments/m4_keyrate.py` → `results/m4_keyrate.json`. Computed from the
+channel model directly, with no sampling, so the curve shows the protocol's
+shape rather than finite-key noise.
+
+| Distance (km) | η | Q_μ | QBER | Y₁ᴸ | e₁ᵁ | R / pulse | Secure |
+|---|---|---|---|---|---|---|---|
+| 0 | 1.00e-01 | 4.88e-02 | 0.0150 | 9.73e-02 | 0.0170 | 9.74e-03 | yes |
+| 10 | 6.31e-02 | 3.11e-02 | 0.0150 | 6.13e-02 | 0.0170 | 6.11e-03 | yes |
+| 25 | 3.16e-02 | 1.57e-02 | 0.0150 | 3.07e-02 | 0.0171 | 3.05e-03 | yes |
+| 50 | 1.00e-02 | 4.99e-03 | 0.0151 | 9.70e-03 | 0.0171 | 9.60e-04 | yes |
+| 75 | 3.16e-03 | 1.58e-03 | 0.0153 | 3.07e-03 | 0.0173 | 3.02e-04 | yes |
+| 100 | 1.00e-03 | 5.01e-04 | 0.0160 | 9.70e-04 | 0.0176 | 9.40e-05 | yes |
+| 150 | 1.00e-04 | 5.10e-05 | 0.0245 | 9.79e-05 | 0.0223 | 7.65e-06 | yes |
+| 175 | 3.16e-05 | 1.68e-05 | 0.0438 | 3.16e-05 | 0.0332 | 1.26e-06 | yes |
+| **190** | 1.59e-05 | 8.92e-06 | **0.0693** | 1.64e-05 | 0.0482 | **−9.32e-08** | **no** |
+| 200 | 1.00e-05 | 6.00e-06 | 0.0958 | 1.07e-05 | 0.0647 | −5.26e-07 | no |
+| 250 | 1.00e-06 | 1.50e-06 | 0.3383 | 1.96e-06 | 0.2768 | −7.59e-07 | no |
+
+**Findings.**
+
+1. **The cutoff is between 175 and 190 km**, and at the cutoff QBER is still
+   about **6.9%** — below the blueprint's 11% abort threshold. An abort rule
+   watching QBER alone would keep serving keys from a channel that cannot
+   produce any. This is the second independent reason the criterion was changed
+   (ADR-0006); the first is PNS, in M4.2.
+2. The rate tracks the transmittance linearly out to ~100 km, where the
+   single-photon term dominates, then falls faster as dark counts take over.
+   Pinned by a test asserting that ratio against the transmittance ratio.
+3. **The decoy bound is tight.** Y₁ᴸ recovers η to within 3.0% at ν = 0.1. The
+   gap is the bound's known O(ν) conservatism, not an error: measured at
+   ν = 0.1 / 0.05 / 0.02 / 0.01 the gap is 3.03% / 1.48% / 0.58% / 0.29%, so
+   gap/ν is constant at ≈0.30 across a tenfold range and extrapolates to zero.
+   This is the sharpest available check that the algebra is right and it is
+   asserted as a test, not just observed here.
+4. QBER rises with distance (0.0150 → 0.3383) purely because dark counts come to
+   dominate real detections. No attacker is present in this table.
+
+**Optimal signal intensity**, by grid search:
+
+| Distance (km) | Optimal μ | R / pulse | Multiphoton share |
+|---|---|---|---|
+| 0 | 0.667 | 1.02e-02 | 0.297 |
+| 50 | 0.650 | 9.97e-04 | 0.290 |
+| 100 | 0.650 | 9.76e-05 | 0.290 |
+| 150 | 0.633 | 7.96e-06 | 0.283 |
+
+The optimum sits near μ ≈ 0.65 and drifts *down* with distance, because longer
+links are hurt more by multi-photon pulses. The fixed μ = 0.5 used elsewhere is
+therefore slightly conservative, costing about 4% of the achievable rate at
+50 km — an acceptable trade for using one intensity across every condition.
+
+---
+
+## M4.2 — Does the abort rule catch the attacks?
+
+`experiments/m4_eve_detection.py` → `results/m4_eve_detection.json`.
+200 seeded sessions per condition, 4,000,000 pulses each, 50 km. **1,400
+sessions in total.** Aborts are counted under each criterion *separately*, so
+the two rules can be compared directly rather than argued about.
+
+| Attack | Mean QBER | σ | Abort: QBER > 11% | Abort: R ≤ 0 | Missed by QBER rule |
+|---|---|---|---|---|---|
+| none (honest) | 0.0150 | 0.0018 | 0.0% | 0.0% | 0.0% |
+| intercept-resend, 100% | 0.2575 | 0.0012 | **100.0%** | **100.0%** | 0.0% |
+| intercept-resend, 25% | 0.2006 | 0.0019 | **100.0%** | **100.0%** | 0.0% |
+| intercept-resend, 10% | 0.1413 | 0.0025 | **100.0%** | **100.0%** | 0.0% |
+| **PNS, full** | **0.0150** | 0.0054 | **0.0%** | **100.0%** | **100.0%** |
+| **PNS, 80%** | **0.0151** | 0.0053 | **0.0%** | **100.0%** | **100.0%** |
+| beam-splitter, 50% tap | 0.0153 | 0.0026 | 0.0% | 0.0% | 0.0% |
+
+### The blueprint's benchmark, tested
+
+> "100% session abort rate when simulated intercept-resend or Photon-Number-
+> Splitting attacks elevate QBER above 11%"
+
+**Holds for intercept-resend. Fails completely for photon-number splitting.**
+
+PNS leaves the mean QBER at **0.0150** against the honest channel's **0.0150** —
+identical to four decimal places, which is the attack working exactly as the
+physics says it should. Eve keeps one photon from each multi-photon pulse and
+forwards the rest undisturbed, so Bob's error rate is untouched. A QBER-only
+abort rule aborts **0 of 400** such sessions. The decoy-state criterion aborts
+**400 of 400**.
+
+The mechanism is visible in the statistics: to keep the *signal* gain looking
+normal Eve must forward multi-photon pulses with probability t ≈ 0.055 at 50 km,
+and that same t applied at the *decoy* intensity delivers less than half the
+gain Bob expects there, because ν = 0.1 produces far fewer multi-photon pulses.
+The inconsistency drives Y₁ᴸ to zero and the rate negative.
+
+### The beam-splitter control
+
+Included precisely because **no abort rule should fire on it**, and none does.
+A 50% tap is indistinguishable from 3 dB of extra loss in both gain and QBER.
+Its security cost is paid by the GLLP bound itself: the rate falls from
+9.60e-04 to 4.79e-04, roughly halving, with no alarm. An implementation that
+"detected" it would be reporting a false positive, and a security story that
+claimed to detect every attack would be wrong about this one.
+
+### What this does and does not establish
+
+It establishes that the **protocol accounting** behaves correctly over simulated
+counts, and that the blueprint's stated detector is inadequate for the attack it
+names. It establishes nothing about physical security: there is no quantum
+channel here, and §4 of `SECURITY_MODEL.md` lists what is missing (no finite-key
+analysis, no device imperfections beyond the four modelled, no detector-side
+attacks).
+
+---
+## M4.3 — Federated learning over non-IID BUSI shards
+
+`experiments/m4_federated.py` → `results/m4_federated.json`. Features are
+Milestone 3's **condition C** — all 18 radiomic features measured on **U-Net
+predicted masks**, not radiologist contours — because that is the deployable
+pipeline. Condition A's radiologist masks leak the annotation and inflate every
+figure by about 16 AUC points (M3.5).
+
+**Data.** 647 lesion scans → 638 with a non-empty predicted mask (9 refused, per
+the empty-mask rule from Milestone 3). Near-duplicate grouping at Hamming ≤ 6:
+638 scans → **510 groups**, 32 exact pairs, 115 near pairs. Group-aware split:
+**510 train / 128 test**, test base rate 0.328.
+
+**Partition.** Dirichlet, α = 0.5, 3 clients:
+
+| | hospital-A | hospital-B | hospital-C |
+|---|---|---|---|
+| n | 94 | 195 | 221 |
+| malignant rate | **0.000** | **0.723** | 0.113 |
+
+Positive-rate spread **0.723**, size imbalance 2.35. Hospital-A sees **no
+malignant cases at all** — it cannot learn the task alone, which is the point of
+federating. The IID control is balanced (spread 0.064).
+
+**Budget.** Every condition sees the same gradient budget: 15 rounds × 60 local
+epochs = 900 steps, so centralised and local-only baselines train for 900 epochs
+too. A first run without this made FedAvg appear to *beat* centralised training
+by 3 AUC points, which was entirely the 15× budget difference and nothing to do
+with federation. The corrected comparison is below.
+
+### Results
+
+Two uncertainties are reported, because they answer different questions and
+merging them would overstate precision. **σ(seeds)** is the spread across five
+retraining seeds. **[95% CI]** is a 2,000-sample percentile bootstrap over the
+128-case test set, for seed 0's model.
+
+| Condition | mean ± σ(seeds) | seed 0 AUC [95% CI] |
+|---|---|---|
+| centralised logistic, pooled data (ceiling) | 0.840 ± 0.000 | 0.841 [0.764, 0.906] |
+| **FedAvg logistic, IID** | **0.840 ± 0.000** | 0.840 [0.764, 0.905] |
+| FedAvg logistic, non-IID (α = 0.5) | 0.853 ± 0.000 | 0.853 [0.778, 0.913] |
+| FedAvg logistic, non-IID, hospital-B under PNS | 0.839 ± 0.000 | 0.840 [0.761, 0.905] |
+| local-only logistic, per hospital | 0.806 ± 0.064 | — |
+| centralised dendritic, pooled data | 0.735 ± 0.144 | 0.788 [0.701, 0.864] |
+| FedAvg dendritic, IID | 0.732 ± 0.140 | 0.793 [0.710, 0.868] |
+| FedAvg dendritic, non-IID | 0.702 ± 0.130 | 0.782 [0.691, 0.863] |
+| FedAvg dendritic, non-IID, branch-aligned | 0.702 ± 0.130 | 0.782 [0.691, 0.863] |
+
+### Findings
+
+**1. FedAvg on an IID split reproduces centralised training exactly (0.840 vs
+0.840).** This is not a result, it is a correctness check: with full client
+participation, synchronised rounds and a convex objective, FedAvg provably
+converges to the pooled optimum. Reproducing that to three decimals is evidence
+the implementation is right. σ = 0.000 across seeds is likewise expected — full
+batch gradient descent on a convex loss reaches the same optimum whatever the
+initialisation — and is **not** a precision claim; the ±0.07 bootstrap interval
+is the honest uncertainty.
+
+**2. Federating cost nothing measurable.** Centralised 0.840 [0.764, 0.906]
+against non-IID FedAvg 0.853 [0.778, 0.913]. The +0.013 is far inside either
+interval. No claim is made that federation helped; the correct statement is that
+at this data size the experiment cannot distinguish them.
+
+**3. Excluding an entire hospital cost 0.014 AUC — also nothing measurable.**
+This is the most interesting number in the table. Hospital-B holds 195 of 510
+training cases and **72% of all malignant examples**; the PNS attack on its link
+causes it to be rejected in all 15 rounds, so the global model is trained on
+A + C alone, where the malignant rate is 0.113 and 0.000. Accuracy barely moved
+(0.853 → 0.839).
+
+The explanation is not that hospital-B is unimportant. It is that hospital-C
+alone (n = 221, 25 malignant) already spans enough of the feature space for a
+19-parameter convex model, and `posterior_ratio` — the strongest single feature
+in condition C, AUC 0.815 on its own (M3.5) — is learnable from relatively few
+positives. **This result should not be generalised.** With a higher-capacity
+model, fewer clients, or an attacker targeting the only client holding a class,
+the availability cost would be severe. What the experiment establishes is that
+the gate *functions*: rejection is detected, reported per round, and the run
+continues on the remaining clients rather than silently accepting the update or
+crashing.
+
+**4. Branch alignment is a no-op here, and the permutation worry was overstated.**
+`align_branches` changed the result by exactly 0.000, and the diagnostic explains
+why: mean pairwise cosine similarity between independently trained clients'
+branch matrices is **+0.9321 in the slots as given and +0.9321 under the best
+available matching**. There is no permutation to correct.
+
+The reason is structural. FedAvg re-synchronises every client to the global
+parameters at the start of each round, so no client ever wanders into a different
+branch ordering. The hazard is real in principle — it would return with
+independent per-client initialisation, with enough local epochs for clients to
+reach different optima, or with asynchronous aggregation where a stale client
+rejoins — but it does not arise in this configuration. `modules/federated/fedavg.py`
+previously asserted that naive averaging *would* mix unrelated conjunctions; that
+claim has been corrected to match this measurement. The alignment code is kept,
+tested, and costs nothing when there is nothing to fix.
+
+**5. The dendritic model is too unstable here for any federated comparison.**
+Its seed-to-seed σ is 0.130–0.144 AUC, an order of magnitude larger than every
+federated effect in the table. The nominal 0.033 "damage" from naive FedAvg is a
+quarter of one standard deviation. **No claim is made about federated dendritic
+performance**, in either direction. Reducing that variance is prerequisite work,
+not a tuning detail.
+
+**6. Wire cost.** 152 bytes of parameters per logistic client per round plus a
+16-byte GCM tag = 168 bytes; 2,312 bytes for the dendritic model. Over 15 rounds
+and 3 clients that is 7.6 kB and 104 kB respectively — trivial, and worth stating
+only because the blueprint treats communication cost as a selling point and at
+this model size it is not a constraint.
+
+### What this does not establish
+
+- Nothing about privacy. FedAvg's privacy property is that raw data does not
+  move; this experiment does not test gradient-inversion or membership-inference
+  attacks, and parameter averaging alone is **not** a privacy guarantee. No
+  differential privacy is implemented.
+- Nothing about real federation. All three clients run in one process. There is
+  no network, no stragglers, no client dropout, no heterogeneous hardware.
+- Nothing clinical. The task is malignant-vs-benign on 128 held-out ultrasound
+  scans with a 19-parameter model, from predicted masks.
+
+---

@@ -36,8 +36,8 @@ REAL_AVAILABLE: dict[str, bool] = {
     "segmenter": True,  # Milestone 3 — U-Net, served from its ONNX export
     "classifier": True,  # Milestone 3 — dendritic model over radiomic features
     "rules": True,  # Milestone 3 — Boolean rule extraction
-    "qkd": False,  # Milestone 4
-    "strategy": False,  # Milestone 4
+    "qkd": True,  # Milestone 4 — decoy-state BB84 simulation + GLLP rate
+    "strategy": True,  # Milestone 4 — FedAvg; serves the recorded run (ADR-0020)
     "screener": False,  # Milestone 5
     "mesher": False,  # Milestone 6
 }
@@ -118,7 +118,9 @@ def build_adapters(settings: Settings) -> Adapters:
         )
 
     from app.adapters.dendritic import DendriticModule
+    from app.adapters.qkd import FedAvgStrategy, SimulatedQKD
     from app.adapters.segmenter import UNetSegmenter
+    from app.config import REPO_ROOT
 
     dendritic = DendriticModule(settings.resolved_model_dir)
     segmenter = UNetSegmenter(settings.resolved_model_dir)
@@ -128,8 +130,8 @@ def build_adapters(settings: Settings) -> Adapters:
         segmenter=segmenter,
         classifier=dendritic,
         rules=dendritic,
-        qkd=Unavailable("qkd"),
-        strategy=Unavailable("strategy"),
+        qkd=SimulatedQKD(seed=settings.seed),
+        strategy=FedAvgStrategy(REPO_ROOT / "experiments" / "results"),
         screener=Unavailable("screener"),
         mesher=Unavailable("mesher"),
     )

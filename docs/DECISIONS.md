@@ -109,7 +109,7 @@ of discipline. Slightly more verbose schemas, which is an acceptable cost.
 ## ADR-0005 — Flower first, behind a strategy abstraction
 
 **Date:** 2026-12-22
-**Status:** Accepted
+**Status:** Superseded by [ADR-0019](#adr-0019--flower-is-not-installable-in-this-stack-fedavg-implemented-directly)
 
 **Problem.** `CLAUDE.md` names Flower for federated learning. Flower's simulation
 engine depends on Ray, which is fragile on Windows and reserves memory this
@@ -536,3 +536,118 @@ the model's own output **less often than a constant answer would**.
   single most misleading thing available in Milestone 3.
 - **Reporting phantom fidelity (0.977) as the module's figure.** It is real, and
   it is a property of a generator we wrote, not of ultrasound.
+## ADR-0019 — Flower is not installable in this stack; FedAvg implemented directly
+
+**Date:** 2026-12-22
+**Status:** Accepted
+**Supersedes:** ADR-0005
+
+### Problem
+
+`CLAUDE.md` names Flower for federated learning, and ADR-0005 committed to
+attempting it first behind `StrategyProtocol`, with a direct FedAvg
+implementation as a measured fallback if Flower's memory footprint breached the
+available RAM.
+
+Memory turned out not to be the binding constraint. Dependency pins are.
+
+### Evidence
+
+From `flwr` 1.47.0's own metadata, against this project's installed versions:
+
+| Flower requires | Installed here | Verdict |
+|---|---|---|
+| `cryptography<51.0.0,>=50.0.0` | 51.0.1 | conflict |
+| `fastapi<0.139.0,>=0.138.0` | 0.168.4 | conflict |
+| `protobuf<7.0.0,>=5.28.0` | 7.37.1 | conflict |
+| `starlette<1.4.0,>=1.3.1` | 1.11.2 | conflict |
+
+`pip install --dry-run flwr` confirms it would **downgrade `cryptography` to
+50.0.2** — the library this very milestone's AES-256-GCM depends on — along with
+FastAPI, protobuf and starlette, and would pull in `mcp`, `uv`, `typer`, `rich`,
+`prompt_toolkit`, `pywin32` and `pycryptodome`. The `simulation` extra
+additionally pins `ray==2.56.0`.
+
+### Decision
+
+Implement FedAvg directly behind the existing `StrategyProtocol`. Do not install
+Flower.
+
+### Rationale
+
+Downgrading the cryptography library in order to install a federated-learning
+transport would trade a working, audited AES-256-GCM implementation for a
+dependency that contributes no scientific content. FedAvg is weighted parameter
+averaging; the implementation in `modules/federated/fedavg.py` is about 60 lines
+and is covered by 40 tests. Flower's value is its transport, deployment tooling
+and client management — none of which this project exercises, since all three
+"hospitals" are simulated in one process.
+
+### Consequences
+
+- `CLAUDE.md`'s stated stack is not fully honoured, and this ADR is the record of
+  why. The platform does not claim to use Flower anywhere.
+- `StrategyProtocol` is unchanged, so a Flower transport can be substituted later
+  in an isolated environment without touching the science.
+- The implementation is ours, so its correctness is ours to demonstrate. See
+  `tests/test_federated.py` and `experiments/m4_federated.py`.
+
+### Alternatives rejected
+
+- **Installing Flower and accepting the downgrades.** Rejected: it breaks the
+  module's own cryptography.
+- **A second virtual environment for Flower.** Viable, and still open if Flower
+  is ever actually needed. Rejected for now because it would add a third
+  environment (~400 MB) to serve a component with no scientific content, on a
+  machine where disk is a measured constraint (ADR-0001).
+- **Pinning the whole project down to Flower's ranges.** Rejected: it would
+  regress FastAPI by 30 minor versions to accommodate a component that is not on
+  the critical path.
+
+---
+
+## ADR-0020 — Federated aggregation is served from a recorded run, labelled as such
+
+**Date:** 2026-12-22
+**Status:** Accepted
+
+### Problem
+
+`StrategyProtocol.aggregate(round_id, eve)` has the shape of a request handler,
+but one federated round retrains every client from scratch. The measured run in
+`experiments/m4_federated.py` takes minutes. It cannot execute inside an HTTP
+request.
+
+Two tempting answers are both wrong:
+
+1. Recompute a smaller version live, and let the API return numbers that do not
+   match the published experiment.
+2. Return the recorded figures and say nothing, presenting a recorded run as a
+   live one.
+
+### Decision
+
+`AggregationResult` carries a required `source` field. The real adapter returns
+`recorded:m4_federated.json` and reads the published run; the fake adapter
+returns `synthetic:fake-adapter`. The field has no default, so a new call site
+cannot omit it.
+
+### Rationale
+
+The distinction between a live computation and a recorded one is exactly the kind
+of thing this project's provenance taxonomy exists to make unmissable, and a
+required field is the only version of it that cannot be forgotten. Putting the
+note in a free-text field, or in the documentation only, would leave the API
+response itself ambiguous.
+
+### Consequences
+
+- The `strategy` module is listed as implemented and appears in
+  `ARTEFACT_FREE_MODULES` with the reason, since its recording lives in the
+  repository rather than the model directory.
+- `/ready` does not check for the recording. A missing recording surfaces as a
+  503 from the adapter with instructions to run the experiment, which is the
+  behaviour ADR-0011 requires of every unavailable component.
+- The frontend must render `source` wherever it shows aggregation figures.
+
+---

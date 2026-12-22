@@ -56,9 +56,15 @@ This is enforced by type, not convention. See ADR-0004.
 ## 3. Module 2 — Quantum-Secured Federated Learning
 
 - **This is a simulation. It provides no real cryptographic security.** The BB84
-  protocol is simulated in software. Keys derive from a classical pseudo-random
-  generator. No photons are involved. Nothing here protects any real
-  communication channel.
+  protocol is simulated in software. No photons are involved. Nothing here
+  protects any real communication channel. The key *bytes* come from the OS
+  CSPRNG; what the simulation decides is **whether a key may exist and how long
+  it is**, not one bit of its entropy.
+- **No quantum state is represented anywhere in the module.** The attacks and the
+  channel are models of what a receiver's counters would show, not simulations of
+  quantum operations. This is why no state-vector simulator is needed and why
+  `qiskit` is not a dependency, despite appearing in the blueprint's software
+  list.
 - **"Post-quantum" framing is about the protocol being modelled, not about this
   software.** AES-256-GCM already offers roughly 128-bit security against Grover's
   algorithm; the genuine post-quantum gap in real systems is in key exchange, and
@@ -69,12 +75,30 @@ This is enforced by type, not convention. See ADR-0004.
   decoy-state yield consistency, and we report them separately.
 - **The 11% threshold is not our abort criterion.** We abort when the estimated
   secure key rate is non-positive. See ADR-0006.
-- **Results are asymptotic.** No finite-key analysis is implemented. Claims about
-  abort rates are therefore statements about the asymptotic regime and should not
-  be read as statistical guarantees.
-- **Federated performance will be worse than centralised.** With roughly 260
-  images per client across 3 non-IID clients, client drift is expected. We report
-  the gap rather than tuning until it disappears.
+- **The bounds are asymptotic even though the sampling is finite.** Sessions draw
+  finite counts, so the estimator sees realistic fluctuation, but the GLLP and
+  decoy bounds carry no failure-probability parameter and no concentration
+  inequality. The 100% / 0% abort figures in `SECURITY_MODEL.md` §3.3 are
+  **empirical frequencies over 1,400 simulated sessions**, not statistical
+  guarantees. This is the largest remaining gap in Module 2.
+- **The PNS attacker is idealised** — lossless forwarding and perfect quantum
+  memory. That makes the attack stronger than any real adversary, which is the
+  conservative direction for a security claim, but means her feasibility figures
+  are optimistic.
+- **Flower is not used.** It cannot be installed without downgrading this
+  project's `cryptography`, `fastapi`, `protobuf` and `starlette` (ADR-0019), so
+  FedAvg is implemented directly. `CLAUDE.md`'s stated stack is therefore not
+  fully honoured, and no part of the platform claims to use Flower.
+- **There is no network transport to secure.** All three "hospitals" run in one
+  process; the "transmission" is a function call with an encrypt/decrypt pair
+  around it. The AES-256-GCM layer, the replay binding and the abort gate are all
+  real and tested, but they are not protecting a wire.
+- **Client identity is not authenticated.** A client id is a label. Nothing stops
+  a simulated hospital from claiming another's.
+- **The dendritic model is too unstable at this data size for the federated
+  comparison to resolve anything.** Its seed-to-seed spread (σ ≈ 0.14 AUC) is an
+  order of magnitude larger than every federated effect measured, so no claim is
+  made about federated dendritic performance beyond "not distinguishable".
 
 ## 4. Module 3 — Hybrid Quantum Molecular Screener
 

@@ -134,12 +134,14 @@ class FakeStrategy:
         rng = _rng_for(self._seed, "fedavg", round_id, str(eve))
         if eve:
             return AggregationResult(
+                source="synthetic:fake-adapter",
                 accepted_clients=0,
                 rejected_clients=3,
                 global_metric=None,
                 rejected_reasons=["key exchange aborted"] * 3,
             )
         return AggregationResult(
+            source="synthetic:fake-adapter",
             accepted_clients=3,
             rejected_clients=0,
             global_metric=rng.uniform(0.70, 0.80),

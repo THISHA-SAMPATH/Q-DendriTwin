@@ -34,6 +34,21 @@ REQUIRED_ARTEFACTS: dict[str, str] = {
     "rules": "dendritic_rules_v1.npz",
 }
 
+#: Modules that are implemented but load nothing from disk, with the reason. A
+#: module must appear in exactly one of these two maps: the contract test checks
+#: that, so a genuinely missing artefact cannot be mistaken for a deliberate
+#: omission.
+ARTEFACT_FREE_MODULES: dict[str, str] = {
+    "qkd": (
+        "the BB84 simulation computes its statistics from channel parameters; "
+        "there is no trained model to load"
+    ),
+    "strategy": (
+        "federated aggregation is recorded by experiments/m4_federated.py, which "
+        "lives in the repository rather than the model directory (ADR-0020)"
+    ),
+}
+
 DISCLAIMER = (
     "Q-DendriTwin is a research demonstration. It is not a medical device, "
     "nothing in it is clinically validated, and no output is a diagnosis. The "
@@ -76,8 +91,15 @@ _MODULES: list[tuple[str, str, int, str]] = [
         "federated_qkd",
         "qkd",
         4,
-        "Simulated decoy-state BB84. PNS is detected by yield consistency, not QBER "
-        "(ADR-0006). No real cryptographic security.",
+        "Simulated decoy-state BB84 with the GLLP key rate. Measured over 1,400 "
+        "sessions: photon-number splitting leaves QBER at the honest value "
+        "(0.0150 vs 0.0150) and is caught 0% of the time by a QBER>11% rule but "
+        "100% of the time by the decoy-state criterion (ADR-0006). AES-256-GCM "
+        "is real; the key bytes are CSPRNG output, not quantum-derived, and the "
+        "simulation decides only whether a key may exist. No real cryptographic "
+        "security. Federated aggregation is served from a recorded run "
+        "(ADR-0020); Flower is not used (ADR-0019). No HTTP endpoint exposes "
+        "this module yet.",
     ),
     (
         "molecular_screener",

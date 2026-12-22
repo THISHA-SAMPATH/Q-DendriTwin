@@ -1,0 +1,161 @@
+"""Real adapters for Module 2: QKD sessions and federated aggregation.
+
+These are genuine implementations — a decoy-state BB84 session is simulated and
+its GLLP rate computed from sampled counts, and a real AES-256-GCM key is
+derived and used. What they are **not** is quantum-secure communication: there
+is no quantum channel, and the key bytes come from the OS CSPRNG. Every response
+carries that distinction, and `docs/SECURITY_MODEL.md` states it in full.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+from app.adapters.protocols import AggregationResult, QKDSessionResult
+from app.errors import AdapterUnavailableError
+
+log = logging.getLogger(__name__)
+
+#: Link length the API simulates when a caller does not specify one.
+DEFAULT_DISTANCE_KM = 50.0
+#: Pulses per session. Large enough that the decoy bounds are stable, small
+#: enough that a request returns promptly: measured at about 40 ms.
+DEFAULT_PULSES = 2_000_000
+
+
+class SimulatedQKD:
+    """Runs one decoy-state BB84 session per call.
+
+    `eve=True` switches on a photon-number-splitting attacker rather than
+    intercept-resend, deliberately: intercept-resend is the easy case that QBER
+    monitoring already catches, and PNS is the one the blueprint's stated abort
+    rule would miss entirely (ADR-0006). The default attack is therefore the
+    one that actually tests the security logic.
+    """
+
+    #: Attack names this adapter accepts, mapped to their models.
+    ATTACKS = ("intercept_resend", "pns", "beam_splitter")
+
+    def __init__(self, *, seed: int = 20261222) -> None:
+        self._seed = seed
+
+    def exchange(
+        self, *, distance_km: float, pulses: int, attack: str | None
+    ) -> QKDSessionResult:
+        from modules.qkd.bb84 import AbortReason, run_session
+        from modules.qkd.channel import ChannelConfig
+        from modules.qkd.eve import (
+            BeamSplitter,
+            InterceptResend,
+            NoEavesdropper,
+            PhotonNumberSplitting,
+        )
+
+        if attack is not None and attack not in self.ATTACKS:
+            msg = f"unknown attack {attack!r}; expected one of {self.ATTACKS} or None"
+            raise AdapterUnavailableError(msg)
+
+        attackers = {
+            None: NoEavesdropper(),
+            "intercept_resend": InterceptResend(),
+            "pns": PhotonNumberSplitting(),
+            "beam_splitter": BeamSplitter(),
+        }
+
+        config = ChannelConfig(distance_km=distance_km)
+        # Seeded from the parameters, so identical requests replay identically:
+        # the telemetry panel re-reads a session when a user reopens a run.
+        result = run_session(
+            config,
+            eavesdropper=attackers[attack],
+            pulses=pulses,
+            seed=(self._seed + int(distance_km * 100) + hash(str(attack)) % 9973) % (2**32),
+        )
+
+        if result.missed_by_qber_rule:
+            log.info(
+                "insecure session at %.0f km with QBER %.4f, below the 11%% "
+                "threshold: caught by the decoy bound, not by QBER",
+                distance_km,
+                result.qber_signal,
+            )
+
+        return QKDSessionResult(
+            distance_km=distance_km,
+            qber=result.qber_signal,
+            y1_lower=result.estimate.y1_lower,
+            e1_upper=result.estimate.e1_upper,
+            key_rate=result.key_rate_per_pulse,
+            pns_flagged=AbortReason.VACUOUS_DECOY_BOUND in result.abort_reasons,
+            aborted=not result.secure,
+            abort_reason=(
+                None
+                if result.secure
+                else ", ".join(reason.value for reason in result.abort_reasons)
+            ),
+            pulses=pulses,
+        )
+
+
+class FedAvgStrategy:
+    """Federated averaging over the project's own models.
+
+    Flower is not used. It pins `cryptography<51.0.0`, `fastapi<0.139.0` and
+    `protobuf<7.0.0`, all of which this project exceeds, so installing it would
+    downgrade the very cryptography library Module 2 depends on (ADR-0019). The
+    `StrategyProtocol` boundary is unchanged, so a Flower transport can be
+    substituted later in an isolated environment.
+    """
+
+    RESULTS_NAME = "m4_federated.json"
+
+    def __init__(self, results_dir: Path) -> None:
+        self._results_dir = results_dir
+
+    @property
+    def results_path(self) -> Path:
+        return self._results_dir / self.RESULTS_NAME
+
+    def aggregate(self, *, round_id: str, eve: bool) -> AggregationResult:
+        """Serve the recorded round.
+
+        One federated round retrains every client from scratch, which takes
+        minutes — far beyond a request. So this reads the recorded run and
+        labels the result `recorded:...`. It does not recompute, and it does not
+        pretend to.
+        """
+        if not self.results_path.exists():
+            msg = (
+                f"no recorded federated run at {self.results_path}. Run "
+                f"experiments/m4_federated.py to produce it."
+            )
+            raise AdapterUnavailableError(msg)
+
+        payload = json.loads(self.results_path.read_text(encoding="utf-8"))
+        condition = "attacked" if eve else "honest"
+        runs = payload.get("runs", {})
+        if condition not in runs:
+            msg = f"the recorded run has no {condition!r} condition; it holds {sorted(runs)}"
+            raise AdapterUnavailableError(msg)
+
+        rounds = runs[condition].get("rounds", [])
+        if not rounds:
+            msg = f"the recorded {condition!r} run contains no rounds"
+            raise AdapterUnavailableError(msg)
+
+        try:
+            index = int(round_id)
+        except ValueError:
+            index = len(rounds) - 1
+        index = max(0, min(index, len(rounds) - 1))
+        record = rounds[index]
+
+        return AggregationResult(
+            accepted_clients=int(record["accepted"]),
+            rejected_clients=int(record["rejected"]),
+            global_metric=record.get("global_metric"),
+            source=f"recorded:{self.RESULTS_NAME}",
+            rejected_reasons=list(record.get("rejection_reasons", [])),
+        )

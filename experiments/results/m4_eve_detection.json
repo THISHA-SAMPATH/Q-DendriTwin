@@ -1,0 +1,128 @@
+{
+  "description": "Attack detection rates for two abort criteria",
+  "provenance": "SIMULATED",
+  "configuration": {
+    "sessions_per_attack": 200,
+    "pulses_per_session": 4000000,
+    "distance_km": 50.0,
+    "mu": 0.5,
+    "nu": 0.1,
+    "qber_threshold": 0.11
+  },
+  "attacks": {
+    "none": {
+      "attacker": "none",
+      "detected_by_declared": "nothing -- there is nothing to detect",
+      "sessions": 200,
+      "qber_mean": 0.015036171243270969,
+      "qber_stdev": 0.0010014915465488456,
+      "key_rate_mean": 0.0009669454270959991,
+      "abort_rate_qber_rule": 0.0,
+      "abort_rate_key_rate_criterion": 0.0,
+      "missed_by_qber_rule": 0.0,
+      "abort_reasons": {
+        "none": 200
+      }
+    },
+    "intercept_resend_full": {
+      "attacker": "intercept-resend",
+      "detected_by_declared": "QBER -- approaches 25% at full interception",
+      "sessions": 200,
+      "qber_mean": 0.2574934507122257,
+      "qber_stdev": 0.0011615434382373135,
+      "key_rate_mean": -0.02137176813697187,
+      "abort_rate_qber_rule": 1.0,
+      "abort_rate_key_rate_criterion": 1.0,
+      "missed_by_qber_rule": 0.0,
+      "abort_reasons": {
+        "qber_threshold": 200,
+        "non_positive_key_rate": 200
+      }
+    },
+    "intercept_resend_quarter": {
+      "attacker": "intercept-resend",
+      "detected_by_declared": "QBER -- approaches 25% at full interception",
+      "sessions": 200,
+      "qber_mean": 0.20056625265803443,
+      "qber_stdev": 0.0018529503086783309,
+      "key_rate_mean": -0.00559624067176996,
+      "abort_rate_qber_rule": 1.0,
+      "abort_rate_key_rate_criterion": 1.0,
+      "missed_by_qber_rule": 0.0,
+      "abort_reasons": {
+        "qber_threshold": 200,
+        "non_positive_key_rate": 200
+      }
+    },
+    "intercept_resend_tenth": {
+      "attacker": "intercept-resend",
+      "detected_by_declared": "QBER -- approaches 25% at full interception",
+      "sessions": 200,
+      "qber_mean": 0.14128590302081329,
+      "qber_stdev": 0.002100176279765584,
+      "key_rate_mean": -0.0021739124061256835,
+      "abort_rate_qber_rule": 1.0,
+      "abort_rate_key_rate_criterion": 1.0,
+      "missed_by_qber_rule": 0.0,
+      "abort_reasons": {
+        "qber_threshold": 200,
+        "non_positive_key_rate": 200
+      }
+    },
+    "pns_full": {
+      "attacker": "photon-number-splitting",
+      "detected_by_declared": "decoy-state yield structure -- NOT QBER (ADR-0006)",
+      "sessions": 200,
+      "qber_mean": 0.015036171243270969,
+      "qber_stdev": 0.0010014915465488456,
+      "key_rate_mean": -0.00032524815366942526,
+      "abort_rate_qber_rule": 0.0,
+      "abort_rate_key_rate_criterion": 1.0,
+      "missed_by_qber_rule": 1.0,
+      "abort_reasons": {
+        "vacuous_decoy_bound": 197,
+        "non_positive_key_rate": 200
+      }
+    },
+    "pns_partial": {
+      "attacker": "photon-number-splitting",
+      "detected_by_declared": "decoy-state yield structure -- NOT QBER (ADR-0006)",
+      "sessions": 200,
+      "qber_mean": 0.015069852820836647,
+      "qber_stdev": 0.0009272266852049281,
+      "key_rate_mean": -0.00020689881512558686,
+      "abort_rate_qber_rule": 0.0,
+      "abort_rate_key_rate_criterion": 1.0,
+      "missed_by_qber_rule": 1.0,
+      "abort_reasons": {
+        "non_positive_key_rate": 200,
+        "vacuous_decoy_bound": 1
+      }
+    },
+    "beam_splitter_half": {
+      "attacker": "beam-splitter",
+      "detected_by_declared": "nothing -- indistinguishable from loss; costed by the rate, not an alarm",
+      "sessions": 200,
+      "qber_mean": 0.015284330494586678,
+      "qber_stdev": 0.0013112781368527506,
+      "key_rate_mean": 0.0004755454267229637,
+      "abort_rate_qber_rule": 0.0,
+      "abort_rate_key_rate_criterion": 0.0,
+      "missed_by_qber_rule": 0.0,
+      "abort_reasons": {
+        "none": 200
+      }
+    }
+  },
+  "verdict": {
+    "blueprint_claim": "100% session abort rate when simulated intercept-resend or Photon-Number-Splitting attacks elevate QBER above 11%",
+    "intercept_resend_supports_the_claim": true,
+    "pns_supports_the_claim": false,
+    "pns_abort_rate_under_qber_rule": 0.0,
+    "pns_abort_rate_under_key_rate_criterion": 1.0,
+    "pns_mean_qber": 0.015036171243270969,
+    "honest_mean_qber": 0.015036171243270969,
+    "conclusion": "The claim holds for intercept-resend and fails for photon-number splitting. PNS leaves QBER statistically indistinguishable from an honest link, so a QBER>11% rule aborts none of those sessions, while the decoy-state key-rate criterion aborts all of them. The abort rule was therefore changed to R <= 0 (ADR-0006); the QBER figure is still reported because it is the correct signal for intercept-resend."
+  },
+  "runtime_seconds": 0.249849699997867
+}
