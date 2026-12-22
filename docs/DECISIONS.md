@@ -651,3 +651,125 @@ response itself ambiguous.
 - The frontend must render `source` wherever it shows aggregation figures.
 
 ---
+
+## ADR-0021 — Validate and rename at the HTTP boundary, not at call sites
+
+**Status:** Accepted (Milestone 4, frontend wiring)
+
+**Context.** The backend speaks snake_case and emits every number as a
+`Quantity`. The frontend speaks camelCase and refuses to render a number without
+a provenance label. Something has to bridge the two. The obvious options were to
+add a camelCase alias generator to `QDTModel`, or to destructure per call site.
+
+**Decision.** Neither. A Zod schema per response type, applied in `lib/api.ts`,
+which validates and renames in one step.
+
+An alias generator would have changed the shape of every response in the
+application, breaking the backend's own tests and the frontend parity test, to
+solve a problem that exists in exactly one layer. Per-call-site renaming fails
+quietly: `ci_low` becomes `undefined`, the confidence interval stops rendering,
+and nothing anywhere reports an error.
+
+Validating here also puts the provenance guarantee at the edge. `QuantityValue`
+already throws on an unlabelled number, but it throws mid-render, naming a
+component rather than a field. The boundary check names the field and shows the
+reader that the API and the build are out of step.
+
+**Consequences.** The schemas are hand-maintained until the generated OpenAPI
+client lands in Milestone 6, so they can drift. The mitigation is that their
+tests run against **real captured API responses** rather than hand-written
+objects, so drift fails the suite rather than the page.
+
+## ADR-0022 — Show both abort criteria, always
+
+**Status:** Accepted (Milestone 4, frontend wiring)
+
+**Context.** The blueprint specifies a QBER gauge with an 11% threshold band.
+Milestone 4 measured that a photon-number-splitting attacker introduces no
+errors at all: over 1,400 simulated sessions a QBER>11% rule caught **0%** of
+them, while the decoy-state criterion caught **100%** (`docs/EXPERIMENTS.md`
+M4.2). Building the specified gauge would render a successful attack as a
+healthy link.
+
+**Decision.** Every session reports both detectors side by side with which one
+fired, plus an explicit `missed_by_qber_rule` flag, and the panel's status pill
+reads "Aborted · QBER blind" when they disagree. The disagreement is the
+headline, not a footnote.
+
+This is a deliberate departure from the blueprint's UI specification, made
+because the blueprint's underlying claim is wrong and was measured to be wrong.
+It is recorded here rather than silently implemented, per ADR-0006.
+
+**Consequences.** The panel is denser than a single gauge and needs more
+vertical space than its grid cell gives it, so it scrolls internally. That is
+the right trade: the one thing this module demonstrates is that QBER monitoring
+alone is insufficient, and a UI that hid it would undercut the entire module.
+
+## ADR-0023 — BACE-1, not Kampo phytochemicals
+
+**Status:** Accepted (Milestone 5)
+
+**Context.** The blueprint specifies screening "natural phytochemical compounds"
+— Kampo medicines from PubChem/ChEMBL — against "detected pathology
+biomarkers". Two problems made that unbuildable as written.
+
+First, there is no public, curated, labelled bioactivity dataset of Kampo
+phytochemicals against a single target at the scale a kernel benchmark needs.
+Compound *libraries* exist; measured activity labels against one protein do not.
+Without labels there is no ROC-AUC, no benchmark, and nothing to compare.
+
+Second, the link the blueprint draws from Module 1 does not exist. A breast
+ultrasound lesion mask carries no molecular information, so no inference from a
+B-mode image can nominate a drug target. `SCIENTIFIC_LIMITATIONS.md` already
+records that any such mapping in this project is a hard-coded lookup.
+
+**Decision.** Use MoleculeNet's **BACE-1** dataset: 1,513 compounds with
+measured IC50 values against β-secretase 1, a real target with a real assay. The
+science is then honest even though the compounds are not natural products and
+the target is unrelated to breast pathology.
+
+**Consequences.** The "natural compound screening for detected pathology" story
+is **not implemented and not claimed**. Module 3 demonstrates a quantum-versus-
+classical kernel benchmark on a real bioactivity task, which is what the
+blueprint's Phase 3 actually measures. The dashboard says which target the
+numbers belong to, and `/api/screening/ranking` **refuses** a request for any
+other target rather than answering it with BACE-1 numbers.
+
+## ADR-0024 — Report the classical full-fingerprint baseline, which the blueprint omits
+
+**Status:** Accepted (Milestone 5)
+
+**Context.** The blueprint's benchmark is quantum kernel against RBF-SVM, both
+on PCA-compressed features. Both arms are therefore handicapped by the same
+lossy projection to six dimensions, which measurement shows retains only
+**35.6%** of fingerprint variance. A comparison between two handicapped arms can
+report a respectable-looking score while a trivial classical baseline does
+better — and the reader has no way to know.
+
+**Decision.** Run four arms, not two. `tanimoto` and `linear` use all 2,048 bits
+with no compression, and the API serves all four from `/screening/benchmark`.
+
+**Consequences.** The headline is less flattering and more useful: the quantum
+kernel reaches 0.790 at full data where Tanimoto on raw fingerprints reaches
+0.880, so the compression the qubit budget forces costs more than the kernel
+choice does. This is the result, not a footnote to it.
+
+## ADR-0025 — Compute the fidelity kernel as a matrix product
+
+**Status:** Accepted (Milestone 5)
+
+**Context.** The fidelity kernel K(x,y) = |⟨φ(y)|φ(x)⟩|² is defined pairwise,
+and the textbook evaluation runs one circuit per pair: ~1.1 million circuits for
+1,500 compounds, several hours on this machine.
+
+**Decision.** Evaluate one circuit per *molecule*, stack the statevectors, and
+take |ΨΨ†|². O(n) circuit evaluations instead of O(n²); 13 s instead of hours.
+`verify_against_circuits` checks the result against the pairwise construction on
+random pairs and agrees to **9.0e-17**.
+
+**Consequences.** This is not only an optimisation; it is the clearest statement
+of the method's limits, and the module's docstring says so. The shortcut works
+because a 6-qubit state is 64 complex numbers. A real device could not provide
+it — not because the computation is hard, but because hardware does not expose
+amplitudes. Nothing in Module 3 is classically intractable, and nothing in it
+should be read as evidence of quantum capability.

@@ -173,6 +173,14 @@ BARE_NUMERIC_ALLOWLIST: frozenset[str] = frozenset(
         "rank",  # ordinal position in a ranked list
         "milestone",  # which milestone a module belongs to; a label, not a measurement
         "status_code",
+        # A categorical outcome (active / inactive), not a measured magnitude.
+        # Wrapping a class label in Quantity would claim it has a unit and an
+        # interval, which it does not; the measurement it came from is the
+        # pIC50 behind it, and the response's note says so.
+        "known_label",
+        "n_train",  # how many rows a model saw; a count, like `count`
+        "n_splits",  # how many repetitions a mean was taken over
+        "seeds",  # plural of `seed`: reproducibility identifiers
     }
 )
 

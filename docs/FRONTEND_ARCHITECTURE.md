@@ -186,3 +186,67 @@ Then, in a real browser: rendering, console errors, network errors, responsive
 behaviour at 375 px and at desktop width, actual interactions, and the
 accessibility audit (one banner, one `main`, labelled regions, heading order,
 accessible names, no horizontal overflow).
+
+## The API boundary
+
+Every response is validated against a Zod schema in `src/lib/api.ts` before it
+reaches a component, and converted from the API's snake_case to this codebase's
+camelCase in that same step.
+
+Both halves earn their keep. The provenance rule is only as strong as the data
+entering the UI: `QuantityValue` throws on an unlabelled number, but it throws
+deep inside a render, where the message names a component rather than a field.
+Validating at the boundary reports a contract break once, naming the field, and
+shows the reader an explicit "the API returned an unexpected shape" panel
+instead of a blank. The casing conversion is an anti-corruption layer — done ad
+hoc at each call site, `ci_low` silently becomes `undefined` and a confidence
+interval stops rendering with no error anywhere.
+
+The schemas are written by hand rather than generated. A generated client is a
+Milestone 6 item; until then a hand-written schema that fails loudly beats
+generated types that drift silently. The fixtures backing their tests are real
+captured responses, so the tests fail when the API moves.
+
+### Errors are rendered, never swallowed
+
+`ApiError` carries the status and the API's own message; `ContractError` carries
+the field that did not match. Both render as a visible panel naming what went
+wrong. Nothing in this module falls back to a placeholder number when a request
+fails — an invented figure in a scientific interface is worse than a visible
+error.
+
+## State
+
+- **TanStack Query** for server state. The key-rate curve and the recorded
+  federated round are queries with `staleTime: Infinity` — both are
+  deterministic reference data, and refetching them only costs this machine
+  memory. Running a QKD session is a **mutation**: it is an action the user
+  takes, and it must never fire on mount or on a window focus.
+- **`RunProvider`** holds the most recent `RunMeta` for the top rail, whose
+  whole purpose is traceability — every screenshot should carry the run id,
+  commit and seed that produced the figures in it. A context rather than props
+  threaded through `CommandCentre`, because all four modules will publish there
+  as they are wired and each would otherwise add another callback to the same
+  two components.
+- Local `useState` for everything else. There is no client-state library and
+  Module 2 did not need one.
+
+## Charts
+
+ECharts is registered module by module (`echarts/core` plus the specific charts
+and components), never as the full bundle. It is **lazily imported** at the
+component that uses it.
+
+A `manualChunks` entry will defeat that: Vite emits a manual chunk as a
+`modulepreload` link in `index.html`, so the bundle downloads on first paint
+even though the component is lazy. Let the dynamic import create the split.
+
+Every chart ships a table view. A canvas chart is invisible to a screen reader
+and unreadable under forced colours, so the same data is available as markup in
+a `<details>`.
+
+## Panels
+
+`Panel` is `h-full`. Without it a section takes its content's height, grid
+stretch does not override that, and a panel with more content than its row track
+paints over the panel below. Panel bodies scroll internally; the page does not.

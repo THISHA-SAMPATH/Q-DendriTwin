@@ -168,7 +168,7 @@ class FakeScreener:
         return ScreeningResult(
             backend=backend,
             compounds=[
-                ScoredCompound(c.source_id, c.smiles, c.score, i)
+                ScoredCompound(c.source_id, c.smiles, c.score, i, None)
                 for i, c in enumerate(compounds)
             ],
             roc_auc=auc,
@@ -179,6 +179,9 @@ class FakeScreener:
             circuit_depth=12 if backend == "qkernel" else None,
             wall_clock_s=rng.uniform(0.3, 3.0),
             synthetic=True,
+            source="synthetic:fake-adapter",
+            pca_explained_variance=None,
+            enrichment_at_k=None,
         )
 
 

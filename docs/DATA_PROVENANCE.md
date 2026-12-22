@@ -56,19 +56,42 @@ committed at `data/splits/busi_v1.json` so results are reproducible.
 
 ---
 
-## 2. Molecular bioactivity data (PLANNED, Milestone 5)
+## 2. Molecular bioactivity data — BACE-1 (MEASURED, as of Milestone 5)
 
-**Not yet specified.** The prediction task for Module 3 is undecided, so no
-dataset has been chosen. See `docs/EXPERIMENTS.md` § Module 3.
+| | |
+|---|---|
+| **Source** | MoleculeNet BACE, `deepchemdata.s3-us-west-1.amazonaws.com/datasets/bace.csv` |
+| **Target** | β-secretase 1 (BACE1), human |
+| **Endpoint** | IC50, reported as pIC50 |
+| **Activity cutoff** | pIC50 ≥ 7.0, as encoded in the dataset's own `Class` column |
+| **Grey zone** | Not excluded. No buffer band is applied, so compounds just either side of the cutoff are kept and the resulting label noise is reported rather than hidden. |
+| **Size** | 1,513 compounds; 691 active (45.7%), 822 inactive |
+| **Local path** | `D:\qdt\datasets\bace_raw\bace.csv`, 3.9 MB |
+| **Provenance label** | `MEASURED` — real assay values. Scores derived from them are `DERIVED`. |
+| **Licence** | MIT, via DeepChem/MoleculeNet |
 
-When chosen, this entry will record: the source database and version, the exact
-query used, the target or endpoint, the activity cutoff, how the grey zone was
-handled, the number of actives and inactives, the licence, and the checksum.
+**Columns used: four of 595.** Only the SMILES string, compound id, binary class
+and pIC50 are read. The other 591 are precomputed physicochemical descriptors;
+using them would hand the model the properties a structure-based screener is
+supposed to derive, and inflate every arm's score.
 
-The project will not invent a molecular target. The mapping from an ultrasound
-classification to a molecular target, if used at all, is a **declared lookup
-assumption** and is labelled as such wherever it appears, because B-mode
-ultrasound contains no molecular information.
+**Known label noise, reported not corrected.** The published `Class` column
+agrees with the pIC50 ≥ 7 threshold it encodes for 1,496 of 1,513 rows
+(**98.9%**). Seventeen compounds are labelled active with pIC50 below 7, the
+lowest at 2.70; none is labelled inactive with pIC50 at or above 7. The
+published column is used as given, so results stay comparable with the BACE
+literature, and `audit_labels` reports the discrepancy on every load.
+`Compound.label_from_pic50` exposes the threshold-derived label for sensitivity
+checks.
+
+**The target is unrelated to breast pathology, by necessity.** BACE-1 is an
+Alzheimer's target, not an oncology one. The blueprint asks for natural
+phytochemicals screened against a biomarker inferred from ultrasound; no public
+labelled bioactivity set of Kampo compounds against a single target exists at
+benchmark scale, and a B-mode image carries no molecular information from which
+a target could be inferred (ADR-0023). The project does not invent a molecular
+target: `/api/screening/ranking` **refuses** a request for any target other than
+BACE-1 rather than answering it with BACE-1 numbers.
 
 ---
 

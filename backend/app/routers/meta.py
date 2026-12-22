@@ -47,6 +47,10 @@ ARTEFACT_FREE_MODULES: dict[str, str] = {
         "federated aggregation is recorded by experiments/m4_federated.py, which "
         "lives in the repository rather than the model directory (ADR-0020)"
     ),
+    "screener": (
+        "the molecular ranking is recorded by experiments/m5_screen.py; the "
+        "kernels have no trained weights to store, only a circuit shape"
+    ),
 }
 
 DISCLAIMER = (
@@ -98,15 +102,19 @@ _MODULES: list[tuple[str, str, int, str]] = [
         "is real; the key bytes are CSPRNG output, not quantum-derived, and the "
         "simulation decides only whether a key may exist. No real cryptographic "
         "security. Federated aggregation is served from a recorded run "
-        "(ADR-0020); Flower is not used (ADR-0019). No HTTP endpoint exposes "
-        "this module yet.",
+        "(ADR-0020); Flower is not used (ADR-0019). Served at "
+        "/api/security/qkd/session, /api/security/qkd/key-rate-curve and "
+        "/api/security/federated/round.",
     ),
     (
         "molecular_screener",
         "screener",
         5,
         "A benchmark, not an advantage claim: at 6-8 qubits the circuits are exactly "
-        "classically simulable (ADR-0009).",
+        "classically simulable (ADR-0009). Measured on BACE-1, the quantum kernel "
+        "lost 0 of 120 paired comparisons against classical controls and is worst "
+        "where the blueprint expects it to win. Served at /api/screening/ranking "
+        "and /api/screening/benchmark.",
     ),
     (
         "bio_digital_twin",

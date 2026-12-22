@@ -129,6 +129,10 @@ class ScoredCompound:
     smiles: str
     score: float
     rank: int
+    #: The measured activity label, when this compound is a held-out assay
+    #: record rather than an unassayed candidate. `None` means "not known",
+    #: never "inactive".
+    known_label: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +147,17 @@ class ScreeningResult:
     circuit_depth: int | None
     wall_clock_s: float
     synthetic: bool
+    #: Where these figures came from, e.g. "recorded:m5_screen.json". Required
+    #: for the same reason as on `AggregationResult` (ADR-0020): a reader who
+    #: assumes a recorded ranking was computed live has misunderstood what is
+    #: on screen.
+    source: str = "unknown"
+    #: Fraction of fingerprint variance surviving PCA. `None` for backends
+    #: that do not compress, rather than a misleading 1.0.
+    pca_explained_variance: float | None = None
+    #: Hit rate in the top K divided by the base rate. `None` when the
+    #: candidates carry no known labels and there is nothing to measure.
+    enrichment_at_k: float | None = None
 
 
 @runtime_checkable

@@ -23,7 +23,15 @@ from app.db.session import dispose_engine, init_engine
 from app.errors import register_exception_handlers
 from app.logging_setup import configure_logging, correlation_id
 from app.routers import meta as meta_router
+from app.routers import screening as screening_router
+from app.routers import security as security_router
 from app.schemas.meta import MetaResponse
+from app.schemas.screening import BenchmarkData, ScreeningData
+from app.schemas.security import (
+    AggregationRoundData,
+    KeyRateCurveData,
+    QKDSessionData,
+)
 
 log = logging.getLogger(__name__)
 
@@ -129,6 +137,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(meta_router.router, prefix="/api")
+    app.include_router(security_router.router, prefix="/api")
+    app.include_router(screening_router.router, prefix="/api")
 
     return app
 
@@ -136,6 +146,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 #: Every response model the contract test must inspect.
 #: A new response model that is not listed here is caught by
 #: `tests/test_provenance_contract.py::test_registry_covers_all_response_models`.
-RESPONSE_MODELS: tuple[type, ...] = (MetaResponse,)
+RESPONSE_MODELS: tuple[type, ...] = (
+    MetaResponse,
+    QKDSessionData,
+    KeyRateCurveData,
+    AggregationRoundData,
+    ScreeningData,
+    BenchmarkData,
+)
 
 app = create_app()

@@ -1,0 +1,572 @@
+{
+  "target": "BACE1",
+  "seed": 0,
+  "split": "1201 train / 312 test across 739 scaffolds; largest series 3.6% of the data; positive rate 0.448 train, 0.490 test",
+  "n_train": 1201,
+  "n_candidates": 312,
+  "candidate_base_rate": 0.49038461538461536,
+  "top_k": 25,
+  "backends": {
+    "quantum": {
+      "roc_auc": 0.8013318534961155,
+      "ci_low": 0.7508875222317294,
+      "ci_high": 0.8463213688034709,
+      "enrichment_at_k": 1.7945098039215688,
+      "n_qubits": 6,
+      "circuit_depth": 94,
+      "pca_explained_variance": 0.3135031036705662,
+      "wall_clock_s": 19.175938899999892,
+      "ranked": [
+        {
+          "cid": "BACE_45",
+          "smiles": "O1c2ncc(cc2[C@@H]([NH2+]C[C@@H](O)[C@@H](NC(=O)[C@H](OC)C)Cc2cc3OCOc3cc2)CC12CCC2)CC(C)(C)C",
+          "score": 1.5900876406411484,
+          "rank": 1,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_566",
+          "smiles": "Clc1ccc(nc1)C(=O)Nc1cc(C23N=C(N)COCC2C3)c(F)cc1",
+          "score": 1.4038198660457473,
+          "rank": 2,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_347",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OCC(F)F)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.3076138226420626,
+          "rank": 3,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_311",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(O[C@@H](C(F)(F)F)C)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.293451309440035,
+          "rank": 4,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_708",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OCCC)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.2467779014157185,
+          "rank": 5,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_665",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OC(C)C)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.245883113832699,
+          "rank": 6,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_979",
+          "smiles": "FC(F)Oc1ccc(cc1)[C@@]1(N=C(N)N(C)C1=O)c1cc(ccc1)C#CC1CCCCC1",
+          "score": 1.2421064701996525,
+          "rank": 7,
+          "known_label": 0
+        },
+        {
+          "cid": "BACE_664",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OCCF)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.2394525362683628,
+          "rank": 8,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_544",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OCC)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.2055319373742648,
+          "rank": 9,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_857",
+          "smiles": "Fc1ncccc1-c1cc(ccc1)[C@]1([NH+]=C(N2C1=NCCCCC2)N)c1ccc(OC(F)(F)F)cc1",
+          "score": 1.1518389532696467,
+          "rank": 10,
+          "known_label": 0
+        },
+        {
+          "cid": "BACE_596",
+          "smiles": "Fc1ccc(cc1-c1cccnc1F)C1(N=C(N)N(C)C1=O)c1cn(nc1)CC",
+          "score": 1.1496619800632764,
+          "rank": 11,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_672",
+          "smiles": "Clc1cc(Cl)cnc1C(=O)Nc1cc(C2(N=C(N)COC2)C)c(F)cc1",
+          "score": 1.1489616744832276,
+          "rank": 12,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_379",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1c2cccnc2n(c1)C(=O)N(CCCC)C)C(O)C[NH2+]Cc1cc(ccc1)CC",
+          "score": 1.1338780801018287,
+          "rank": 13,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_290",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OC(C(F)(F)F)C(F)(F)F)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.1331836356147231,
+          "rank": 14,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_825",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OCCOC)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.112083816388042,
+          "rank": 15,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_488",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C)C(=O)N(CCC)CCC)[C@@H](O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.0998161193484095,
+          "rank": 16,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_612",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(O[C@@H](COCC)C(F)(F)F)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.0961104734198852,
+          "rank": 17,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_606",
+          "smiles": "Clc1ccc(nc1)C(=O)Nc1cc(C2(N=C(N)COC2)C)c(F)cc1",
+          "score": 1.0814415681927816,
+          "rank": 18,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_303",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)C(N1CCC(NC(=O)C)(C(CC)C)C1=O)CCc1ccccc1)C(O)C1[NH2+]CC(Oc2ncccc2)C1",
+          "score": 1.0611413571286794,
+          "rank": 19,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_580",
+          "smiles": "O=C1N(C)C(=N[C@@]1(c1cc(ccc1)-c1cncnc1)c1cc(ncc1)CC)N",
+          "score": 1.043734983275544,
+          "rank": 20,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_292",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OC(C(F)(F)F)C(F)(F)F)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(O)(C)C)C1",
+          "score": 1.0331494269344794,
+          "rank": 21,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_6",
+          "smiles": "S1(=O)C[C@@H](Cc2cc(OC(C(F)(F)F)C(F)(F)F)c(N)c(F)c2)[C@H](O)[C@@H]([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.0177552238719527,
+          "rank": 22,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_837",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)/C(=N\\OCC=C)/C)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1",
+          "score": 1.0161680165601463,
+          "rank": 23,
+          "known_label": 0
+        },
+        {
+          "cid": "BACE_705",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)/C(=N\\OCC(C)C)/C)C(=O)N(CCC)CCC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.0089677241535828,
+          "rank": 24,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_23",
+          "smiles": "s1ccnc1-c1cc(ccc1)C[C@H](NC(=O)[C@H](OC)C)[C@H](O)C[NH2+][C@H]1CC2(Oc3ncc(cc13)CC(C)(C)C)CCC2",
+          "score": 1.000017068221527,
+          "rank": 25,
+          "known_label": 1
+        }
+      ]
+    },
+    "rbf": {
+      "roc_auc": 0.798618818596621,
+      "ci_low": 0.7459723102323467,
+      "ci_high": 0.8438130431344689,
+      "enrichment_at_k": 1.7129411764705882,
+      "n_qubits": 6,
+      "circuit_depth": null,
+      "pca_explained_variance": 0.3135031036705662,
+      "wall_clock_s": 6.504898400002276,
+      "ranked": [
+        {
+          "cid": "BACE_390",
+          "smiles": "O1c2ncc(cc2C([NH2+]CC(O)C2NC(=O)C=3C=CC(=O)N(CCCCc4cc(C2)ccc4)C=3)CC12CCC2)CC(C)(C)C",
+          "score": 1.8009113133158081,
+          "rank": 1,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_3",
+          "smiles": "S1(=O)(=O)N(c2cc(cc3c2n(cc3CC)CC1)C(=O)N[C@H]([C@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1ccccc1)C",
+          "score": 1.7924511398603924,
+          "rank": 2,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_5",
+          "smiles": "S1(=O)(=O)N(c2cc(cc3c2n(cc3CC)CC1)C(=O)N[C@H]([C@H](O)C[NH2+]Cc1cc(ccc1)C(F)(F)F)Cc1ccccc1)C",
+          "score": 1.7552956388576915,
+          "rank": 3,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_837",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)/C(=N\\OCC=C)/C)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1",
+          "score": 1.4831654644678585,
+          "rank": 4,
+          "known_label": 0
+        },
+        {
+          "cid": "BACE_1012",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)/C(=N\\OCC(C)C)/C)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1",
+          "score": 1.4672959884134396,
+          "rank": 5,
+          "known_label": 0
+        },
+        {
+          "cid": "BACE_635",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)/C(=N\\O)/C)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1",
+          "score": 1.438357695816852,
+          "rank": 6,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_797",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1)C(=O)C",
+          "score": 1.4226594635384244,
+          "rank": 7,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_488",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C)C(=O)N(CCC)CCC)[C@@H](O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.4033313750444418,
+          "rank": 8,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_392",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)/C(=N\\OCC=C)/C)C(=O)N(CCC)CCC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.3978308090883909,
+          "rank": 9,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_1099",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1c2cc(ccc2n(c1)C(=O)N(CCCC)C)C(OCc1ccccc1)=O)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.3972914283475293,
+          "rank": 10,
+          "known_label": 0
+        },
+        {
+          "cid": "BACE_280",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)/C(=N\\OC)/C)C(=O)N(CCC)CCC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.3957283289413,
+          "rank": 11,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_705",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)/C(=N\\OCC(C)C)/C)C(=O)N(CCC)CCC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.374345609977523,
+          "rank": 12,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_307",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)/C(=N\\O)/C)C(=O)N(CCC)CCC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.3499861507476543,
+          "rank": 13,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_460",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)CC(O)C)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.347161996257027,
+          "rank": 14,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_393",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)CCO)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.3452743628776087,
+          "rank": 15,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_662",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1)C(O)C",
+          "score": 1.3378424926048211,
+          "rank": 16,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_322",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)C(=O)C)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.3348940446908895,
+          "rank": 17,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_1208",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)CC(OC)COC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.3218541090373834,
+          "rank": 18,
+          "known_label": 0
+        },
+        {
+          "cid": "BACE_529",
+          "smiles": "O1c2ncc(cc2C([NH2+]CC(O)C(NC(=O)C)Cc2cc3OCCOc3cc2)CC12CCC2)CC(C)(C)C",
+          "score": 1.3076615025932206,
+          "rank": 19,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_734",
+          "smiles": "O1c2ncc(cc2C([NH2+]CC(O)C(NC(=O)COC)Cc2cc(ccc2)-c2nccn2C)CC12CCC2)CC(C)(C)C",
+          "score": 1.2676837550401907,
+          "rank": 20,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_288",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)C(O)C)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.2672703661952336,
+          "rank": 21,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_602",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(ccc1)C(=O)N(CCC)CCC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.2655101091476177,
+          "rank": 22,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_291",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(O[C@H](COC)C(F)(F)F)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.245006150106455,
+          "rank": 23,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_23",
+          "smiles": "s1ccnc1-c1cc(ccc1)C[C@H](NC(=O)[C@H](OC)C)[C@H](O)C[NH2+][C@H]1CC2(Oc3ncc(cc13)CC(C)(C)C)CCC2",
+          "score": 1.224188834309314,
+          "rank": 24,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_324",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(O[C@H](COCCOC)C(F)(F)F)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.1992369402773067,
+          "rank": 25,
+          "known_label": 1
+        }
+      ]
+    },
+    "tanimoto": {
+      "roc_auc": 0.8877790109754594,
+      "ci_low": 0.8486531008944949,
+      "ci_high": 0.9203653708909972,
+      "enrichment_at_k": 1.9576470588235295,
+      "n_qubits": null,
+      "circuit_depth": null,
+      "pca_explained_variance": null,
+      "wall_clock_s": 2.608225299998594,
+      "ranked": [
+        {
+          "cid": "BACE_5",
+          "smiles": "S1(=O)(=O)N(c2cc(cc3c2n(cc3CC)CC1)C(=O)N[C@H]([C@H](O)C[NH2+]Cc1cc(ccc1)C(F)(F)F)Cc1ccccc1)C",
+          "score": 1.5592774094154123,
+          "rank": 1,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_390",
+          "smiles": "O1c2ncc(cc2C([NH2+]CC(O)C2NC(=O)C=3C=CC(=O)N(CCCCc4cc(C2)ccc4)C=3)CC12CCC2)CC(C)(C)C",
+          "score": 1.5190974744233505,
+          "rank": 2,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_3",
+          "smiles": "S1(=O)(=O)N(c2cc(cc3c2n(cc3CC)CC1)C(=O)N[C@H]([C@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1ccccc1)C",
+          "score": 1.455340980236209,
+          "rank": 3,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_635",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)/C(=N\\O)/C)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1",
+          "score": 1.3020533776245051,
+          "rank": 4,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_662",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1)C(O)C",
+          "score": 1.2828324400557303,
+          "rank": 5,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_464",
+          "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CCC(C)C",
+          "score": 1.2540994686838012,
+          "rank": 6,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_352",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)C(N1CCC(NC(=O)C)(C(CC)C)C1=O)CCc1ccccc1)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.249832685231793,
+          "rank": 7,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_23",
+          "smiles": "s1ccnc1-c1cc(ccc1)C[C@H](NC(=O)[C@H](OC)C)[C@H](O)C[NH2+][C@H]1CC2(Oc3ncc(cc13)CC(C)(C)C)CCC2",
+          "score": 1.2059495332857142,
+          "rank": 8,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_6",
+          "smiles": "S1(=O)C[C@@H](Cc2cc(OC(C(F)(F)F)C(F)(F)F)c(N)c(F)c2)[C@H](O)[C@@H]([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.1638729171927653,
+          "rank": 9,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_611",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)C(N1CCC(COC)C1=O)CCc1ccccc1)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.1480775287849825,
+          "rank": 10,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_1026",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)C(N1CCC(COC)C1=O)C)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.1433267893432113,
+          "rank": 11,
+          "known_label": 0
+        },
+        {
+          "cid": "BACE_307",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)/C(=N\\O)/C)C(=O)N(CCC)CCC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.1348292191346465,
+          "rank": 12,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_288",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)C(O)C)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.1334831621873414,
+          "rank": 13,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_516",
+          "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CC(C)C",
+          "score": 1.1313003325357376,
+          "rank": 14,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_797",
+          "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1)C(=O)C",
+          "score": 1.1215199513379692,
+          "rank": 15,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_290",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(OC(C(F)(F)F)C(F)(F)F)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.1163423191094324,
+          "rank": 16,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_518",
+          "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CC(CC)CC",
+          "score": 1.115359499757352,
+          "rank": 17,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_488",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C)C(=O)N(CCC)CCC)[C@@H](O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.1106025529402523,
+          "rank": 18,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_311",
+          "smiles": "S1(=O)(=O)CC(Cc2cc(O[C@@H](C(F)(F)F)C)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.104980755053278,
+          "rank": 19,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_413",
+          "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CCCC",
+          "score": 1.101055211669678,
+          "rank": 20,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_538",
+          "smiles": "Clc1cc(cc(F)c1)-c1cc2c(SC(CC23N=C(N)N(C)C3=O)(C)C)cc1",
+          "score": 1.1002712171495717,
+          "rank": 21,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_15",
+          "smiles": "S1(=O)C[C@@H](Cc2cc(O[C@H](COC)C(F)(F)F)c(N)c(F)c2)[C@H](O)[C@@H]([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+          "score": 1.097227531831164,
+          "rank": 22,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_517",
+          "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CCC(C)(C)C",
+          "score": 1.0955417468151645,
+          "rank": 23,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_734",
+          "smiles": "O1c2ncc(cc2C([NH2+]CC(O)C(NC(=O)COC)Cc2cc(ccc2)-c2nccn2C)CC12CCC2)CC(C)(C)C",
+          "score": 1.0925863090772938,
+          "rank": 24,
+          "known_label": 1
+        },
+        {
+          "cid": "BACE_393",
+          "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)CCO)C(O)C[NH2+]Cc1cc(OC)ccc1",
+          "score": 1.0887328764400102,
+          "rank": 25,
+          "known_label": 1
+        }
+      ]
+    }
+  }
+}

@@ -104,8 +104,15 @@ This is enforced by type, not convention. See ADR-0004.
 
 - **No quantum advantage is claimed, and none is possible here.** At 6–8 qubits
   the circuits are exactly classically simulable. See ADR-0009.
-- **Kernel concentration is a known failure mode** of `ZZFeatureMap` kernels. We
-  report the kernel spectrum and off-diagonal spread as diagnostics.
+- **Kernel concentration is not a risk here; it is what happened.** Measured on
+  250 real BACE compounds, the off-diagonal mean of the `ZZFeatureMap` kernel
+  collapses as qubits are added — 0.351 at 2 qubits, 0.092 at 4, **0.022 at the
+  blueprint's 6**, 0.007 at 8, against 0.004 for a pure identity matrix. On the
+  *same* six features an RBF kernel sits at 0.347, and its top eigenvalue holds
+  40% of the spectrum against the quantum kernel's 2.7%. The quantum Gram matrix
+  has collapsed to near-identity, which an SVM cannot generalise from. This is
+  the mechanism behind the accuracy gap in `EXPERIMENTS.md` M5.1, and it implies
+  the blueprint's "6–8 qubits" range is already past the point of usefulness.
 - **A ranking is not efficacy.** A compound appearing at the top of our ranked
   list is not a drug candidate, has not been tested, and should not be described
   as active against anything.
@@ -113,14 +120,25 @@ This is enforced by type, not convention. See ADR-0004.
   B-mode ultrasound contains no molecular information. Any mapping from an image
   classification to a molecular target in this project is a hard-coded lookup
   that we state explicitly.
-- **The prediction task is not yet chosen.** Until a defensible public dataset and
-  endpoint are selected and recorded in `docs/EXPERIMENTS.md`, no screening
-  results exist.
-- **Dimensionality reduction loses most of the signal.** Compressing a 2048-bit
-  Morgan fingerprint to 6 dimensions by PCA typically retains well under 15% of
-  variance, and PCA assumes Euclidean geometry where fingerprints are naturally
-  compared by Tanimoto similarity. Retained variance will be reported, and an
-  interpretable physicochemical-descriptor representation is preferred.
+- **The task is BACE-1 inhibition, not natural-product screening.** The
+  blueprint asks for Kampo phytochemicals screened against a biomarker inferred
+  from ultrasound. Neither half is buildable: no public labelled bioactivity set
+  of Kampo compounds against one target exists at the scale a benchmark needs,
+  and a B-mode image carries no molecular information to infer a target from.
+  Module 3 uses MoleculeNet BACE-1 — 1,513 compounds with measured IC50 values
+  against β-secretase 1 — so the science is real even though the compounds are
+  not natural products and the target is unrelated to breast pathology
+  (ADR-0023). The API refuses a request for any other target rather than
+  answering it with BACE-1 numbers.
+- **Dimensionality reduction loses most of the signal — measured, not assumed.**
+  This section previously predicted "well under 15%" of variance retained.
+  That estimate was pessimistic: PCA to 6 components retains **35.6%** of the
+  variance of a 2,048-bit Morgan fingerprint on BACE. Two-thirds is still
+  discarded, and the cost is visible in the results — the same classical
+  machinery scores 0.845 on 6-D features against 0.880 on the raw fingerprint.
+  The deeper objection stands: PCA assumes Euclidean geometry where
+  fingerprints are naturally compared by Tanimoto, and the Tanimoto arm beats
+  every compressed arm at every training size.
 
 ## 5. Module 4 — 3D Bio-Digital Twin
 

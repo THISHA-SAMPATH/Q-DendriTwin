@@ -925,3 +925,214 @@ this model size it is not a constraint.
   scans with a 19-parameter model, from predicted masks.
 
 ---
+## M4.4 — Module 2 at the API boundary
+
+Three endpoints, 39 route tests. No new science: these expose what M4.1–M4.3
+measured, under the provenance rules of ADR-0004.
+
+| Endpoint | Provenance of its numbers |
+|---|---|
+| `POST /api/security/qkd/session` | SIMULATED |
+| `GET /api/security/qkd/key-rate-curve` | SIMULATED |
+| `GET /api/security/federated/round` | DERIVED (real BUSI scans) |
+
+**Both detectors are reported on every session**, because a client that renders
+only QBER would show a photon-number-splitting attack as a healthy link. The
+session response therefore carries three separate fields saying otherwise:
+`pns_flagged`, `qber_rule_would_abort`, and `missed_by_qber_rule` — the last
+being true for 100% of PNS sessions. It also carries an `interpretation` string
+naming which detector fired and which did not, so the distinction survives into
+any UI that shows only one line.
+
+Verified live against the real adapters:
+
+| Attack | QBER | aborted | pns_flagged | qber_rule_would_abort | missed_by_qber_rule |
+|---|---|---|---|---|---|
+| none | 0.0139 | false | false | false | false |
+| intercept_resend | 0.2556 | true | false | **true** | false |
+| **pns** | **0.0148** | **true** | **true** | **false** | **true** |
+| beam_splitter | 0.0186 | false | false | false | false |
+
+The curve endpoint reproduces M4.1 exactly — cutoff between **175 and 190 km**
+with **QBER 0.0693** at the cutoff — and the federated endpoint returns the
+recorded AUC of **0.853** honest and **0.840** with hospital-B excluded, each
+labelled `recorded:m4_federated.json`.
+
+### One correction worth recording
+
+The first version capped a request at 5×10⁷ pulses, chosen on the assumption
+that more pulses meant proportionally more work. That is wrong: a session draws
+**binomial counts** rather than iterating pulses, so sampling costs about 0.2 ms
+whether it sends a million or a billion. The cap bought no time and made the
+interesting regime unreachable — near the cutoff the decoy gain is ~2×10⁻⁶, so
+roughly 1.7×10⁸ pulses are needed before the decoy estimate has even 50
+detections, and every request in that range aborted with
+`insufficient_detections` rather than on the physics. The cap is now 10⁹.
+
+---
+## M5.1 — Quantum kernel versus classical kernels on BACE-1
+
+**Question.** The blueprint's Phase 3 asks to "benchmark PennyLane Quantum
+Kernel SVM ROC-AUC against classical RBF-SVM on small-data splits", on the
+premise that a quantum kernel helps when data is scarce. Does it?
+
+**Answer: no, and the premise is backwards.** The quantum kernel is beaten by
+every classical control at every training-set size, and the gap is *largest*
+where the blueprint expects an advantage.
+
+### Setup
+
+| | |
+|---|---|
+| Dataset | BACE-1 (MoleculeNet), 1,513 compounds, 691 active (45.7%) |
+| Labels | published binary `Class`; measured IC50, threshold pIC50 ≥ 7 |
+| Features | Morgan fingerprint, radius 2, 2,048 bits (60.7 bits set on average) |
+| Compression | PCA to 6 components, fit on training rows only |
+| Quantum kernel | ZZFeatureMap, 6 qubits, 2 repetitions, 94 gate layers |
+| Splits | scaffold-grouped random, 20% test, 8 seeds |
+| Tuning | inner 3-fold CV over C (and γ for RBF), identical budget per arm |
+
+Four arms. `quantum` and `rbf` share the same 6-D features, so any gap between
+them is attributable to the kernel. `tanimoto` and `linear` use all 2,048 bits
+with no compression — the control the blueprint omits, and the one that says
+whether the qubit budget was worth paying.
+
+### Result — mean ROC-AUC over 8 scaffold-grouped splits
+
+| n train | quantum | rbf | tanimoto | linear |
+|---|---|---|---|---|
+| 50 | **0.588** ± 0.035 | 0.702 ± 0.053 | 0.723 ± 0.060 | 0.747 ± 0.036 |
+| 100 | **0.621** ± 0.058 | 0.758 ± 0.040 | 0.788 ± 0.041 | 0.777 ± 0.044 |
+| 200 | **0.674** ± 0.049 | 0.782 ± 0.034 | 0.805 ± 0.036 | 0.808 ± 0.027 |
+| 400 | **0.721** ± 0.048 | 0.821 ± 0.033 | 0.856 ± 0.020 | 0.852 ± 0.019 |
+| all (≈1,210) | **0.790** ± 0.022 | 0.845 ± 0.017 | 0.880 ± 0.016 | 0.884 ± 0.017 |
+
+### The arms share splits, so the comparison is paired
+
+Every arm sees identical training rows, identical test rows and identical inner
+CV folds. Comparing across-seed standard deviations throws that pairing away and
+is far less sensitive, because most of the variance is "this split is hard",
+which moves both arms together and cancels in the difference.
+
+Paired difference, quantum minus control:
+
+| n train | vs rbf | vs tanimoto | vs linear |
+|---|---|---|---|
+| 50 | −0.114 (t = −7.6) | −0.134 (t = −5.5) | −0.159 (t = −7.3) |
+| 100 | −0.137 (t = −5.7) | −0.167 (t = −12.7) | −0.156 (t = −8.7) |
+| 200 | −0.108 (t = −4.9) | −0.131 (t = −6.1) | −0.134 (t = −7.6) |
+| 400 | −0.100 (t = −7.5) | −0.135 (t = −8.6) | −0.131 (t = −8.0) |
+| all | −0.056 (t = −5.9) | −0.090 (t = −7.0) | −0.094 (t = −7.0) |
+
+**The quantum kernel won 0 of 120 paired comparisons.**
+
+### What this says
+
+1. **No quantum advantage, and none was expected.** At 6 qubits the feature map
+   is exactly classically simulable — this platform computes the kernel as a
+   dense matrix product over 64-amplitude statevectors. The comparison is
+   between two similarity functions, not between a quantum and a classical
+   computer.
+2. **The "small-data advantage" premise is refuted, not merely unsupported.**
+   The deficit is −0.114 at n = 50 and shrinks to −0.056 at full data. The
+   quantum kernel is *relatively worst* exactly where the blueprint expects it
+   to win. At n = 50 it scores 0.588, which is not far above the 0.5 of a coin.
+3. **Compression costs about 0.04 AUC, and the blueprint pays it twice.** PCA to
+   6 components retains **35.6%** of fingerprint variance. On the full
+   fingerprint Tanimoto reaches 0.880; the same classical machinery on 6-D
+   features reaches 0.845. The six-qubit budget forces a lossy projection on
+   *both* arms, and then the quantum kernel loses again on top of it.
+4. **It is also 18× slower.** Ranking the held-out set took 18.7 s for the
+   quantum kernel against 1.0 s for Tanimoto (M5.2), for a worse result.
+
+### Why it loses: the kernel collapsed
+
+Not a mystery, and not a tuning failure. Fidelity kernels have a known failure
+mode — as qubits are added, encoded states become near-orthogonal and the Gram
+matrix approaches the identity, which an SVM cannot generalise from, because no
+test point resembles any training point.
+
+Measured on 250 real BACE compounds (random vectors would make every kernel look
+equally concentrated, so the probe uses actual fingerprints):
+
+| kernel | off-diagonal mean | top eigenvalue share |
+|---|---|---|
+| ZZFeatureMap, 2 qubits | 0.351 | 0.380 |
+| ZZFeatureMap, 4 qubits | 0.092 | 0.106 |
+| **ZZFeatureMap, 6 qubits** | **0.022** | **0.027** |
+| ZZFeatureMap, 8 qubits | 0.007 | 0.017 |
+| RBF on the same 6 features | 0.347 | 0.400 |
+| Tanimoto on 2,048 bits | 0.154 | 0.168 |
+| *(a pure identity matrix)* | *0.004* | *0.004* |
+
+At the blueprint's six qubits the average similarity between two molecules is
+**0.022**, only five times above what an identity matrix would give. On exactly
+the same six features the RBF kernel sits at 0.347, eighty-seven times above it,
+and holds 40% of its spectrum in one eigendirection against the quantum kernel's
+2.7%.
+
+So the quantum kernel has not merely found worse structure than RBF — it has
+very nearly stopped distinguishing molecules at all. The trend also says the
+blueprint's stated "6–8 qubit" range is the wrong direction to move in: at 8
+qubits the off-diagonal mean falls to 0.007. Adding qubits makes this worse, not
+better.
+
+### A caveat that cuts the other way
+
+On any *single* split the arms are hard to separate: at seed 0 the quantum
+interval is 0.801 [0.751, 0.846] and the RBF interval 0.851 [0.804, 0.890],
+and those overlap. The conclusion rests on the paired analysis over 8 splits,
+not on one confidence interval. A reader looking at one split alone could
+honestly say the arms are indistinguishable — which is why the endpoint serves
+the whole table rather than a single headline number.
+
+### Dataset honesty note
+
+The published `Class` column is used as given, so these numbers stay comparable
+with the BACE literature. It agrees with the pIC50 ≥ 7 threshold it encodes for
+**98.9%** of rows: 17 compounds are labelled active with pIC50 below 7, one as
+low as 2.70. That is label noise in the benchmark, it affects all four arms
+equally, and it is reported rather than quietly corrected. `Compound.
+label_from_pic50` exposes the threshold-derived label for sensitivity checks.
+
+### Correctness of the kernel shortcut
+
+The textbook fidelity kernel runs one circuit per *pair* — about 1.1 million
+circuits for 1,500 compounds. Because the simulator returns statevectors, the
+same matrix comes from one circuit per *molecule* plus a Gram product. Checked
+against the pairwise construction on random pairs: **max disagreement 9.0e-17**,
+i.e. machine precision. That the shortcut exists at all is the honest statement
+about the method — a real device cannot hand you its statevector, but nothing
+here is classically hard.
+
+Reproduce: `python experiments/m5_kernels.py` (337 s) → `results/m5_kernels.json`
+
+---
+
+## M5.2 — The ranked candidate list
+
+Ranks the held-out assayed compounds rather than unassayed candidates, so every
+ranked molecule carries a measured label and the ranking can be *checked*
+instead of asserted. Split seed 0: 1,201 train / 312 candidates, base rate
+0.490 active.
+
+| backend | ROC-AUC [95% CI] | top-25 hits | enrichment | wall clock |
+|---|---|---|---|---|
+| quantum | 0.801 [0.751, 0.846] | 22 / 25 | 1.79× | 18.7 s |
+| rbf | 0.799 [0.746, 0.844] | 21 / 25 | 1.71× | 4.8 s |
+| **tanimoto** | **0.888** [0.849, 0.920] | **24 / 25** | **1.96×** | **1.0 s** |
+
+**These are not the benchmark figures.** This run uses the screener's fixed
+default hyperparameters (C = 1.0, γ = 0.25) for a single illustrative ranking;
+M5.1 tunes every arm per split and repeats over 8 seeds. That is why quantum and
+RBF look level here (0.801 vs 0.799) while the tuned, repeated comparison
+separates them by 0.056 with t = −5.9. The authoritative comparison is M5.1.
+
+Enrichment is modest for every backend because the candidate base rate is
+already 0.490 — with half the set active, the ceiling on enrichment is about 2×.
+A realistic screening library would be far more imbalanced, and these enrichment
+figures should not be read as what this method would achieve on one.
+
+Reproduce: `python experiments/m5_screen.py` → `results/m5_screen.json`
+
+---

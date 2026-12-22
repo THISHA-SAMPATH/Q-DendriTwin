@@ -7,20 +7,22 @@ export function PharmacologyPanel() {
   return (
     <Panel
       label="Molecular Screening"
-      hint="Quantum kernel vs classical RBF"
+      hint="Quantum kernel vs classical controls"
     >
       <EmptyState
         icon={FlaskConical}
         title="No screening run"
         body={
           <>
-            Candidates will be ranked with both a quantum kernel and a classical
-            RBF kernel on identical folds, each reported with a confidence
-            interval. No quantum advantage is claimed: at 6–8 qubits the circuits
-            are exactly classically simulable. A ranking is not efficacy.
+            Candidates are ranked on BACE-1 inhibition by a quantum kernel and
+            by three classical controls on identical folds, each with a
+            confidence interval. Measured over eight splits, the quantum kernel
+            lost every paired comparison — no advantage is claimed, and at six
+            qubits the circuits are exactly classically simulable. A ranking is
+            not efficacy.
           </>
         }
-        pending="Awaiting Milestone 5 — prediction task not yet chosen"
+        pending="Awaiting panel wiring — results are served at /api/screening"
       />
     </Panel>
   )

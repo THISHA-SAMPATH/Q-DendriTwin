@@ -62,7 +62,7 @@ least two implementations: the real one and a clearly-labelled fake.
 | `RuleEngineProtocol` | pruned dendritic head | canned rule set |
 | `QKDProtocol` | decoy-state BB84 simulator | deterministic pass/abort |
 | `StrategyProtocol` | Flower, else direct FedAvg (ADR-0005) | identity aggregation |
-| `ScreenerProtocol` | PennyLane quantum kernel / sklearn RBF | fixed ranking |
+| `ScreenerProtocol` | PennyLane quantum kernel / sklearn RBF / Tanimoto, served from a recorded run (ADR-0020) | fixed ranking |
 | `MesherProtocol` | marching cubes on pseudo-volume | unit cube |
 
 Fakes exist so the full pipeline integration test runs in under five seconds with

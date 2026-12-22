@@ -186,6 +186,39 @@ blueprint assumed. Rules:
 
 ---
 
+## 6b. Datasets
+
+Both datasets live on `D:` so the laptop's `C:` drive stays clear. The error
+message you get when one is missing names this section.
+
+### BUSI — breast ultrasound (Module 1), ~260 MB
+
+Already in place at `D:\qdt\datasets\busi_raw` from Milestone 3.
+
+### BACE-1 — molecular bioactivity (Module 3), ~3.9 MB
+
+1,513 compounds with measured IC50 values against beta-secretase 1, from
+MoleculeNet. Small enough to fetch in a second.
+
+```powershell
+New-Item -ItemType Directory -Force D:\qdt\datasets\bace_raw
+```
+
+```powershell
+D:\qdt\envs\qdt-train\Scripts\python.exe -c "import urllib.request; urllib.request.urlretrieve('https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/bace.csv', r'D:\qdt\datasets\bace_raw\bace.csv')"
+```
+
+Expected result: a file of about 3.9 MB. Check it:
+
+```powershell
+(Get-Item D:\qdt\datasets\bace_raw\bace.csv).Length
+```
+
+The CSV carries 595 columns, but this project reads only four of them -- the
+SMILES string, the compound id, the binary class and the pIC50. The other 591
+are precomputed physicochemical descriptors, and using them would hand the model
+exactly the properties a screener is supposed to work out from structure.
+
 ## 7. Verifying your setup
 
 Run this to confirm the backend environment is healthy:

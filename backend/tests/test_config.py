@@ -51,16 +51,16 @@ def test_real_adapters_refuse_at_call_time_not_build_time(tmp_path: Path) -> Non
     config = Settings(_env_file=None, data_root=tmp_path, adapters=AdapterSet.REAL)
     adapters = build_adapters(config)
 
-    # Module 2 is implemented as of Milestone 4, so the unimplemented modules
-    # are now Module 3 (screener) and Module 4 (mesher).
-    assert isinstance(adapters.screener, Unavailable)
+    # Module 3 is implemented as of Milestone 5, so the 3D bio-digital twin
+    # (mesher) is the only module still unimplemented.
     assert isinstance(adapters.mesher, Unavailable)
+    assert not isinstance(adapters.screener, Unavailable)
 
     with pytest.raises(AdapterUnavailableError) as exc:
-        adapters.screener.screen(target="EGFR", backend="rbf", top_k=3)
+        adapters.mesher.build(tmp_path / "m.png", out_dir=tmp_path, max_triangles=10)
 
-    assert "no real implementation of 'screener'" in str(exc.value)
-    assert "Milestone 5" in str(exc.value)
+    assert "no real implementation of 'mesher'" in str(exc.value)
+    assert "Milestone 6" in str(exc.value)
     assert exc.value.status_code == 503
 
 

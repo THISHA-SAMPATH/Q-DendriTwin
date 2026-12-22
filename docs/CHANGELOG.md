@@ -37,6 +37,136 @@ Flower was rejected (ADR-0019).
 - `modules/federated/orchestrator.py` — QKD-gated federated rounds; a client
   whose session aborts is rejected for that round, never accepted unencrypted.
 - `app/adapters/qkd.py` — `SimulatedQKD` and `FedAvgStrategy`.
+- `app/routers/security.py` — three endpoints: `POST /api/security/qkd/session`
+  runs one session and reports **both** abort criteria separately plus a
+  `missed_by_qber_rule` flag; `GET /api/security/qkd/key-rate-curve` returns the
+  analytic rate-versus-distance curve with the measured cutoff; and
+  `GET /api/security/federated/round` serves a recorded federated round.
+- `app/schemas/security.py` — response models in which every number is a
+  `Quantity`. QKD figures are SIMULATED, federated accuracy is DERIVED, and
+  echoed channel configuration is labelled with a note saying plainly that it is
+  an input rather than a measurement.
+- `app/runs.py` — records a `Run` row and returns the `RunMeta` envelope, so the
+  traceability `RunMeta` claims is actually backed by a stored row.
+- `app/dependencies.py` — `get_adapters`, reading the set built once in the
+  lifespan.
+- `tests/test_security_routes.py` — 39 route tests.
+
+## Milestone 5 — hybrid quantum molecular screener
+
+### The result
+
+The blueprint asks to benchmark a quantum kernel SVM against a classical
+RBF-SVM "on small-data splits". Measured over 8 scaffold-grouped splits of
+BACE-1, the quantum kernel **lost all 120 paired comparisons**, and the deficit
+is largest at the smallest training sets (-0.114 at n=50, narrowing to -0.056 at
+full data) -- the opposite of the premise. The mechanism is kernel
+concentration: at 6 qubits the Gram matrix has collapsed to near-identity
+(off-diagonal mean 0.022 against an identity's 0.004), while an RBF kernel on
+the *same* six features sits at 0.347.
+
+### New modules
+
+- `modules/molecular/data.py` -- BACE loading, and a label audit that reports
+  rather than silently corrects: the published `Class` column agrees with the
+  pIC50 threshold it encodes for 98.9% of rows.
+- `modules/molecular/featurize.py` -- Morgan fingerprints and PCA, with the
+  retained variance (35.6%) carried on the fitted object so no result can quote
+  a compressed score without it.
+- `modules/molecular/splits.py` -- Bemis-Murcko scaffold splitting, plus a
+  grouped random variant so results carry a spread across partitions.
+- `modules/molecular/kernels.py` -- the ZZFeatureMap fidelity kernel, the
+  classical controls, and a concentration diagnostic.
+- `modules/molecular/screen.py` -- ranking, and enrichment at K, which returns
+  `None` rather than a number when the candidates carry no known labels.
+- `app/adapters/screener.py`, `app/schemas/screening.py`,
+  `app/routers/screening.py` -- two endpoints: `/api/screening/ranking` and
+  `/api/screening/benchmark`.
+- `experiments/m5_kernels.py`, `experiments/m5_screen.py`.
+- 69 new tests across four files.
+
+### Decisions worth reading
+
+- **ADR-0023** -- BACE-1 rather than Kampo phytochemicals. No public labelled
+  bioactivity set of Kampo compounds against one target exists at benchmark
+  scale, and a B-mode ultrasound image carries no molecular information to infer
+  a target from. The natural-product story is not implemented and not claimed.
+- **ADR-0024** -- four arms, not the blueprint's two. Both of the blueprint's
+  arms are handicapped by the same lossy compression, so a comparison between
+  them can look respectable while a trivial classical baseline does better.
+- **ADR-0025** -- the fidelity kernel is computed as a matrix product
+  (O(n) circuits, not O(n^2)), verified against the pairwise construction to
+  9e-17. That the shortcut exists is the clearest statement of the method's
+  limits.
+
+### A failure mode found by hitting it
+
+`m5_kernels.py` wrote to a fixed path. Trimming `SEEDS` to one to check a code
+change -- a sensible thing to do -- silently replaced the published 8-seed
+result with a 1-seed file, and the only reason it was caught was a glance at the
+file size. The script now compares its configuration against the module default
+and writes a partial run to `m5_kernels_partial.json` instead, leaving the
+published artefact alone. The API reads that artefact, so the failure was one
+step from serving a single-split number as if it were the benchmark.
+
+### Corrections to earlier documentation
+
+- `SCIENTIFIC_LIMITATIONS.md` predicted PCA to 6 dimensions would retain "well
+  under 15%" of fingerprint variance. Measured: **35.6%**. The estimate was
+  pessimistic; the conclusion it supported still holds, and the measured figure
+  replaces it.
+- The same section promised kernel-spectrum diagnostics "as diagnostics" without
+  any having been produced. They now exist and are measured on real compounds.
+- `SCIENTIFIC_LIMITATIONS.md` said the prediction task was "not yet chosen". It
+  is chosen, justified in ADR-0023, and the frontend's placeholder text saying
+  otherwise is now stale.
+
+### Frontend — the security panel is wired
+
+- `src/lib/api.ts` — the HTTP boundary. Validates every response against a
+  schema and converts snake_case to camelCase in one typed place, so a contract
+  break is reported once, at the boundary, naming the field — rather than as a
+  confidence interval that quietly stops rendering.
+- `src/features/security/` — `schemas.ts` (Zod, mirroring the API),
+  `queries.ts`, `SessionControl.tsx`, `DetectorComparison.tsx`,
+  `KeyRateChart.tsx`, `CurveTable.tsx`, `FederatedRound.tsx`, and a rewritten
+  `SecurityPanel.tsx`.
+- **Both abort criteria are shown on every session.** A panel rendering only
+  QBER would display a photon-number-splitting attack as a healthy link, so the
+  two detectors sit side by side with which one fired, and when they disagree
+  the disagreement is the headline rather than a footnote.
+- `src/app/RunProvider.tsx` and `runContext.ts` — the top rail was rendered with
+  no props, so it permanently read "API not connected" and showed no run id.
+  Accurate while nothing talked to the API; a visible contradiction once
+  something did. The panel now publishes its run, and `useReady.ts` polls
+  `/api/ready` for the status pill.
+- `schemas.test.ts` and `DetectorComparison.test.tsx` — 18 tests. The fixtures
+  are **real captured API responses**, not hand-written objects: a hand-written
+  fixture only proves the schema matches my idea of the response, which is the
+  thing most likely to be wrong.
+- `npm test` / `npm run test:watch` added; no Vitest setup file, so the tests
+  use Testing Library queries with plain Vitest assertions.
+
+### Frontend fixes found by actually opening the page
+
+- **`Panel` never constrained itself to its grid cell.** Without `h-full` a
+  section takes its content's height, grid stretch does not override that, and a
+  panel with more content than its row track paints straight over the panel
+  below. Latent until a panel held real data; the security panel rendered 825 px
+  of content into a 340 px cell and covered molecular screening.
+- **ECharts was downloading on first paint.** `KeyRateChart` is lazily imported,
+  but a `manualChunks` entry for echarts is emitted as a `modulepreload` link in
+  `index.html`, so the 544 kB bundle was fetched anyway. Dropping the manual
+  chunk and letting the dynamic import do the splitting keeps it off the initial
+  load entirely.
+- A vertical mark line's label is rotated by ECharts to follow the line, so
+  "cutoff" rendered sideways and clipped; pinned upright.
+- The rail showed a full 36-character run UUID, crowding out commit, model and
+  seed. Shortened to eight characters with the full id on hover.
+- A decorative `aria-hidden` spacer reading "Run" was visible below `sm` — shown
+  to exactly the people it was not for. Removed at that breakpoint.
+- Clicking "Run session" announced nothing to a screen reader. A polite live
+  region now states the verdict and names the QBER disagreement explicitly.
 - `experiments/m4_keyrate.py`, `m4_eve_detection.py`, `m4_federated.py` and
   their results.
 - 196 tests across `test_qkd_channel.py`, `test_qkd_keyrate.py`,
@@ -56,7 +186,13 @@ Flower was rejected (ADR-0019).
 - `tests/conftest.py` skips test files whose environment lacks their
   dependencies and reports what it skipped, so a plain `pytest` now works in
   both environments instead of failing collection twelve times in the training
-  environment.
+  environment. The first version used a hand-written file → dependency table,
+  which went stale within the hour; it now probes by importing each module and
+  catching `ModuleNotFoundError` (and a module-level `importorskip`).
+- The API pulse-count cap rose from 5×10⁷ to 10⁹. Sampling is O(1) in the pulse
+  count — measured at 0.2 ms either way — and the old cap made the 175–190 km
+  cutoff region unreachable: every request there aborted for want of decoy
+  detections rather than on the physics.
 - `modules/federated/orchestrator.py` validates payload length before
   reshaping, so a truncated update reports as truncated.
 

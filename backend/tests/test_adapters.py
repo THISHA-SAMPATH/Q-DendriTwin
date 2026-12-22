@@ -110,7 +110,7 @@ def test_real_availability_matches_what_is_actually_implemented() -> None:
     have landed alongside it -- which the next test checks mechanically.
     """
     implemented = {name for name, available in REAL_AVAILABLE.items() if available}
-    assert implemented == {"segmenter", "classifier", "rules", "qkd", "strategy"}
+    assert implemented == {"segmenter", "classifier", "rules", "qkd", "strategy", "screener"}
 
 
 def test_every_module_claimed_real_is_wired_to_a_real_adapter(

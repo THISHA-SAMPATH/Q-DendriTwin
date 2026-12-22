@@ -1,8 +1,8 @@
 # Project Status
 
-**Last updated:** 2026-12-22
-**Current milestone:** 4 — Quantum-secured federated learning (**complete**)
-**Next milestone:** 5 — Hybrid quantum molecular screener
+**Last updated:** 2026-12-23
+**Current milestone:** 5 — Hybrid quantum molecular screener (**complete**)
+**Next milestone:** 6 — 3D bio-digital twin
 
 ---
 
@@ -15,7 +15,7 @@
 | 2 | Backend foundation | **Complete** |
 | 3 | Dendritic Edge AI | Complete |
 | 4 | Federated learning and simulated QKD | **Complete** |
-| 5 | Molecular screener | Not started |
+| 5 | Molecular screener | **Complete** |
 | 6 | 3D bio-digital twin | Not started |
 | 7 | End-to-end integration | Not started |
 | 8 | Final quality and research audit | Not started |
@@ -62,6 +62,7 @@ real attack and it passes a dead link.
 | Non-IID Dirichlet partitioning | Implemented, 44 tests |
 | FedAvg + branch alignment | Implemented |
 | QKD-gated federated orchestrator | Implemented |
+| HTTP endpoints (3) | Implemented, 39 tests |
 
 **No new dependency was installed.** `cryptography` 51.0.1 was already present.
 
@@ -85,10 +86,10 @@ Everything measurable, and the honest reading of it:
 
 ### What is not done
 
-- **No HTTP endpoints.** Module 2 is wired into the adapter registry and covered
-  by tests, but no route exposes it; the frontend security panel still renders
-  an empty state. Routes are Milestone 6, consistent with how Milestone 3 left
-  the segmenter.
+- **Only one of the four panels is wired.** The security panel runs real
+  sessions against the API. Module 3 now has endpoints too, but the pharmacology
+  panel still renders its empty state, as do diagnostics and the twin. Module 1
+  still has no endpoints, so the segmenter is reachable only from Python.
 - **No finite-key analysis.** The bounds are asymptotic even though the sampling
   is finite. The abort figures are empirical frequencies, not guarantees.
 - **Flower is not used** (ADR-0019) and cannot be installed without downgrading
@@ -495,7 +496,7 @@ Refactoring UI principles applied directly.
 | `frontend/src/app/TopRail.tsx` | Traceability rail, theme toggle |
 | `frontend/src/app/DesignReference.tsx` | `/design` gallery |
 | `frontend/src/features/diagnostics/DiagnosticsPanel.tsx` | M3 placeholder, empty state |
-| `frontend/src/features/security/SecurityPanel.tsx` | M4 placeholder, empty state |
+| `frontend/src/features/security/SecurityPanel.tsx` | M4, wired to the API |
 | `frontend/src/features/twin/TwinPanel.tsx` | M6 placeholder, empty state |
 | `frontend/src/features/pharmacology/PharmacologyPanel.tsx` | M5 placeholder, empty state |
 | `frontend/src/App.tsx` | Modified — providers, routing |
@@ -581,18 +582,76 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 5. **npm install failed once** with `ECONNRESET` partway through, leaving the
    runtime dependencies missing. Retried in smaller batches and succeeded.
    `fetch-retries` is now set to 5 for this project.
-6. **Module 3's prediction task is still undecided.**
-7. **Not yet a Git repository.**
+6. **The pharmacology panel is not wired.** Module 3's two endpoints serve real
+   recorded results, but the frontend still shows an empty state. The security
+   panel is the only one reading from the API.
+7. **The quantum kernel does not work, and that is the finding.** It lost all
+   120 paired comparisons on BACE-1. Module 3 is complete as a *benchmark*; it
+   does not provide a useful screening method, and the platform should not be
+   described as if it does.
+8. **A partial experiment run overwrote the published result once.** Caught by
+   file size, not by a check. `m5_kernels.py` now writes a shortened run to a
+   separate path; no other experiment script has that guard yet.
+9. **Not yet a Git repository.**
 
 ---
 
 ## Next actions
 
-1. Owner: commit Milestone 3 (commands in the milestone report).
+1. Owner: commit Milestones 3 and 5, and the security-panel work (commands in
+   each milestone report). Milestone 4 is committed as `c129248`.
 2. Owner: decide on the Vitest setup file, still blocking frontend component
    tests. Oldest open item in the project.
 3. Owner: delete `D:\qdt_write_test.txt` and `E:\qdt_write_test.txt`, which
    could not be removed from the drive roots.
-4. Claude: Milestone 4 — federated learning and simulated decoy-state BB84.
+4. Claude: Milestone 6 — the 3D bio-digital twin.
 5. Claude, deferred: a "no lesion present" path through Module 1, which the
    normal-scan false positives make necessary before any clinical framing.
+
+---
+
+## Milestone 5 — detail
+
+### What was built
+
+| Component | State |
+|---|---|
+| BACE-1 loading and label audit | Implemented, 1,513 compounds |
+| Morgan fingerprints + PCA | Implemented, retained variance measured (35.6%) |
+| Scaffold and grouped-random splits | Implemented |
+| ZZFeatureMap fidelity kernel | Implemented, 6 qubits, verified to 9e-17 |
+| Classical controls (RBF, Tanimoto, linear) | Implemented |
+| Four-arm benchmark, 8 seeds × 5 sizes | Run, 333 s, 160 records |
+| Kernel concentration diagnostic | Implemented and measured |
+| `/api/screening/ranking`, `/api/screening/benchmark` | Implemented, serving recorded results |
+| Pharmacology panel | **Not wired** — still an empty state |
+
+### The headline, stated plainly
+
+The quantum kernel lost **120 of 120** paired comparisons against three
+classical controls, across five training-set sizes and eight splits. The
+deficit is largest at the smallest training set (−0.114 vs RBF at n = 50,
+narrowing to −0.056 at full data), which is the opposite of the blueprint's
+small-data premise. The mechanism is measured, not guessed: at six qubits the
+kernel's off-diagonal mean is 0.022 against 0.004 for a pure identity matrix,
+while an RBF kernel on the *same* six features sits at 0.347.
+
+Module 3 is therefore complete as a **benchmark**. It is not a working screening
+method, and nothing in the platform should imply otherwise.
+
+### Tests
+
+| Suite | Result |
+|---|---|
+| `qdt-serve` | 497 passed, 10 skipped |
+| `qdt-train` | 304 passed |
+| Frontend (Vitest) | 18 passed |
+| `ruff check` + `format --check` | Clean, 99 files |
+| `tsc -b`, `oxlint`, `npm run build` | Clean |
+
+67 of the backend tests are new in this milestone, plus 29 route tests.
+
+### Disk
+
+`qdt-train` grew 989 MB → 1.3 GB (rdkit, pennylane, pennylane-lightning,
+scikit-learn). BACE-1 adds 3.9 MB at `D:\qdt\datasets\bace_raw`.
