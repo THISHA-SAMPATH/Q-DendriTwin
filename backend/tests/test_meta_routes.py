@@ -84,3 +84,50 @@ def test_openapi_schema_builds(client: TestClient) -> None:
     response = client.get("/api/openapi.json")
     assert response.status_code == 200
     assert "Provenance" in response.json()["components"]["schemas"]
+
+
+# -- model artefacts -----------------------------------------------------------
+
+
+def test_ready_omits_the_artifact_check_for_fake_adapters(client) -> None:
+    """Fixture adapters need no checkpoints, so the check would be noise."""
+    body = client.get("/api/ready").json()
+    names = {check["name"] for check in body["checks"]}
+    assert "model_artifacts" not in names
+
+
+def test_ready_reports_missing_checkpoints_rather_than_claiming_readiness(
+    monkeypatch, tmp_path
+) -> None:
+    """A fresh checkout has no model files. Reporting ready and then failing on
+    the first real request is the failure mode this check exists to prevent."""
+    from fastapi.testclient import TestClient
+
+    from app.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("QDT_ADAPTERS", "real")
+    monkeypatch.setenv("QDT_DATA_ROOT", str(tmp_path))
+    get_settings.cache_clear()
+
+    with TestClient(create_app()) as real_client:
+        response = real_client.get("/api/ready")
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["ready"] is False
+    check = next(c for c in body["checks"] if c["name"] == "model_artifacts")
+    assert check["ok"] is False
+    assert "unet_busi_v1.onnx" in check["detail"]
+    assert "dendritic_rules_v1.npz" in check["detail"]
+
+
+def test_every_implemented_module_declares_a_required_artefact() -> None:
+    """If a module is claimed implemented but names no artefact, /ready cannot
+    tell whether it can actually serve."""
+    from app.adapters.registry import REAL_AVAILABLE
+    from app.routers.meta import REQUIRED_ARTEFACTS
+
+    for name, available in REAL_AVAILABLE.items():
+        if available:
+            assert name in REQUIRED_ARTEFACTS, f"{name} is claimed real but names no artefact"

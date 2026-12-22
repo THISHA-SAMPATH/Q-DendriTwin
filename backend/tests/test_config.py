@@ -43,13 +43,33 @@ def test_settings_are_cached(settings: Settings) -> None:
     assert get_settings() is settings
 
 
-def test_real_adapters_refuse_rather_than_fall_back(tmp_path: Path) -> None:
-    """No silent substitution: a caller must be able to tell what it is talking to."""
-    from app.adapters.registry import build_adapters
+def test_real_adapters_refuse_at_call_time_not_build_time(tmp_path: Path) -> None:
+    """Building succeeds so implemented modules are reachable; calling an
+    unimplemented one raises. No silent substitution either way (ADR-0011)."""
+    from app.adapters.registry import Unavailable, build_adapters
 
     config = Settings(_env_file=None, data_root=tmp_path, adapters=AdapterSet.REAL)
-    with pytest.raises(AdapterUnavailableError) as exc:
-        build_adapters(config)
+    adapters = build_adapters(config)
 
-    assert "no real implementation exists yet" in str(exc.value)
+    assert isinstance(adapters.qkd, Unavailable)
+    with pytest.raises(AdapterUnavailableError) as exc:
+        adapters.qkd.exchange(distance_km=10.0, pulses=1000, attack=None)
+
+    assert "no real implementation of 'qkd'" in str(exc.value)
+    assert "Milestone 4" in str(exc.value)
     assert exc.value.status_code == 503
+
+
+def test_unavailable_never_returns_a_fixture(tmp_path: Path) -> None:
+    """Every protocol method on the stub refuses; none returns data."""
+    from app.adapters.registry import Unavailable
+
+    stub = Unavailable("screener")
+    for call in (
+        lambda: stub.segment(Path("a.png"), out_dir=tmp_path),
+        lambda: stub.screen(target="t", backend="rbf", top_k=3),
+        lambda: stub.build(Path("m.png"), out_dir=tmp_path, max_triangles=10),
+        lambda: stub.aggregate(round_id="r", eve=False),
+    ):
+        with pytest.raises(AdapterUnavailableError):
+            call()

@@ -296,3 +296,243 @@ deliberate, reviewable decision with a comment giving the reason.
 build. The test earned its place on its first run by catching
 `MetaResponse.modules.milestone`, which was resolved by an allowlist entry
 rather than by a meaningless `Quantity` wrapper.
+
+---
+
+## ADR-0013 — The soma operates on log V, not V
+
+**Date:** 2026-12-22
+**Status:** Accepted
+**Supersedes part of:** the blueprint's soma formulation
+
+**Problem.** With the blueprint's soma, `O = sigmoid(k_s(V - theta))`, the
+gradient of the loss with respect to a weight in branch j carries a factor of
+`dV/dlogZ_j = Z_j`. Since `Z_j` is a product of sigmoids it decays
+geometrically with fan-in, so the branch stops learning well before `Z_j`
+becomes unrepresentable.
+
+**Decision.** The soma may operate on `log V`:
+`O = sigmoid(k_s(log V - log theta))`. Because log is monotone the decision
+boundary is unchanged — this alters trainability, not expressiveness. The
+gradient factor becomes `dlogV/dlogZ_j`, a softmax weight that stays O(1)
+however small `Z_j` gets. The log form is the default.
+
+**Evidence** (`experiments/m3_underflow.py` and a validation sweep, both
+2026-12-22). At this project's operating point of 18 features, **every**
+linear-soma configuration tried sat exactly at the base rate with AUC between
+0.47 and 0.50 — chance. The log soma reached 0.633 accuracy / 0.675 AUC. On the
+dimension sweep the linear soma stopped learning at fan-in 20 and its largest
+weight gradient fell to exactly the L1 term; the log soma still trained at
+fan-in 500, where the branch product underflows to 0.0 in float64.
+
+**Consequences.** The linear form is kept and tested so the comparison can be
+re-run rather than taken on trust. At 6 and 12 features it is slightly better
+and much less hyperparameter-sensitive, so the log form's advantage is specific
+to the fan-in regime this project uses. `test_linear_soma_gradient_vanishes_where_log_soma_does_not`
+asserts the mechanism directly.
+
+---
+
+## ADR-0014 — Report the dendritic model's underperformance rather than tuning around it
+
+**Date:** 2026-12-22
+**Status:** Accepted
+
+**Problem.** On the project's own 18-feature benchmark the dendritic model is
+the weakest of four models tested — beaten by logistic regression with 15×
+fewer parameters, by a parameter-matched MLP, and matched by a depth-3 decision
+tree that is its direct competitor on interpretability. This is on a task whose
+label is a two-term DNF, which is the dendritic model's native function class,
+so the benchmark is biased in its favour.
+
+**Decision.** Report it. The project will not claim the dendritic model is more
+accurate than a conventional baseline, and `docs/EXPERIMENTS.md` states the
+comparison in full, including that the benchmark favours the model.
+
+What the module does legitimately deliver: a working implementation of an
+unusual architecture, Boolean rules extracted from the trained network at
+**0.977 ± 0.019** fidelity on held-out data, a measured 0.085 ms forward pass,
+and a reproducible benchmark that discriminates between models.
+
+**Alternatives rejected.**
+
+- *Tune until it wins.* Tuning on the test set is how a research claim becomes
+  fiction. The validation sweep that was run moved accuracy by less than its own
+  standard deviation.
+- *Report only rule fidelity and omit the accuracy comparison.* The omission
+  would be the misleading part; a reader's first question is what it costs.
+- *Drop the baselines.* They are the only reason the number means anything.
+
+**Consequences.** The honest open question is whether this holds on real data,
+where the decision function is unknown. That requires BUSI, which is blocked on
+an approval. Until then the module is "implemented and evaluated on synthetic
+data", which is exactly where the five-label taxonomy puts it.
+
+---
+
+## ADR-0015 — Benchmark difficulty is a tested property
+
+**Date:** 2026-12-22
+**Status:** Accepted
+
+**Problem.** The first phantom generator drew each class's parameters from
+disjoint ranges. The resulting task was trivially separable: logistic regression
+reached 1.000 accuracy and a depth-3 tree reached 0.994 from the single
+condition `echo_mean <= 0.481`. Every model scored at ceiling, so the benchmark
+could not discriminate between them, and a whole evaluation run was worthless.
+
+A saturated benchmark is worse than no benchmark, because it produces
+impressive numbers that mean nothing.
+
+**Decision.** The generator builds its label from four independent binary
+traits expressed through deliberately **overlapping** parameter ranges, and
+benchmark difficulty is asserted in the test suite rather than assumed:
+`test_no_single_feature_separates_the_classes` extracts all 18 features from 200
+phantoms, sweeps 25 thresholds per feature, and fails if the best single-feature
+accuracy exceeds 0.85. Currently the best reaches 0.695 against a base rate of
+0.605.
+
+**Consequences.** Any future change to the generator that makes the task easy
+fails the build. The same check will be needed for real data, where the question
+becomes whether a feature leaks the label through an acquisition artefact.
+
+---
+
+## ADR-0016 — BUSI is deduplicated by perceptual hash before any split
+
+**Status:** Accepted (Milestone 3) · **Date:** 2026-12-22
+
+### Context
+
+BUSI is widely reported to contain duplicated and near-duplicated images. We
+measured it: of 780 images, **174 (22.3%) are redundant**, and a naive random
+60/20/20 split would place copies of **47 of 156 test images (30.1%)** into the
+training set.
+
+### Decision
+
+Group near-duplicates with a 64-bit DCT perceptual hash at Hamming threshold 6,
+assign **whole groups** to splits, and verify after every split that no group
+straddles a boundary. `verify_no_group_leaks` raises rather than warns.
+
+The threshold is deliberately conservative. A false merge costs a little
+training data; a missed duplicate silently inflates every downstream figure.
+
+### Consequences
+
+- Our BUSI numbers are not comparable with published BUSI numbers that do not
+  state a deduplication procedure. Most do not. We say so rather than claiming
+  a favourable comparison.
+- The mirror's own `splits/` CSVs are unused — a split with no stated
+  deduplication cannot be assumed leak-free.
+- 8 groups contain images labelled with two different classes. That is a defect
+  in the reference standard and caps achievable accuracy.
+
+### Alternatives rejected
+
+- **Trusting the published splits.** Would have made the leak invisible.
+- **Exact-hash deduplication only.** Finds 38 pairs; misses the 171
+  near-duplicate pairs, which are the majority of the problem.
+
+---
+
+## ADR-0017 — Mask-derived features are reported separately from image-derived ones
+
+**Status:** Accepted (Milestone 3) · **Date:** 2026-12-22
+
+### Context
+
+The first BUSI classification run produced logistic regression at 0.961
+accuracy and 0.974 AUC, with the single feature `extent` reaching 0.940 AUC.
+That is implausibly strong for malignancy classification, and the cause is
+structural: six of the eighteen features (the `shape` group) are computed
+**entirely from the lesion mask**. Evaluated with radiologist masks, they encode
+an expert's assessment of the lesion made with the diagnosis known.
+
+"Classify malignancy from a radiologist's contour" is a much easier task than
+"classify malignancy from an ultrasound image", and only the second is what this
+platform claims to do.
+
+### Decision
+
+Every BUSI classification result is reported under a named mask condition:
+
+| Condition | Masks | Features | Status |
+|---|---|---|---|
+| A | Radiologist | all 18 | **Not reportable** as platform performance |
+| B | Radiologist | 12, shape group removed | Leak reduced, not eliminated |
+| C | U-Net predicted | all 18 | **The deployable figure** |
+
+Condition C is the only one that may be presented as what the platform does.
+A and B exist to quantify the leak: A minus C *is* the leak.
+
+Condition B still leaks, and this is stated rather than glossed: the
+radiologist's mask determines *where* intensity and margin features are
+measured, even when its shape is not used directly.
+
+### Consequences
+
+- The headline accuracy drops substantially, which is correct.
+- Every classification experiment costs three runs instead of one.
+- Published BUSI figures that do not state their mask condition cannot be
+  compared with ours, in either direction.
+
+### Alternatives rejected
+
+- **Reporting condition A as the result.** It is the best-looking number and it
+  is not a measurement of the stated task.
+- **Dropping the shape features entirely.** They are legitimate inputs once the
+  mask is predicted rather than drawn; removing them would weaken condition C
+  for no reason.
+
+---
+
+## ADR-0018 — Rule extraction defaults to uncapped, and the "explainable rules" claim is withdrawn
+
+**Status:** Accepted (Milestone 3) · **Date:** 2026-12-22
+
+### Context
+
+The blueprint's Module 1 promises "explainable Boolean rules" from dendritic
+pruning. On synthetic phantoms that held: 0.977 fidelity at 7.2 literals. On
+real BUSI data with predicted masks it does not. Measured on the shipped
+checkpoint over 129 held-out lesions:
+
+| Literal cap | Total literals | Rule fidelity |
+|---|---|---|
+| 4 | 10 | **0.442** |
+| 5 | 11 | 0.744 |
+| 6 | 12 | 0.806 |
+| None | 20 | **0.938** |
+
+The test base rate is 0.674. At four literals per branch the rule set predicts
+the model's own output **less often than a constant answer would**.
+
+### Decision
+
+1. The adapter's `max_literals` default changes from 4 to `None`. A long
+   faithful rule can be audited; a short false one invites misplaced trust.
+2. The claim "explainable Boolean rules" is **withdrawn** for real data. What
+   the module provides is a *faithful symbolic transcription* of the network, at
+   a length — a 14-literal conjunction for the dominant branch — that no
+   clinician would call an explanation.
+3. The fidelity figure is published next to every rule set, at the cap used.
+
+### Consequences
+
+- Module 1's interpretability claim is now: faithful, auditable, and **not
+  concise**. That is a weaker claim than the blueprint's and it is the one the
+  measurements support.
+- The depth-3 decision tree remains the honest interpretability baseline. It
+  scores 0.791 in condition C against the dendritic model's 0.792 — statistically
+  identical — with 19 parameters against 289 and genuinely readable rules.
+- Any future claim of concise explanation requires a different mechanism, not a
+  tighter cap.
+
+### Alternatives rejected
+
+- **Keeping the cap at 4 and reporting the short rules.** They would be the
+  headline artefact of the module and they do not describe it. This is the
+  single most misleading thing available in Milestone 3.
+- **Reporting phantom fidelity (0.977) as the module's figure.** It is real, and
+  it is a property of a generator we wrote, not of ultrasound.

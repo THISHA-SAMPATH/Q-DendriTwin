@@ -79,10 +79,10 @@ boundary carries its provenance.
 
 ```python
 class Provenance(StrEnum):
-    MEASURED     = "measured"      # read directly from a real source
-    DERIVED      = "derived"       # computed from measured data
-    SIMULATED    = "simulated"     # output of a physical-process simulation
-    SYNTHETIC    = "synthetic"     # artificially generated, no real counterpart
+    MEASURED = "measured"  # read directly from a real source
+    DERIVED = "derived"  # computed from measured data
+    SIMULATED = "simulated"  # output of a physical-process simulation
+    SYNTHETIC = "synthetic"  # artificially generated, no real counterpart
     ILLUSTRATIVE = "illustrative"  # explanatory representation, not a result
 
 

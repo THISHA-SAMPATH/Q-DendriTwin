@@ -1,0 +1,295 @@
+{
+  "experiment": "m3_busi_ablation",
+  "provenance": "measured",
+  "dataset": "BUSI, deduplicated, grouped stratified split",
+  "task": "malignant vs benign (normal scans excluded)",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "conditions": {
+    "A_all18_oracle_masks": {
+      "base_rate": 0.6744186046511628,
+      "strongest_single_feature": {
+        "feature": "extent",
+        "auc": 0.9395183360700602
+      },
+      "models": {
+        "logistic regression": {
+          "accuracy_mean": 0.9612403100775195,
+          "accuracy_sd": 1.1102230246251565e-16,
+          "auc_mean": 0.9742747673782157,
+          "parameters": 19
+        },
+        "dendritic": {
+          "accuracy_mean": 0.8186046511627906,
+          "accuracy_sd": 0.07347594177409479,
+          "auc_mean": 0.8648056923918993,
+          "parameters": 289,
+          "rule_fidelity_mean": 0.7705426356589148,
+          "rule_fidelity_sd": 0.17379561435772126,
+          "literals_mean": 5.4
+        },
+        "MLP (14 hidden)": {
+          "accuracy_mean": 0.9705426356589146,
+          "accuracy_sd": 0.003100775193798455,
+          "auc_mean": 0.9864258347016968,
+          "parameters": 281
+        },
+        "decision tree (depth 3)": {
+          "accuracy_mean": 0.9069767441860465,
+          "accuracy_sd": 0.0,
+          "auc_mean": 0.9344553913519431,
+          "parameters": 22
+        }
+      },
+      "tree_rules": [
+        "IF extent <= 0.631 AND elongation > 0.255 AND circularity <= 0.727 THEN malignant",
+        "IF extent > 0.631 AND area_fraction > 0.334 AND circularity <= 0.784 THEN malignant"
+      ]
+    },
+    "B_no_shape_oracle_masks": {
+      "base_rate": 0.6744186046511628,
+      "strongest_single_feature": {
+        "feature": "posterior_ratio",
+        "auc": 0.8875205254515599
+      },
+      "models": {
+        "logistic regression": {
+          "accuracy_mean": 0.8372093023255814,
+          "accuracy_sd": 0.0,
+          "auc_mean": 0.880952380952381,
+          "parameters": 13
+        },
+        "dendritic": {
+          "accuracy_mean": 0.8108527131782945,
+          "accuracy_sd": 0.03622735331952844,
+          "auc_mean": 0.8500821018062398,
+          "parameters": 193,
+          "rule_fidelity_mean": 0.9364341085271317,
+          "rule_fidelity_sd": 0.03681966538616409,
+          "literals_mean": 8.2
+        },
+        "MLP (13 hidden)": {
+          "accuracy_mean": 0.8480620155038758,
+          "accuracy_sd": 0.006201550387596871,
+          "auc_mean": 0.9120963327859879,
+          "parameters": 183
+        },
+        "decision tree (depth 3)": {
+          "accuracy_mean": 0.751937984496124,
+          "accuracy_sd": 0.0,
+          "auc_mean": 0.8698686371100164,
+          "parameters": 22
+        }
+      },
+      "tree_rules": [
+        "IF margin_gradient <= 0.177 AND posterior_ratio <= 0.073 AND margin_irregularity <= 0.544 THEN malignant",
+        "IF margin_gradient <= 0.177 AND posterior_ratio <= 0.073 AND margin_irregularity > 0.544 THEN malignant",
+        "IF margin_gradient <= 0.177 AND posterior_ratio > 0.073 AND echo_sd > 0.084 THEN malignant"
+      ]
+    },
+    "C_all18_predicted_masks": {
+      "base_rate": 0.6744186046511628,
+      "strongest_single_feature": {
+        "feature": "posterior_ratio",
+        "auc": 0.8148604269293924
+      },
+      "models": {
+        "logistic regression": {
+          "accuracy_mean": 0.7984496124031008,
+          "accuracy_sd": 0.0,
+          "auc_mean": 0.857744937055282,
+          "parameters": 19
+        },
+        "dendritic": {
+          "accuracy_mean": 0.7922480620155039,
+          "accuracy_sd": 0.028755406187583585,
+          "auc_mean": 0.8414340448823208,
+          "parameters": 289,
+          "rule_fidelity_mean": 0.8031007751937984,
+          "rule_fidelity_sd": 0.1864079177077722,
+          "literals_mean": 7.8
+        },
+        "MLP (14 hidden)": {
+          "accuracy_mean": 0.8155038759689923,
+          "accuracy_sd": 0.0058010192043006946,
+          "auc_mean": 0.8676518883415435,
+          "parameters": 281
+        },
+        "decision tree (depth 3)": {
+          "accuracy_mean": 0.7906976744186046,
+          "accuracy_sd": 0.0,
+          "auc_mean": 0.8274493705528189,
+          "parameters": 19
+        }
+      },
+      "tree_rules": [
+        "IF margin_gradient <= 0.312 AND area_fraction > 0.113 AND posterior_ratio <= 0.107 THEN malignant"
+      ],
+      "empty_predictions": {
+        "train": 4,
+        "test": 4
+      }
+    }
+  },
+  "calibration_predicted": {
+    "echo_mean": {
+      "low": 0.016896647882092372,
+      "high": 0.5222140585522529
+    },
+    "echo_sd": {
+      "low": 0.029923104781193255,
+      "high": 0.21076240509883337
+    },
+    "echo_skew": {
+      "low": -0.005794838482966688,
+      "high": 3.7937398832885103
+    },
+    "echo_kurtosis": {
+      "low": -0.7434635714298832,
+      "high": 16.17051392180642
+    },
+    "echo_entropy": {
+      "low": 0.918774506431624,
+      "high": 4.340068698510163
+    },
+    "echo_uniformity": {
+      "low": 0.04065523850730124,
+      "high": 0.4760185269663618
+    },
+    "area_fraction": {
+      "low": 0.001409100567647148,
+      "high": 0.2995537363699408
+    },
+    "circularity": {
+      "low": 0.07141771886573994,
+      "high": 0.7521762635010837
+    },
+    "elongation": {
+      "low": 0.0750809861523144,
+      "high": 0.9220442073050934
+    },
+    "height_width_ratio": {
+      "low": 0.13283018867924526,
+      "high": 1.222952182952183
+    },
+    "extent": {
+      "low": 0.06509667281546763,
+      "high": 0.8486018251592728
+    },
+    "perimeter_roughness": {
+      "low": 1.0061275392800653,
+      "high": 2.829050702676595
+    },
+    "margin_gradient": {
+      "low": 0.00828837152790151,
+      "high": 0.09712952131881579
+    },
+    "margin_irregularity": {
+      "low": 0.04020066011135773,
+      "high": 0.7654684652806707
+    },
+    "margin_definition": {
+      "low": 0.4699472170902577,
+      "high": 1.891993034553035
+    },
+    "posterior_ratio": {
+      "low": 0.11005045308704924,
+      "high": 9.29283128073742
+    },
+    "lesion_to_background": {
+      "low": 0.08061755232963429,
+      "high": 1.5709266738235788
+    },
+    "contrast_glcm": {
+      "low": 0.000379467304652504,
+      "high": 0.014778108476544666
+    }
+  },
+  "calibration_oracle": {
+    "echo_mean": {
+      "low": 0.04641658194547041,
+      "high": 0.5781514198236912
+    },
+    "echo_sd": {
+      "low": 0.05798102918888487,
+      "high": 0.2406300664354352
+    },
+    "echo_skew": {
+      "low": -0.053330484916764065,
+      "high": 4.086743413124431
+    },
+    "echo_kurtosis": {
+      "low": -1.0710860043625727,
+      "high": 22.56321139381873
+    },
+    "echo_entropy": {
+      "low": 1.919827578482083,
+      "high": 4.519115267805391
+    },
+    "echo_uniformity": {
+      "low": 0.050115670130896094,
+      "high": 0.4693845171615936
+    },
+    "area_fraction": {
+      "low": 0.004817642056854741,
+      "high": 0.43210192047652496
+    },
+    "circularity": {
+      "low": 0.4013237845769251,
+      "high": 1.1608880466234865
+    },
+    "elongation": {
+      "low": 0.20996550538733597,
+      "high": 0.9402850008900124
+    },
+    "height_width_ratio": {
+      "low": 0.21855622663215415,
+      "high": 1.2805305193862242
+    },
+    "extent": {
+      "low": 0.4389422878984219,
+      "high": 0.8608102405931938
+    },
+    "perimeter_roughness": {
+      "low": 0.928121585316455,
+      "high": 1.5785579448798817
+    },
+    "margin_gradient": {
+      "low": 0.016334795357022522,
+      "high": 0.09840614738835014
+    },
+    "margin_irregularity": {
+      "low": 0.06479608763351549,
+      "high": 0.5048671665610072
+    },
+    "margin_definition": {
+      "low": 0.6299653078719731,
+      "high": 2.04937296591258
+    },
+    "posterior_ratio": {
+      "low": 0.19068379639712668,
+      "high": 9.720334294708275
+    },
+    "lesion_to_background": {
+      "low": 0.1802257550681916,
+      "high": 2.025383179927974
+    },
+    "contrast_glcm": {
+      "low": 0.0006768722121200157,
+      "high": 0.013815022309136964
+    }
+  },
+  "shape_features_excluded_in_B": [
+    "area_fraction",
+    "circularity",
+    "elongation",
+    "height_width_ratio",
+    "extent",
+    "perimeter_roughness"
+  ]
+}

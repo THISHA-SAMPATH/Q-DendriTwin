@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.adapters.registry import REAL_AVAILABLE
-from app.config import APP_VERSION, Settings, get_settings, git_sha
+from app.config import APP_VERSION, AdapterSet, Settings, get_settings, git_sha
 from app.db.session import get_session
 from app.schemas.common import ClaimStatus, Provenance, Quantity
 from app.schemas.meta import (
@@ -24,6 +24,15 @@ from app.schemas.meta import (
 log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["meta"])
+
+#: The trained artefact each implemented module needs on disk. Checked by
+#: /ready, because the files live outside the repository (ADR-0003) and a fresh
+#: checkout has none of them.
+REQUIRED_ARTEFACTS: dict[str, str] = {
+    "segmenter": "unet_busi_v1.onnx",
+    "classifier": "dendritic_rules_v1.npz",
+    "rules": "dendritic_rules_v1.npz",
+}
 
 DISCLAIMER = (
     "Q-DendriTwin is a research demonstration. It is not a medical device, "
@@ -55,9 +64,13 @@ _PROVENANCE_DESCRIPTIONS: dict[Provenance, tuple[str, str, bool]] = {
 _MODULES: list[tuple[str, str, int, str]] = [
     (
         "dendritic_edge_ai",
-        "segmenter",
+        "rules",
         3,
-        "Dendritic computation operates on radiomic features, not pixels (ADR-0007).",
+        "Dendritic computation operates on radiomic features, not pixels (ADR-0007). "
+        "Segmenter, classifier and rule extractor are implemented and trained on "
+        "deduplicated BUSI (MEASURED). Figures computed from radiologist masks are "
+        "not reportable as platform performance (ADR-0017); segmentation is not "
+        "clinically validated.",
     ),
     (
         "federated_qkd",
@@ -128,6 +141,31 @@ def ready(
             else settings.adapters.value,
         )
     )
+
+    # REAL_AVAILABLE is a static claim about what has been implemented. Whether
+    # the trained artefacts are actually on this machine is a separate question,
+    # and the answer differs between a developer's laptop and a fresh checkout:
+    # the checkpoints live outside the repository (ADR-0003). Without this check
+    # the service reports itself ready and then fails on the first real request.
+    if settings.adapters is not AdapterSet.FAKE:
+        model_dir = settings.resolved_model_dir
+        missing = [
+            name
+            for name, artefact in REQUIRED_ARTEFACTS.items()
+            if REAL_AVAILABLE.get(name) and not (model_dir / artefact).exists()
+        ]
+        checks.append(
+            ReadinessCheck(
+                name="model_artifacts",
+                ok=not missing,
+                detail=None
+                if not missing
+                else (
+                    f"missing from {model_dir}: "
+                    f"{', '.join(REQUIRED_ARTEFACTS[name] for name in missing)}"
+                ),
+            )
+        )
 
     all_ok = all(check.ok for check in checks)
     if not all_ok:

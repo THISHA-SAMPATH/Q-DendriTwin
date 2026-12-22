@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2026-12-22
-**Current milestone:** 2 — Backend foundation (**complete**)
-**Next milestone:** 3 — Dendritic Edge AI
+**Current milestone:** 3 — Dendritic Edge AI (**complete**)
+**Next milestone:** 4 — Federated learning and simulated decoy-state BB84
 
 ---
 
@@ -13,7 +13,7 @@
 | 0 | Environment, skills, project foundation | **Complete** |
 | 1 | Design system and frontend foundation | **Complete** |
 | 2 | Backend foundation | **Complete** |
-| 3 | Dendritic Edge AI | Not started |
+| 3 | Dendritic Edge AI | Complete |
 | 4 | Federated learning and simulated QKD | Not started |
 | 5 | Molecular screener | Not started |
 | 6 | 3D bio-digital twin | Not started |
@@ -184,6 +184,192 @@ adding the field to `BARE_NUMERIC_ALLOWLIST` with a stated reason.
 
 ---
 
+## Milestone 3 — detail
+
+### Status: complete
+
+PyTorch and BUSI were approved on 2026-12-22 and the blocked work is done.
+Both dependencies landed on `D:` — the training environment is 938 MB, the
+serving environment 329 MB, and `C:` was never touched. The real-data results
+revise several findings from the synthetic phase; see the detail below and
+`docs/EXPERIMENTS.md` part 2.
+
+### Done
+
+- The dendritic neuron model, in NumPy, computed entirely in log space.
+  Analytic gradients verified against finite differences at rel 1e-5 for every
+  parameter in both soma forms.
+- 18 radiomic features from NumPy and Pillow only, each scaled by a fixed
+  documented range so extracted rule thresholds remain readable.
+- Pruning and Boolean rule extraction, with five synapse states including an
+  explicit `UNRESOLVED` that is reported rather than silently dropped.
+- A phantom generator whose label is a two-term DNF over overlapping traits,
+  with benchmark difficulty asserted in the test suite.
+- Three parameter-matched baselines, including the depth-3 decision tree that
+  competes directly on interpretability.
+- Metrics with bootstrap confidence intervals.
+- Real classifier and rule-engine adapters, serving from a checkpoint that
+  records its own training provenance.
+- 86 new tests (158 total), ruff clean.
+
+### The headline finding is negative
+
+On the project's own 18-feature benchmark, **the dendritic model is the weakest
+of the four models tested**:
+
+| model | parameters | accuracy | ROC AUC |
+|---|---|---|---|
+| MLP | 281 | **0.752 ± 0.008** | **0.842** |
+| Logistic regression | **19** | 0.717 | 0.794 |
+| Decision tree (depth 3) | 22 | 0.656 | 0.694 |
+| Dendritic | 289 | 0.654 ± 0.026 | 0.702 |
+
+It is beaten by logistic regression with 15× fewer parameters, and this is on a
+task whose label is in its native function class. It is reported rather than
+tuned around (ADR-0014). What the module does deliver is Boolean rules at
+**0.977 ± 0.019** fidelity and a 0.085 ms forward pass.
+
+### The architecture finding is positive
+
+The blueprint's pixel-level formulation **does not train** at fan-in 20 or
+above: its largest weight gradient falls to exactly the L1 term, meaning the
+data gradient has vanished. The log-space soma trains at fan-in 500, where the
+branch product underflows to 0.0 in float64. ADR-0007 is confirmed, and the
+failure arrives far earlier than the audit estimated.
+
+### Four real bugs found and fixed
+
+1. **GLCM contrast was identically zero on every input** — the offset slicing
+   produced mismatched shapes and silently skipped all four offsets. One of
+   eighteen features carried no information at all.
+2. **`compression` could exceed 1.0** — dead-branch synapses double-counted.
+3. **Rule extraction returned nothing with no evaluation data** — a support
+   filter dropped every non-tautology branch, which broke the real adapter.
+4. **The shipped checkpoint was trained on a stale seed** from a sweep at a
+   different `k_soma`; under the final configuration it scored 0.431 AUC, below
+   chance. Seed selection now happens on the validation set.
+
+### Measured latency on this CPU
+
+| stage | time |
+|---|---|
+| Feature extraction (18 features, 128×128) | 31.6 ms |
+| Dendritic forward pass | 0.085 ms |
+| **Total per scan** | **31.6 ms** |
+
+The model is not the cost — feature extraction is, by a factor of 370. Both
+figures exclude segmentation, which does not exist.
+
+### Files created
+
+`backend/modules/dendritic/`: `dnm.py`, `rules.py`, `features.py`,
+`synthetic.py`, `baselines.py`, `metrics.py`, `checkpoint.py`.
+`backend/app/adapters/dendritic.py`.
+`backend/tests/`: `test_dnm.py`, `test_dendritic_rules.py`, `test_features.py`,
+`test_baselines.py`, `test_metrics.py`, `test_synthetic_phantoms.py`,
+`test_dendritic_adapter.py`.
+`experiments/`: `m3_underflow.py`, `m3_dendritic.py`, `m3_train_checkpoint.py`,
+plus `results/*.json`.
+
+Modified: `backend/app/adapters/registry.py` (the `Unavailable` stub),
+`backend/app/routers/meta.py`, `backend/tests/test_adapters.py`,
+`backend/tests/test_config.py`, `backend/pyproject.toml`, and five documents.
+
+Artefact: `D:\qdt\models\dendritic_rules_v1.npz` (3.9 KB), outside the repo.
+
+### Tests executed
+
+| Check | Result |
+|---|---|
+| `python -m pytest` | **158 passed** in 14.7 s |
+| `python -m ruff check .` | **All checks passed** |
+| `python -m ruff format --check .` | **42 files already formatted** |
+| `experiments/m3_underflow.py` | Completed, 14 training runs |
+| `experiments/m3_dendritic.py` | Completed, 20 training runs |
+| Real adapter, live | Loads checkpoint, serves 2 rules, refuses unavailable modules |
+
+### Known problems after Milestone 3
+
+1. **The dendritic model is seed-sensitive.** Test accuracy across five seeds
+   ranged 0.583 (base rate — total failure) to 0.683, and one seed produced AUC
+   0.431 under the final configuration. No single-seed figure from it is
+   reliable.
+2. **No segmentation**, so the pipeline needs a mask from outside. The
+   classifier raises rather than guessing.
+3. **Feature ranges are calibrated to the phantom generator** and will need
+   recalibrating for real data.
+4. **The shipped checkpoint's rule fidelity is 0.739**, below the 8-branch
+   average, because the four-literal cap truncates its branches.
+5. **Vitest setup still unresolved** — carried from Milestone 1.
+6. Feature extraction at 31.6 ms dominates inference by 370×; it is pure NumPy
+   and has not been optimised.
+
+---
+
+## Milestone 3, part 2 — real data
+
+### The deployable numbers
+
+| Stage | Measured |
+|---|---|
+| Segmentation Dice (129 held-out lesions) | **0.718 [0.665, 0.764]** |
+| Segmentation IoU | 0.619 [0.567, 0.665] |
+| HD95, median | 9.58 px at 128×128 (no mm conversion exists) |
+| Malignancy accuracy, shipped checkpoint | **0.806 [0.736, 0.876]**, base rate 0.674 |
+| Malignancy AUC | 0.836 |
+| Rule fidelity, uncapped | 0.938 |
+| End-to-end, per scan | ONNX segment 2.5 ms + features ~32 ms + dendritic 0.085 ms |
+| Scans classified | 125 / 129 (4 refused on empty masks) |
+
+### Four findings that changed the plan
+
+1. **BUSI is 22.3% redundant** and a naive split leaks 30.1% of the test set.
+   Everything here uses grouped, verified, leak-free splits (ADR-0016).
+2. **Annotation leakage is worth 16.3 accuracy points.** Six of eighteen
+   features come from the mask alone; with radiologist masks they encode a
+   human's diagnosis. Only predicted-mask figures are reportable (ADR-0017).
+3. **The "explainable Boolean rules" claim is withdrawn.** Readable rules have
+   0.442 fidelity — worse than a constant answer; faithful rules run to 14
+   literals (ADR-0018).
+4. **The dendritic model has no measured advantage and no measured
+   disadvantage** on the deployable task: 0.792 against logistic regression's
+   0.798, with 15× the parameters. Part 1's stronger negative finding did not
+   replicate once the features carried realistic noise.
+
+### Dependencies installed
+
+| Package | Version | Where | Size |
+|---|---|---|---|
+| torch (CPU) | 2.9.1+cpu | `D:\qdt\envs\qdt-train` | — |
+| onnx | 1.20.0 | qdt-train | — |
+| onnxruntime | 1.24.1 | **both** | 15 MB in qdt-serve |
+| scikit-image / scipy | 0.26.0 / 1.17.1 | qdt-train | — |
+| huggingface_hub | 1.3.0 | qdt-train | — |
+| pytest | 9.2.0 | qdt-train | — |
+| **qdt-train total** | | | **938 MB** |
+| **qdt-serve total** | | | **329 MB** (was 202) |
+
+Nothing was installed on `C:`, which still has 16.4 GB free. BUSI is 260 MB at
+`D:\qdt\datasets\busi_raw`.
+
+### Known problems after part 2
+
+1. **The segmenter invents lesions in healthy tissue** — only 16 of 26 normal
+   scans come back clean. The pipeline has **no "no lesion present" path**, so a
+   normal scan with a spurious mask gets a malignancy label. This is the most
+   serious open issue in Module 1.
+2. **4 of 129 lesions are missed entirely**; the classifier raises rather than
+   guessing, but an error is not a clinical result.
+3. **8 BUSI duplicate groups carry inconsistent labels.** Unrepairable here, and
+   it caps every model's achievable accuracy.
+4. One dataset, one centre, retrospective, no pixel spacing.
+5. Feature extraction at ~32 ms still dominates inference, now 13× the ONNX
+   segmenter's 2.5 ms.
+6. **Vitest setup still unresolved** — carried from Milestone 1, now the oldest
+   open item in the project.
+
+---
+
 ## Skills
 
 ### Active in this session
@@ -328,10 +514,11 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 
 ## Next actions
 
-1. Owner: commit Milestone 2 (commands in the milestone report).
-2. Owner: decide on the Vitest setup file, which is still blocking frontend
-   component tests.
-3. Claude: Milestone 3 — Dendritic Edge AI. Dataset acquisition and
-   deduplication, the compact segmentation network, the dendritic model over
-   radiomic features, rule extraction, ONNX export, and the first measured
-   latency figures on this CPU.
+1. Owner: commit Milestone 3 (commands in the milestone report).
+2. Owner: decide on the Vitest setup file, still blocking frontend component
+   tests. Oldest open item in the project.
+3. Owner: delete `D:\qdt_write_test.txt` and `E:\qdt_write_test.txt`, which
+   could not be removed from the drive roots.
+4. Claude: Milestone 4 — federated learning and simulated decoy-state BB84.
+5. Claude, deferred: a "no lesion present" path through Module 1, which the
+   normal-scan false positives make necessary before any clinical framing.

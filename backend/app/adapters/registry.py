@@ -1,14 +1,20 @@
 """Adapter selection.
 
-`QDT_ADAPTERS=fake` wires the fixture-backed implementations; `real` wires the
-scientific modules, which do not exist yet. Requesting `real` today raises
-`AdapterUnavailableError` rather than silently falling back — a caller must
-never be unable to tell whether it is talking to a model or to a fixture.
+`QDT_ADAPTERS=fake` wires fixture-backed implementations whose every output is
+labelled SYNTHETIC. `QDT_ADAPTERS=real` wires the genuine scientific modules
+where they exist, and an `Unavailable` stub where they do not.
+
+The stub is the point. It satisfies the protocol so the application starts and
+the implemented modules are reachable, but **any call to it raises**
+`AdapterUnavailableError` naming the module and the milestone that will deliver
+it. Nothing ever returns a fixture while presenting itself as real (ADR-0011),
+and nothing silently degrades.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any, NoReturn
 
 from app.adapters import fakes
 from app.adapters.protocols import (
@@ -22,6 +28,55 @@ from app.adapters.protocols import (
 )
 from app.config import AdapterSet, Settings
 from app.errors import AdapterUnavailableError
+
+#: Which modules have a real implementation, and the milestone that delivers
+#: each. Served through /api/meta so the interface states the truth from one
+#: source rather than from hard-coded strings that drift.
+REAL_AVAILABLE: dict[str, bool] = {
+    "segmenter": True,  # Milestone 3 — U-Net, served from its ONNX export
+    "classifier": True,  # Milestone 3 — dendritic model over radiomic features
+    "rules": True,  # Milestone 3 — Boolean rule extraction
+    "qkd": False,  # Milestone 4
+    "strategy": False,  # Milestone 4
+    "screener": False,  # Milestone 5
+    "mesher": False,  # Milestone 6
+}
+
+MODULE_MILESTONE: dict[str, int] = {
+    "segmenter": 3,
+    "classifier": 3,
+    "rules": 3,
+    "qkd": 4,
+    "strategy": 4,
+    "screener": 5,
+    "mesher": 6,
+}
+
+
+class Unavailable:
+    """A protocol-shaped object that refuses every call.
+
+    Deliberately not a fallback: it exists so an application running with real
+    adapters can start and serve the modules that are implemented, while any
+    attempt to use an unimplemented one fails loudly and says why.
+    """
+
+    def __init__(self, name: str, detail: str = "") -> None:
+        self._name = name
+        self._detail = detail
+
+    def _refuse(self, *_: Any, **__: Any) -> NoReturn:
+        milestone = MODULE_MILESTONE.get(self._name, 0)
+        extra = f" {self._detail}" if self._detail else ""
+        msg = (
+            f"no real implementation of '{self._name}' exists yet "
+            f"(Milestone {milestone}).{extra} Set QDT_ADAPTERS=fake to use the "
+            f"fixture adapters, whose output is labelled SYNTHETIC."
+        )
+        raise AdapterUnavailableError(msg)
+
+    # The protocol surface. Each refuses identically.
+    segment = classify = extract = exchange = aggregate = screen = build = _refuse
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,38 +96,40 @@ class Adapters:
     def is_fake(self) -> bool:
         return self.kind is AdapterSet.FAKE
 
-
-#: Which modules have a real implementation. Updated as each milestone lands,
-#: and surfaced through /api/meta so the interface can state what is real.
-REAL_AVAILABLE: dict[str, bool] = {
-    "segmenter": False,  # Milestone 3
-    "classifier": False,  # Milestone 3
-    "rules": False,  # Milestone 3
-    "qkd": False,  # Milestone 4
-    "strategy": False,  # Milestone 4
-    "screener": False,  # Milestone 5
-    "mesher": False,  # Milestone 6
-}
+    def availability(self) -> dict[str, bool]:
+        """Which of this set's modules will actually answer a call."""
+        return {
+            name: not isinstance(getattr(self, name), Unavailable) for name in MODULE_MILESTONE
+        }
 
 
 def build_adapters(settings: Settings) -> Adapters:
-    if settings.adapters is AdapterSet.REAL:
-        missing = sorted(name for name, available in REAL_AVAILABLE.items() if not available)
-        msg = (
-            "QDT_ADAPTERS=real was requested but no real implementation exists yet for: "
-            f"{', '.join(missing)}. Set QDT_ADAPTERS=fake, whose output is labelled "
-            "SYNTHETIC throughout."
+    if settings.adapters is AdapterSet.FAKE:
+        seed = settings.seed
+        return Adapters(
+            kind=AdapterSet.FAKE,
+            segmenter=fakes.FakeSegmenter(seed),
+            classifier=fakes.FakeClassifier(seed),
+            rules=fakes.FakeRuleEngine(seed),
+            qkd=fakes.FakeQKD(seed),
+            strategy=fakes.FakeStrategy(seed),
+            screener=fakes.FakeScreener(seed),
+            mesher=fakes.FakeMesher(seed),
         )
-        raise AdapterUnavailableError(msg)
 
-    seed = settings.seed
+    from app.adapters.dendritic import DendriticModule
+    from app.adapters.segmenter import UNetSegmenter
+
+    dendritic = DendriticModule(settings.resolved_model_dir)
+    segmenter = UNetSegmenter(settings.resolved_model_dir)
+
     return Adapters(
-        kind=AdapterSet.FAKE,
-        segmenter=fakes.FakeSegmenter(seed),
-        classifier=fakes.FakeClassifier(seed),
-        rules=fakes.FakeRuleEngine(seed),
-        qkd=fakes.FakeQKD(seed),
-        strategy=fakes.FakeStrategy(seed),
-        screener=fakes.FakeScreener(seed),
-        mesher=fakes.FakeMesher(seed),
+        kind=AdapterSet.REAL,
+        segmenter=segmenter,
+        classifier=dendritic,
+        rules=dendritic,
+        qkd=Unavailable("qkd"),
+        strategy=Unavailable("strategy"),
+        screener=Unavailable("screener"),
+        mesher=Unavailable("mesher"),
     )

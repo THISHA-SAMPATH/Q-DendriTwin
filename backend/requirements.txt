@@ -34,3 +34,10 @@ httpx==0.29.0
 pytest==9.2.0
 pytest-asyncio==1.5.0
 ruff==0.17.8
+
+# --- Module 1 serving (Milestone 3) ------------------------------------------
+# The U-Net is served from its ONNX export, not from PyTorch. onnxruntime is
+# ~15 MB; torch is ~900 MB and is needed only for training, which happens in a
+# separate environment (ADR-0002). Measured: ONNX Runtime is 3.48x faster than
+# PyTorch on this CPU for a single 128x128 scan, with bit-identical masks.
+onnxruntime==1.24.1

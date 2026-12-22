@@ -1,0 +1,39 @@
+{
+  "experiment": "m3_busi_checkpoint",
+  "provenance": "measured",
+  "condition": "C -- U-Net predicted masks",
+  "trained_on": "busi-predicted-masks",
+  "candidate_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "metrics": {
+    "test_accuracy": 0.8062015503875969,
+    "test_accuracy_ci_low": 0.7364341085271318,
+    "test_accuracy_ci_high": 0.875968992248062,
+    "test_roc_auc": 0.8357963875205254,
+    "test_base_rate": 0.6744186046511628,
+    "validation_roc_auc": 0.8303769401330376,
+    "rule_fidelity_capped_4": 0.4418604651162791,
+    "rule_fidelity_uncapped": 0.937984496124031,
+    "n_train": 389,
+    "n_test": 129,
+    "seed": 0
+  },
+  "rules_capped_4": [
+    "perimeter_roughness < 0.444 AND area_fraction < 0.498 AND posterior_ratio < 0.556 AND echo_uniformity < 0.600",
+    "area_fraction > 0.125 AND elongation > 0.093 AND margin_gradient < 0.282 AND posterior_ratio < 0.281",
+    "echo_skew < 0.365 AND elongation > 0.845"
+  ],
+  "rules_uncapped": [
+    "area_fraction > 0.125 AND elongation > 0.093 AND margin_gradient < 0.282 AND posterior_ratio < 0.281",
+    "echo_mean > 0.323 AND echo_sd > 0.121 AND echo_entropy > 0.324 AND echo_uniformity < 0.600 AND area_fraction < 0.498 AND circularity < 0.881 AND elongation > 0.274 AND height_width_ratio > 0.397 AND perimeter_roughness < 0.444 AND margin_gradient < 0.799 AND margin_irregularity > 0.229 AND margin_definition > 0.383 AND posterior_ratio < 0.556 AND lesion_to_background < 0.680",
+    "echo_skew < 0.365 AND elongation > 0.845"
+  ]
+}

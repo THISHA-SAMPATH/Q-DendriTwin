@@ -1,0 +1,71 @@
+{
+  "experiment": "m3_rule_cap_tradeoff",
+  "provenance": "measured",
+  "condition": "C -- U-Net predicted masks, shipped checkpoint",
+  "test_base_rate": 0.6744186046511628,
+  "rows": [
+    {
+      "cap": 2,
+      "branches": 6,
+      "literals": 12,
+      "fidelity": 0.3643410852713178,
+      "rule_accuracy": NaN
+    },
+    {
+      "cap": 3,
+      "branches": 5,
+      "literals": 14,
+      "fidelity": 0.43410852713178294,
+      "rule_accuracy": NaN
+    },
+    {
+      "cap": 4,
+      "branches": 3,
+      "literals": 10,
+      "fidelity": 0.4418604651162791,
+      "rule_accuracy": NaN
+    },
+    {
+      "cap": 5,
+      "branches": 3,
+      "literals": 11,
+      "fidelity": 0.7441860465116279,
+      "rule_accuracy": NaN
+    },
+    {
+      "cap": 6,
+      "branches": 3,
+      "literals": 12,
+      "fidelity": 0.8062015503875969,
+      "rule_accuracy": NaN
+    },
+    {
+      "cap": 7,
+      "branches": 3,
+      "literals": 13,
+      "fidelity": 0.8062015503875969,
+      "rule_accuracy": NaN
+    },
+    {
+      "cap": 8,
+      "branches": 3,
+      "literals": 14,
+      "fidelity": 0.8449612403100775,
+      "rule_accuracy": NaN
+    },
+    {
+      "cap": 10,
+      "branches": 3,
+      "literals": 16,
+      "fidelity": 0.8527131782945736,
+      "rule_accuracy": NaN
+    },
+    {
+      "cap": null,
+      "branches": 3,
+      "literals": 20,
+      "fidelity": 0.937984496124031,
+      "rule_accuracy": NaN
+    }
+  ]
+}

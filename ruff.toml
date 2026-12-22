@@ -1,0 +1,31 @@
+# Repo-root ruff configuration.
+#
+# `backend/pyproject.toml` configures the package itself. The `experiments/`
+# directory sits outside it, so without this file ruff discovers no config for
+# those scripts, silently disables the rule set, and then reports every
+# `# noqa: E402` in them as unused -- the lint passing for the wrong reason.
+#
+# The settings mirror backend/pyproject.toml. Experiment scripts need two
+# standing exemptions: they must call sys.path.insert before importing the
+# project (E402), and printing is their entire output (T201).
+
+line-length = 96
+target-version = "py311"
+extend-exclude = ["backend"]
+
+[lint]
+select = [
+    "E", "W", "F", "I", "B", "C4", "UP", "SIM", "RUF", "ANN", "PTH",
+    "S", "BLE", "PLW",
+]
+ignore = ["ANN401"]
+
+[lint.per-file-ignores]
+# E402: the sys.path bootstrap must precede project imports.
+# ANN: these are scripts, not library code; their return types are all None.
+# S101: assertions are the parity and sanity checks.
+# PLR2004: thresholds and tolerances are written inline, where they are read.
+"experiments/*" = ["E402", "ANN201", "ANN202", "ANN001", "S101", "PLR2004"]
+
+[lint.isort]
+known-first-party = ["app", "modules"]

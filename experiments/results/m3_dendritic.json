@@ -1,0 +1,526 @@
+{
+  "experiment": "m3_dendritic",
+  "provenance": "synthetic",
+  "warning": "All data is synthetic phantoms. These numbers describe the implementation, not breast ultrasound. Nothing here is clinically validated.",
+  "data_seed": 20261222,
+  "train_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "n_samples": 900,
+  "n_features": 18,
+  "test_base_rate": 0.5444444444444445,
+  "platform": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel"
+  },
+  "summary": {
+    "dendritic": {
+      "accuracy_mean": 0.6433333333333333,
+      "accuracy_sd": 0.0240241647893774,
+      "roc_auc_mean": 0.720034843205575,
+      "roc_auc_sd": 0.023636955131313205,
+      "balanced_accuracy_mean": 0.6262568442010951,
+      "n_parameters": 577
+    },
+    "logistic": {
+      "accuracy_mean": 0.7166666666666667,
+      "accuracy_sd": 0.0,
+      "roc_auc_mean": 0.7941513190642111,
+      "roc_auc_sd": 5.5651268728220855e-05,
+      "balanced_accuracy_mean": 0.704952712792434,
+      "n_parameters": 19
+    },
+    "mlp": {
+      "accuracy_mean": 0.7522222222222222,
+      "accuracy_sd": 0.008425417160057248,
+      "roc_auc_mean": 0.8416874066699851,
+      "roc_auc_sd": 0.004432406079220533,
+      "balanced_accuracy_mean": 0.7493529118964659,
+      "n_parameters": 561
+    },
+    "tree": {
+      "accuracy_mean": 0.6555555555555556,
+      "accuracy_sd": 0.0,
+      "roc_auc_mean": 0.694437531110005,
+      "roc_auc_sd": 0.0,
+      "balanced_accuracy_mean": 0.634892981582877,
+      "n_parameters": 22
+    }
+  },
+  "per_seed": {
+    "dendritic": [
+      {
+        "model": "dendritic",
+        "accuracy": 0.6666666666666666,
+        "accuracy_ci": [
+          0.6,
+          0.7334722222222214
+        ],
+        "balanced_accuracy": 0.653061224489796,
+        "roc_auc": 0.6948730711796914,
+        "roc_auc_ci": [
+          0.617996875,
+          0.7672565216587653
+        ],
+        "sensitivity": 0.5,
+        "specificity": 0.8061224489795918,
+        "train_seconds": 18.632611600001837,
+        "n_parameters": 577
+      },
+      {
+        "model": "dendritic",
+        "accuracy": 0.6388888888888888,
+        "accuracy_ci": [
+          0.5722222222222222,
+          0.7055555555555556
+        ],
+        "balanced_accuracy": 0.6225734196117472,
+        "roc_auc": 0.7285963165754107,
+        "roc_auc_ci": [
+          0.6568588714656131,
+          0.7990655101103908
+        ],
+        "sensitivity": 0.43902439024390244,
+        "specificity": 0.8061224489795918,
+        "train_seconds": 18.798672900000383,
+        "n_parameters": 577
+      },
+      {
+        "model": "dendritic",
+        "accuracy": 0.6444444444444445,
+        "accuracy_ci": [
+          0.5722222222222222,
+          0.7111111111111111
+        ],
+        "balanced_accuracy": 0.6276754604280737,
+        "roc_auc": 0.7508710801393729,
+        "roc_auc_ci": [
+          0.6786272310517375,
+          0.8183766240548105
+        ],
+        "sensitivity": 0.43902439024390244,
+        "specificity": 0.8163265306122449,
+        "train_seconds": 17.151052000001073,
+        "n_parameters": 577
+      },
+      {
+        "model": "dendritic",
+        "accuracy": 0.6611111111111111,
+        "accuracy_ci": [
+          0.5943055555555558,
+          0.7277777777777777
+        ],
+        "balanced_accuracy": 0.6469636635141862,
+        "roc_auc": 0.6974863115978098,
+        "roc_auc_ci": [
+          0.6205685254542932,
+          0.7686169590173414
+        ],
+        "sensitivity": 0.4878048780487805,
+        "specificity": 0.8061224489795918,
+        "train_seconds": 17.111548100001528,
+        "n_parameters": 577
+      },
+      {
+        "model": "dendritic",
+        "accuracy": 0.6055555555555555,
+        "accuracy_ci": [
+          0.5388888888888889,
+          0.6777777777777778
+        ],
+        "balanced_accuracy": 0.5810104529616724,
+        "roc_auc": 0.7283474365355899,
+        "roc_auc_ci": [
+          0.6541492942821068,
+          0.8012515432098766
+        ],
+        "sensitivity": 0.3048780487804878,
+        "specificity": 0.8571428571428571,
+        "train_seconds": 18.182464299999992,
+        "n_parameters": 577
+      }
+    ],
+    "logistic": [
+      {
+        "model": "logistic",
+        "accuracy": 0.7166666666666667,
+        "accuracy_ci": [
+          0.65,
+          0.7833333333333333
+        ],
+        "balanced_accuracy": 0.704952712792434,
+        "roc_auc": 0.7941762070681931,
+        "roc_auc_ci": [
+          0.7260246236678679,
+          0.8565300384441147
+        ],
+        "sensitivity": 0.573170731707317,
+        "specificity": 0.8367346938775511,
+        "n_parameters": 19
+      },
+      {
+        "model": "logistic",
+        "accuracy": 0.7166666666666667,
+        "accuracy_ci": [
+          0.65,
+          0.7833333333333333
+        ],
+        "balanced_accuracy": 0.704952712792434,
+        "roc_auc": 0.7941762070681931,
+        "roc_auc_ci": [
+          0.7260246236678679,
+          0.8565300384441147
+        ],
+        "sensitivity": 0.573170731707317,
+        "specificity": 0.8367346938775511,
+        "n_parameters": 19
+      },
+      {
+        "model": "logistic",
+        "accuracy": 0.7166666666666667,
+        "accuracy_ci": [
+          0.65,
+          0.7833333333333333
+        ],
+        "balanced_accuracy": 0.704952712792434,
+        "roc_auc": 0.7940517670482827,
+        "roc_auc_ci": [
+          0.726012734319099,
+          0.8565300384441147
+        ],
+        "sensitivity": 0.573170731707317,
+        "specificity": 0.8367346938775511,
+        "n_parameters": 19
+      },
+      {
+        "model": "logistic",
+        "accuracy": 0.7166666666666667,
+        "accuracy_ci": [
+          0.65,
+          0.7833333333333333
+        ],
+        "balanced_accuracy": 0.704952712792434,
+        "roc_auc": 0.7941762070681931,
+        "roc_auc_ci": [
+          0.7260246236678679,
+          0.8565300384441147
+        ],
+        "sensitivity": 0.573170731707317,
+        "specificity": 0.8367346938775511,
+        "n_parameters": 19
+      },
+      {
+        "model": "logistic",
+        "accuracy": 0.7166666666666667,
+        "accuracy_ci": [
+          0.65,
+          0.7833333333333333
+        ],
+        "balanced_accuracy": 0.704952712792434,
+        "roc_auc": 0.7941762070681931,
+        "roc_auc_ci": [
+          0.7260246236678679,
+          0.8565300384441147
+        ],
+        "sensitivity": 0.573170731707317,
+        "specificity": 0.8367346938775511,
+        "n_parameters": 19
+      }
+    ],
+    "mlp": [
+      {
+        "model": "mlp",
+        "accuracy": 0.75,
+        "accuracy_ci": [
+          0.6888888888888889,
+          0.8111111111111111
+        ],
+        "balanced_accuracy": 0.7504977600796416,
+        "roc_auc": 0.8371080139372822,
+        "roc_auc_ci": [
+          0.7771495507766578,
+          0.8911891618367809
+        ],
+        "sensitivity": 0.7560975609756098,
+        "specificity": 0.7448979591836735,
+        "n_parameters": 561
+      },
+      {
+        "model": "mlp",
+        "accuracy": 0.7555555555555555,
+        "accuracy_ci": [
+          0.6944444444444444,
+          0.8166666666666667
+        ],
+        "balanced_accuracy": 0.7386759581881533,
+        "roc_auc": 0.8404678944748631,
+        "roc_auc_ci": [
+          0.780513455191394,
+          0.8953179863333167
+        ],
+        "sensitivity": 0.5487804878048781,
+        "specificity": 0.9285714285714286,
+        "n_parameters": 561
+      },
+      {
+        "model": "mlp",
+        "accuracy": 0.7611111111111111,
+        "accuracy_ci": [
+          0.6998611111111113,
+          0.8222222222222222
+        ],
+        "balanced_accuracy": 0.7626928820308612,
+        "roc_auc": 0.8445744151319065,
+        "roc_auc_ci": [
+          0.7878497329893701,
+          0.8977332011382548
+        ],
+        "sensitivity": 0.7804878048780488,
+        "specificity": 0.7448979591836735,
+        "n_parameters": 561
+      },
+      {
+        "model": "mlp",
+        "accuracy": 0.7555555555555555,
+        "accuracy_ci": [
+          0.6944444444444444,
+          0.8166666666666667
+        ],
+        "balanced_accuracy": 0.7555998008959681,
+        "roc_auc": 0.8478098556495769,
+        "roc_auc_ci": [
+          0.7910756280562918,
+          0.8992372876810037
+        ],
+        "sensitivity": 0.7560975609756098,
+        "specificity": 0.7551020408163265,
+        "n_parameters": 561
+      },
+      {
+        "model": "mlp",
+        "accuracy": 0.7388888888888889,
+        "accuracy_ci": [
+          0.6722222222222223,
+          0.8
+        ],
+        "balanced_accuracy": 0.7392981582877054,
+        "roc_auc": 0.8384768541562967,
+        "roc_auc_ci": [
+          0.779919651470431,
+          0.8907724389937404
+        ],
+        "sensitivity": 0.7439024390243902,
+        "specificity": 0.7346938775510204,
+        "n_parameters": 561
+      }
+    ],
+    "tree": [
+      {
+        "model": "tree",
+        "accuracy": 0.6555555555555556,
+        "accuracy_ci": [
+          0.5888888888888889,
+          0.7222222222222222
+        ],
+        "balanced_accuracy": 0.634892981582877,
+        "roc_auc": 0.694437531110005,
+        "roc_auc_ci": [
+          0.6179109472703223,
+          0.7654016524619031
+        ],
+        "sensitivity": 0.4024390243902439,
+        "specificity": 0.8673469387755102,
+        "n_parameters": 22,
+        "rules": [
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean <= 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean > 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean > 0.433 AND echo_skew <= 0.389 THEN malignant",
+          "IF circularity > 0.304 AND height_width_ratio > 0.364 AND posterior_ratio <= 0.112 THEN malignant"
+        ]
+      },
+      {
+        "model": "tree",
+        "accuracy": 0.6555555555555556,
+        "accuracy_ci": [
+          0.5888888888888889,
+          0.7222222222222222
+        ],
+        "balanced_accuracy": 0.634892981582877,
+        "roc_auc": 0.694437531110005,
+        "roc_auc_ci": [
+          0.6179109472703223,
+          0.7654016524619031
+        ],
+        "sensitivity": 0.4024390243902439,
+        "specificity": 0.8673469387755102,
+        "n_parameters": 22,
+        "rules": [
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean <= 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean > 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean > 0.433 AND echo_skew <= 0.389 THEN malignant",
+          "IF circularity > 0.304 AND height_width_ratio > 0.364 AND posterior_ratio <= 0.112 THEN malignant"
+        ]
+      },
+      {
+        "model": "tree",
+        "accuracy": 0.6555555555555556,
+        "accuracy_ci": [
+          0.5888888888888889,
+          0.7222222222222222
+        ],
+        "balanced_accuracy": 0.634892981582877,
+        "roc_auc": 0.694437531110005,
+        "roc_auc_ci": [
+          0.6179109472703223,
+          0.7654016524619031
+        ],
+        "sensitivity": 0.4024390243902439,
+        "specificity": 0.8673469387755102,
+        "n_parameters": 22,
+        "rules": [
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean <= 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean > 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean > 0.433 AND echo_skew <= 0.389 THEN malignant",
+          "IF circularity > 0.304 AND height_width_ratio > 0.364 AND posterior_ratio <= 0.112 THEN malignant"
+        ]
+      },
+      {
+        "model": "tree",
+        "accuracy": 0.6555555555555556,
+        "accuracy_ci": [
+          0.5888888888888889,
+          0.7222222222222222
+        ],
+        "balanced_accuracy": 0.634892981582877,
+        "roc_auc": 0.694437531110005,
+        "roc_auc_ci": [
+          0.6179109472703223,
+          0.7654016524619031
+        ],
+        "sensitivity": 0.4024390243902439,
+        "specificity": 0.8673469387755102,
+        "n_parameters": 22,
+        "rules": [
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean <= 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean > 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean > 0.433 AND echo_skew <= 0.389 THEN malignant",
+          "IF circularity > 0.304 AND height_width_ratio > 0.364 AND posterior_ratio <= 0.112 THEN malignant"
+        ]
+      },
+      {
+        "model": "tree",
+        "accuracy": 0.6555555555555556,
+        "accuracy_ci": [
+          0.5888888888888889,
+          0.7222222222222222
+        ],
+        "balanced_accuracy": 0.634892981582877,
+        "roc_auc": 0.694437531110005,
+        "roc_auc_ci": [
+          0.6179109472703223,
+          0.7654016524619031
+        ],
+        "sensitivity": 0.4024390243902439,
+        "specificity": 0.8673469387755102,
+        "n_parameters": 22,
+        "rules": [
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean <= 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean <= 0.433 AND echo_mean > 0.355 THEN malignant",
+          "IF circularity <= 0.304 AND echo_mean > 0.433 AND echo_skew <= 0.389 THEN malignant",
+          "IF circularity > 0.304 AND height_width_ratio > 0.364 AND posterior_ratio <= 0.112 THEN malignant"
+        ]
+      }
+    ]
+  },
+  "rules": [
+    {
+      "seed": 1,
+      "n_branches_kept": 5,
+      "n_literals": 9,
+      "compression": 0.8159722222222222,
+      "fidelity": 0.8222222222222222,
+      "rule_accuracy": 0.6555555555555556,
+      "text": [
+        "IF at least 3 of: (always true) THEN malignant",
+        "  - (always true) THEN malignant",
+        "  - echo_entropy > 0.400 AND circularity < 0.608 AND contrast_glcm < 0.673 AND echo_mean < 0.738 THEN malignant",
+        "  - echo_uniformity < 0.233 THEN malignant",
+        "  - lesion_to_background < 0.157 AND perimeter_roughness < 0.207 AND margin_gradient > 0.671 AND extent > 0.585 THEN malignant"
+      ]
+    },
+    {
+      "seed": 2,
+      "n_branches_kept": 4,
+      "n_literals": 8,
+      "compression": 0.8055555555555556,
+      "fidelity": 0.9111111111111111,
+      "rule_accuracy": 0.6055555555555555,
+      "text": [
+        "IF at least 3 of: (always true) THEN malignant",
+        "  - echo_entropy > 0.648 THEN malignant",
+        "  - echo_skew > 0.062 AND echo_uniformity < 0.737 AND height_width_ratio > 0.395 THEN malignant",
+        "  - echo_sd < 0.315 AND elongation < 0.355 AND circularity < 0.387 AND perimeter_roughness > 0.587 THEN malignant"
+      ]
+    },
+    {
+      "seed": 3,
+      "n_branches_kept": 8,
+      "n_literals": 20,
+      "compression": 0.84375,
+      "fidelity": 0.9333333333333333,
+      "rule_accuracy": 0.6333333333333333,
+      "text": [
+        "IF at least 5 of: (always true) THEN malignant",
+        "  - contrast_glcm < 0.765 THEN malignant",
+        "  - echo_skew > 0.024 AND elongation > 0.200 AND margin_definition < 0.465 THEN malignant",
+        "  - height_width_ratio > 0.398 AND contrast_glcm < 0.851 THEN malignant",
+        "  - echo_entropy > 0.453 AND extent < 0.594 AND echo_mean < 0.627 AND margin_definition < 0.729 THEN malignant",
+        "  - echo_mean < 0.392 AND echo_entropy > 0.466 AND echo_uniformity < 0.575 AND contrast_glcm < 0.950 THEN malignant",
+        "  - echo_entropy > 0.746 AND echo_uniformity < 0.745 THEN malignant",
+        "  - circularity < 0.230 AND area_fraction > 0.701 AND echo_uniformity < 0.306 AND echo_kurtosis < 0.310 THEN malignant"
+      ]
+    },
+    {
+      "seed": 4,
+      "n_branches_kept": 7,
+      "n_literals": 18,
+      "compression": 0.8125,
+      "fidelity": 0.9888888888888889,
+      "rule_accuracy": 0.6611111111111111,
+      "text": [
+        "IF at least 5 of: (always true) THEN malignant",
+        "  - echo_entropy > 0.105 AND contrast_glcm < 0.784 THEN malignant",
+        "  - echo_uniformity < 0.657 AND contrast_glcm < 0.580 THEN malignant",
+        "  - echo_uniformity < 0.313 AND elongation > 0.343 AND contrast_glcm < 0.830 THEN malignant",
+        "  - margin_definition < 0.496 AND echo_uniformity < 0.554 AND lesion_to_background < 0.622 AND echo_entropy > 0.248 THEN malignant",
+        "  - echo_entropy > 0.004 AND echo_uniformity < 0.182 AND contrast_glcm < 0.821 THEN malignant",
+        "  - elongation < 0.295 AND extent > 0.649 AND circularity > 0.569 AND echo_mean < 0.511 THEN malignant"
+      ]
+    },
+    {
+      "seed": 5,
+      "n_branches_kept": 5,
+      "n_literals": 8,
+      "compression": 0.8194444444444444,
+      "fidelity": 0.9388888888888889,
+      "rule_accuracy": 0.6111111111111112,
+      "text": [
+        "IF at least 4 of: (always true) THEN malignant",
+        "  - (always true) THEN malignant",
+        "  - height_width_ratio > 0.393 THEN malignant",
+        "  - echo_sd > 0.405 AND circularity < 0.707 AND elongation > 0.144 THEN malignant",
+        "  - height_width_ratio > 0.729 AND elongation < 0.349 AND echo_mean > 0.639 AND echo_skew > 0.625 THEN malignant"
+      ]
+    }
+  ],
+  "latency_ms": {
+    "dendritic_forward_ms": 0.0890255000012985,
+    "feature_extraction_ms": 32.14705399999932,
+    "total_per_scan_ms": 32.23607950000062
+  }
+}

@@ -132,3 +132,119 @@ This is enforced by type, not convention. See ADR-0004.
 | Backend environment installed and verified | **Implemented** (Milestone 0) |
 | AES-256-GCM round trip | **Implemented** and smoke-tested |
 | Everything else in this repository | **Planned** |
+
+---
+
+## Milestone 3 — what the dendritic module does and does not establish
+
+### Established
+
+- The dendritic neuron model is **implemented** and its analytic gradients are
+  verified against finite differences to a relative tolerance of 1e-5 across
+  every parameter.
+- Boolean rules are extracted from the trained network with measured fidelity
+  of **0.977 ± 0.019** on held-out synthetic data.
+- The forward pass takes **0.085 ms** on this CPU; the full feature pipeline
+  takes **31.6 ms** per 128x128 scan.
+- The blueprint's pixel-level formulation **does not train** at fan-in 20 or
+  above. This is measured, not argued (`experiments/m3_underflow.py`).
+
+### Not established, and stated as such
+
+- **No accuracy advantage.** On the project's own benchmark the dendritic model
+  (0.654 ± 0.026) is beaten by logistic regression with 19 parameters
+  (0.717) and by a parameter-matched MLP (0.752), and matched by a depth-3
+  decision tree. The project makes no superiority claim. See ADR-0014.
+- **Nothing about breast ultrasound.** Every figure comes from parametric
+  phantoms. The generator encodes BI-RADS-flavoured distinctions drawn from
+  descriptive literature, so a model trained on it has learned the generator's
+  assumptions, not tissue.
+- **No segmentation.** There is no segmentation network, so there are no Dice,
+  IoU or HD95 figures, and the pipeline cannot run without a mask supplied from
+  outside. The classifier raises rather than guessing one.
+- **No ONNX export, no quantisation, no pruning-vs-accuracy curve.** All need
+  PyTorch, which is not installed.
+- **Feature scaling is calibrated to the phantom generator**, from the 1st and
+  99th percentiles of 120 phantoms at a held-out seed. Every extracted rule
+  threshold is therefore interpretable only relative to that generator until
+  recalibrated on real data.
+- **Rule fidelity is not clinical validity.** It measures agreement between the
+  rule set and the network. A faithful explanation of a wrong model is still
+  wrong.
+- **The shipped checkpoint has rule fidelity 0.739**, below the 8-branch
+  average, because the four-literal cap truncates its longer branches.
+  Readability and faithfulness trade against each other.
+
+### Known instability
+
+The dendritic model is seed-sensitive. Across five seeds, test accuracy ranged
+from 0.583 (base rate, a complete failure) to 0.683. One seed produced AUC
+0.431 — below chance — under the final configuration. Any single-seed figure
+from this model should be treated as unreliable; the shipped checkpoint's seed
+was selected on the validation set for this reason.
+
+---
+
+## Milestone 3, part 2 — what real data changed
+
+Part 1's figures came from a phantom generator written for this project. Part 2
+re-ran everything on BUSI. **Where the two disagree, part 2 is the result.**
+
+### Established on real data
+
+- **A compact U-Net segments BUSI lesions at Dice 0.718 [0.665, 0.764]** on a
+  deduplicated, leak-free test split, with no benign/malignant bias.
+- **The ONNX export is numerically faithful** — zero disagreeing mask pixels out
+  of 524,288 — and 3.48× faster than PyTorch on this CPU.
+- **BUSI is 22.3% redundant**, and a naive split leaks 30.1% of the test set.
+- **Annotation leakage is worth 16.3 accuracy points** on malignancy
+  classification.
+- **The pipeline runs end-to-end** on 125 of 129 held-out scans, refusing the
+  other 4 rather than guessing.
+
+### Not established, and now known not to be
+
+- **"Explainable Boolean rules" does not hold on real data.** At a readable
+  four literals per branch, the extracted rules agree with their own model on
+  44.2% of cases — below the 67.4% a constant answer would achieve. Faithful
+  rules exist (0.938) but run to a 14-literal conjunction. See ADR-0018.
+- **The dendritic model has no measured advantage.** In the deployable
+  condition it scores 0.792 against logistic regression's 0.798 and a depth-3
+  tree's 0.791, with 289 parameters against 19. The 2.5-point spread across all
+  four models is smaller than its own seed-to-seed variation (±0.029).
+- **Part 1's claim that the dendritic model is "the weakest of four" does not
+  replicate in the deployable condition.** It was the weakest on phantoms and on
+  radiologist masks; with predicted masks the four models are indistinguishable.
+  Both the earlier negative finding and this correction are reported.
+
+### Specific dangers in the current state
+
+1. **The segmenter invents lesions in healthy tissue.** Only 16 of 26 normal
+   scans come back clean. The false regions are small (1.05% of image area on
+   average) but this is the clinically dangerous direction of error, and the
+   malignancy classifier is never shown normal scans at all — it is trained and
+   evaluated only on cases that have a lesion. **The pipeline has no "no lesion
+   present" output path**, so a normal scan with a spurious mask will be
+   assigned a malignancy label.
+2. **4 of 129 lesions are missed entirely.** These now raise instead of
+   returning a confident benign call, but a raised error is not a clinical
+   result either.
+3. **8 BUSI duplicate groups carry inconsistent labels** — the same image appears
+   as both benign and malignant. This caps achievable accuracy for every model
+   and is a defect in the reference standard we cannot repair.
+4. **One dataset, one centre.** BUSI is 780 images from a single institution
+   acquired on specific equipment. Nothing here establishes behaviour on another
+   scanner, another population, or another operator.
+5. **HD95 is in resampled pixels, not millimetres.** No physical interpretation
+   is available, because BUSI distributes no pixel spacing.
+6. **Feature calibration is dataset-specific.** The ranges are measured from the
+   BUSI training split and carried in the checkpoint. A model served against
+   another dataset without recalibration will mis-scale every input.
+
+### What would be needed to claim clinical relevance
+
+External validation on a second dataset from a different centre, with
+radiologist agreement measured on the same cases, prospective rather than
+retrospective collection, pixel spacing so distances mean something, and a
+"no lesion" path through the pipeline. None of that is in scope here, and
+nothing in this repository should be read as progress toward it.

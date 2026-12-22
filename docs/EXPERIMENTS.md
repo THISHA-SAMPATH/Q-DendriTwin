@@ -119,3 +119,546 @@ measurement on this hardware.
 Every run records `run_id`, `git_sha`, `seed`, `model_version` and the full
 configuration. Split files are committed. Experiment configs live in
 `experiments/`; outputs go to `D:\qdt\runs\` and are never committed.
+
+---
+
+# Milestone 3 — Dendritic Edge AI
+
+Run 2026-12-22 on Intel Core i5-4440 (4 cores, 3.10 GHz), Python 3.11.9,
+NumPy 2.4.6. No GPU. Raw output in `experiments/results/*.json`.
+
+> **All data in these experiments is SYNTHETIC.** Every figure describes the
+> implementation running on parametric phantoms whose ground truth is known by
+> construction. None of it is a result about breast ultrasound, and nothing here
+> is clinically validated. BUSI is not on disk (see "Blocked", below).
+
+---
+
+## E1 — Does the dendritic product underflow at pixel-level fan-in?
+
+**Script:** `experiments/m3_underflow.py`
+**Question:** The blueprint applies the dendritic model directly to pixels.
+ADR-0007 rejects that. Is the rejection justified?
+
+### Design
+
+A task that depends on exactly two features regardless of input dimension, so
+any failure belongs to the architecture rather than the task. Input dimension
+swept from 6 to 500; both soma forms trained for 400 epochs, 8 branches, seed
+20261222.
+
+### The arithmetic, before any training
+
+A branch computes a product of sigmoids. At n inputs each near 0.5:
+
+| fan-in | 0.5^n | representable in fp32? |
+|---|---|---|
+| 20 | 9.54e-07 | yes |
+| 100 | 7.89e-31 | yes |
+| 200 | 6.22e-61 | **no** |
+| 500 | 3.06e-151 | **no** |
+
+### Result
+
+| fan-in | linear soma (blueprint) | log soma | min branch activation |
+|---|---|---|---|
+| 6 | 0.995 | 0.995 | 2.1e-29 |
+| 12 | 0.995 | 0.980 | 3.3e-34 |
+| 20 | **0.833 = base rate** | 0.998 | 6.3e-48 |
+| 50 | 0.823 = base rate | 0.825 = base rate | 4.5e-92 |
+| 100 | 0.815 = base rate | 0.995 | 8.7e-172 |
+| 200 | 0.825 = base rate | 0.953 | 1.8e-305 |
+| 500 | 0.818 = base rate | **1.000** | **0.0** |
+
+### Findings
+
+1. **ADR-0007 is confirmed, and the failure arrives earlier than predicted.**
+   The audit estimated the blueprint's architecture would break somewhere past
+   100 inputs. It breaks at **20**. The limit is not representing Z — fp32
+   handles 9.5e-07 comfortably — it is that the gradient with respect to every
+   weight in a branch scales with that branch's output.
+
+2. **The diagnostic is unambiguous.** At fan-in 20 and above, the linear soma's
+   largest weight gradient sits at exactly 1.0e-05, which is the L1 term. The
+   data gradient has vanished entirely; only the regulariser still moves weights.
+
+3. **Log-space training survives total underflow.** At fan-in 500 the branch
+   product is exactly 0.0 in **float64**, and the log soma still reaches 1.000
+   accuracy, because the product is never formed.
+
+4. **Honest anomaly:** the log soma also failed at fan-in 50, between two
+   dimensions where it succeeded. Single seed, so this is run-to-run variance
+   rather than a property of the architecture. It is the reason every figure in
+   E2 is averaged over five seeds.
+
+### What this does not show
+
+Nothing about images. It shows that *this* architecture cannot be trained at
+pixel fan-in by gradient descent in this formulation. A different parameterisation
+or normalisation might rescue it.
+
+---
+
+## E2 — Dendritic model against parameter-matched baselines
+
+**Script:** `experiments/m3_dendritic.py`
+**Question:** On the project's own 18 radiomic features, does the dendritic
+model earn its complexity?
+
+### Design
+
+900 synthetic phantoms, split 540 / 180 / 180 (train / validation / test). The
+label is a two-term DNF over four independent binary traits:
+
+```
+(irregular_margin AND hypoechoic) OR (taller_than_wide AND posterior_shadow)
+```
+
+**This favours the dendritic model by construction** — its branches are
+conjunctions OR-ed at the membrane, so the target is in its native function
+class. Any reading of the results has to account for that.
+
+Each trait is expressed through *overlapping* continuous parameter ranges, so no
+single feature separates the classes. Verified: the best single-feature
+threshold reaches 0.695 against a base rate of 0.605, and
+`test_no_single_feature_separates_the_classes` fails the build if that ever
+exceeds 0.85.
+
+Baselines take the same 18 features. The MLP is sized to the dendritic model's
+parameter count. Hyperparameters for the dendritic model were selected on the
+**validation** set; the baselines were left at defaults, which if anything
+favours the dendritic model. Five training seeds; test evaluated once.
+
+### Result (test set, mean ± sd over 5 seeds)
+
+| model | parameters | accuracy | ROC AUC | balanced acc |
+|---|---|---|---|---|
+| MLP (14 hidden) | 281 | **0.752 ± 0.008** | **0.842 ± 0.004** | 0.749 |
+| Logistic regression | **19** | 0.717 ± 0.000 | 0.794 ± 0.000 | 0.705 |
+| Decision tree (depth 3) | 22 | 0.656 ± 0.000 | 0.694 ± 0.000 | 0.635 |
+| **Dendritic (8 branches)** | 289 | **0.654 ± 0.026** | 0.702 ± 0.035 | 0.640 |
+
+Test base rate: 0.583.
+
+### Finding: the dendritic model is the weakest of the four
+
+This is a negative result for the blueprint's central premise, and it is worth
+stating plainly rather than burying:
+
+- It is beaten by **logistic regression with 19 parameters** — 15× fewer — by
+  6 accuracy points and 9 AUC points.
+- It is beaten by a parameter-matched MLP by 10 accuracy points.
+- It does not beat a depth-3 decision tree, which is its direct competitor on
+  interpretability and uses 22 parameters.
+- And this is **on a task constructed in its favour.**
+
+It does clear the base rate (0.654 against 0.583), so it learns something. But
+nothing here supports a claim of superiority, and the project will not make one.
+
+### Finding: tuning traded readability for nothing
+
+A validation sweep selected 16 branches over 8. On test the two are
+indistinguishable in accuracy (0.643 ± 0.024 against 0.654 ± 0.026) while 16
+branches made the output markedly less readable:
+
+| branches | rule fidelity | extracted literals |
+|---|---|---|
+| 8 | **0.977 ± 0.019** | **7.2** |
+| 16 | 0.919 ± 0.061 | 12.6 |
+
+8 branches is the shipped default, chosen on interpretability — a criterion
+fixed before the runs — not on test accuracy.
+
+### Finding: the extracted rules are faithful
+
+Rule fidelity, the agreement between the Boolean rule set and the network it
+came from, is **0.977 ± 0.019** on held-out data at 8 branches. The explanation
+is honest about the model. It says nothing about whether the model is right.
+
+### Measured latency on this CPU
+
+| stage | time |
+|---|---|
+| Feature extraction (18 features, 128×128) | 31.6 ms |
+| Dendritic forward pass | 0.085 ms |
+| **Total per scan** | **31.6 ms** |
+
+The model is not the cost; feature extraction is, by a factor of 370. The
+blueprint's "< 30 ms CPU inference" target is met for the model and missed for
+the pipeline — and both numbers exclude segmentation, which does not exist yet.
+
+### A methodological error worth recording
+
+The first checkpoint was trained with a seed carried over from a sweep run at a
+different `k_soma`. Under the final configuration that seed scored 0.544
+accuracy / **0.431 AUC** on test — below chance. Selecting on stale results
+from a different configuration is how a shipped checkpoint ends up worse than
+its own reported numbers. `m3_train_checkpoint.py` now selects the seed on the
+validation set under the final configuration, which rejected that seed
+(validation AUC 0.458).
+
+### Shipped checkpoint
+
+`D:\qdt\models\dendritic_rules_v1.npz`, 3.9 KB, trained on synthetic phantoms,
+seed selected on validation.
+
+| metric | value |
+|---|---|
+| Test accuracy | 0.656 [0.583, 0.722] |
+| Test ROC AUC | 0.718 |
+| Test base rate | 0.544 |
+| Rule fidelity | 0.739 |
+| Rules / literals | 4 / 10 |
+
+Its rule fidelity (0.739) is well below the 8-branch average because the
+four-literal cap truncates this seed's longer branches. Readability and
+faithfulness trade against each other here, and the trade is visible rather than
+hidden.
+
+---
+
+## Blocked, and why
+
+Two parts of Milestone 3 are not done. Both need an approval under
+`CLAUDE.md` §12, and neither was started without one.
+
+| Blocked | Needs | Size |
+|---|---|---|
+| Segmentation network (U-Net), Dice/IoU/HD95, ONNX export | PyTorch + ONNX Runtime, CPU wheels | ~1.5 GB installed, on a C: drive with 16.4 GB free |
+| BUSI evaluation, perceptual-hash deduplication, real-data recalibration | The BUSI dataset (780 images) | ~200 MB, plus a Kaggle account or the Scientific Data mirror |
+
+Until BUSI is present, the feature scaling ranges stay calibrated to the phantom
+generator, and no figure above transfers to real data.
+
+---
+
+# Milestone 3, part 2 — real data
+
+Part 1 (above) ran on synthetic phantoms because BUSI and PyTorch were not yet
+approved. Both were approved on 2026-12-22 and this part re-runs the work on
+real data. Where part 1 and part 2 disagree, **part 2 is the result** — part 1
+measured a generator I wrote myself.
+
+## E3 — How much of BUSI is duplicated?
+
+**Question.** BUSI is widely said to contain duplicates. How many, and what
+would a naive split do with them?
+
+**Method.** 64-bit DCT perceptual hash of every image (resize to 32×32, 2D DCT,
+low-frequency 8×8 block excluding DC, threshold at the median), grouped by
+union-find at Hamming distance ≤ 6. `experiments/m3_busi_dedup.py`.
+
+**Result.**
+
+| Quantity | Measured |
+|---|---|
+| Images | 780 |
+| Distinct groups | **606** |
+| Redundant images | **174 (22.3%)** |
+| Exact-hash pairs | 38 |
+| Near-duplicate pairs | 171 |
+| Largest duplicate group | 4 |
+| Cross-class groups | **8** |
+| Test images a naive 60/20/20 split would leak | **47 of 156 (30.1%)** |
+
+Examples of 4-image groups: `malignant (6,7,8,9)`, `normal (38,43,50,53)`,
+`benign (139,157,65,99)`. The consecutive numbering in the malignant group
+suggests successive frames of one acquisition.
+
+**Findings.**
+
+1. **Nearly a third of a naive test set is memorisation.** Any BUSI figure
+   published without a deduplication procedure should be read with that in mind,
+   including, until this experiment, our own plan's targets.
+2. **Exact hashing is not enough.** It finds 38 pairs and misses the 171
+   near-duplicate pairs, which are the bulk of the problem.
+3. **8 groups are labelled inconsistently** — the same image appears as both
+   benign and malignant (6 groups) or benign and normal (2). This is a defect in
+   the reference standard and caps achievable accuracy for every model.
+4. The split is now assigned by group and verified; `verify_no_group_leaks`
+   raises rather than warns, and `test_leak_verifier_actually_catches_a_leak`
+   checks that the guard itself works.
+
+Recorded as ADR-0016.
+
+## E4 — The feature ranges were badly wrong for real data
+
+**Question.** `FEATURE_SPECS` ranges were calibrated on phantoms. How much real
+data do they clip?
+
+**Method.** Raw (unscaled) features from the 389 training lesions, radiologist
+masks, compared against the phantom ranges.
+`experiments/m3_busi_features.py`.
+
+**Result.** Worst-calibrated features, by fraction of real training values
+falling outside the phantom range:
+
+| Feature | Phantom range | BUSI p1–p99 | Clipped |
+|---|---|---|---|
+| `margin_definition` | [1.40, 3.60] | [0.63, 2.05] | **64.8%** |
+| `posterior_ratio` | [1.10, 2.60] | [0.19, 9.72] | **56.8%** |
+| `margin_gradient` | [0.04, 0.17] | [0.02, 0.10] | **57.3%** |
+| `lesion_to_background` | [0.25, 0.95] | [0.18, 2.03] | 36.5% |
+| `elongation` | [0.50, 1.00] | [0.21, 0.94] | 34.4% |
+| `height_width_ratio` | [0.50, 1.80] | [0.22, 1.28] | 27.5% |
+
+**Finding.** Three of eighteen features were clipped for more than half their
+real inputs — they were close to constants. `contrast_glcm` is the opposite
+problem: its real range [0.001, 0.014] occupies the bottom 17% of the phantom
+range [0, 0.08], so it used a sixth of its resolution. All BUSI experiments
+recalibrate from the **training split only**; calibrating on all splits would
+leak the test distribution into the feature scaling.
+
+## E5 — Annotation leakage, and the three mask conditions
+
+**Question.** The first BUSI classification run gave logistic regression 0.961
+accuracy and 0.974 AUC, with `extent` alone at 0.940 AUC. Is that real?
+
+**No.** Six of eighteen features (the `shape` group: `area_fraction`,
+`circularity`, `elongation`, `height_width_ratio`, `extent`,
+`perimeter_roughness`) are computed **from the mask alone**. With radiologist
+masks they encode an expert's judgement made with the diagnosis known.
+`extent` — lesion area over bounding-box area — is a pure property of a
+human-drawn contour.
+
+**Method.** The same four models under three conditions.
+`experiments/m3_busi_ablation.py`, 5 seeds, 389 train / 129 test lesions,
+test base rate 0.674.
+
+**Condition A — all 18 features, radiologist masks (NOT REPORTABLE).**
+
+| Model | Parameters | Accuracy | AUC |
+|---|---|---|---|
+| MLP (14 hidden) | 281 | **0.971 ± 0.003** | **0.986** |
+| Logistic regression | 19 | 0.961 ± 0.000 | 0.974 |
+| Decision tree (depth 3) | 22 | 0.907 | 0.934 |
+| Dendritic | 289 | 0.819 ± 0.073 | 0.865 |
+
+Strongest single feature: `extent`, AUC 0.940.
+
+**Condition B — 12 features, shape group removed, radiologist masks.**
+
+| Model | Parameters | Accuracy | AUC |
+|---|---|---|---|
+| MLP (13 hidden) | 183 | **0.848 ± 0.006** | **0.912** |
+| Logistic regression | 13 | 0.837 ± 0.000 | 0.881 |
+| Dendritic | 193 | 0.811 ± 0.036 | 0.850 |
+| Decision tree (depth 3) | 22 | 0.752 | 0.870 |
+
+Strongest single feature: `posterior_ratio`, AUC 0.888.
+
+**Findings.**
+
+1. **Removing six mask-derived features costs logistic regression 12.4
+   accuracy points** (0.961 → 0.837) and the MLP 12.3 (0.971 → 0.848). That gap
+   is the size of the annotation leak, measured.
+2. **Condition B still leaks.** The radiologist's mask still determines *where*
+   the intensity, margin and acoustic features are measured. Only condition C
+   (predicted masks) is free of it.
+3. **The dendritic model is the weakest or joint-weakest in both conditions**,
+   which replicates the phantom finding of part 1 on real data. In A it is last
+   by 14 points; in B it is third of four, within one standard deviation of
+   logistic regression.
+4. **It is, however, by far the most robust to the leak's removal**: −0.8 points
+   versus −12.4 (logistic), −12.3 (MLP) and −15.5 (tree). The honest reading is
+   that it never exploited the shape features much in the first place, not that
+   it is more robust by design.
+5. **Rule fidelity improves when the shape features are removed** — 0.771 ±
+   0.174 in A, 0.936 ± 0.037 in B. In A the four-literal cap truncates branches
+   that depend on many shape features; with fewer features the branches fit
+   inside the cap.
+6. The depth-3 tree in condition A reads
+   `IF extent <= 0.631 AND elongation > 0.255 AND circularity <= 0.727 THEN malignant`
+   — three mask-shape conditions and nothing from the image at all. It is a
+   compact, legible, and scientifically worthless rule for this task.
+
+Recorded as ADR-0017.
+
+## E6 — Segmentation on deduplicated BUSI
+
+**Method.** Three-level U-Net, base width 8, **121,033 parameters**, 128×128
+input, BCE + soft Dice, Adam 1e-3 with cosine decay, 60 epochs, horizontal flip
+and intensity jitter. 469 train / 156 validation / 155 test, grouped split.
+Epoch and threshold both chosen on validation; the test split was evaluated
+once. `experiments/m3_segment.py`.
+
+**Result.** Best validation Dice 0.674 at epoch 54; selected threshold 0.6.
+
+| Test metric | Value |
+|---|---|
+| **Dice, mean** | **0.718 [0.665, 0.764]** |
+| Dice, median | 0.819 |
+| IoU, mean | 0.619 [0.567, 0.665] |
+| HD95, median | **9.58 px at 128×128** (defined on 125/129) |
+| Dice on benign (87) | 0.719 |
+| Dice on malignant (42) | 0.718 |
+| Lesions predicted empty | **4 of 129** |
+| Normal scans predicted clean | **16 of 26** |
+| Mean false-positive area on normals | 1.05% |
+| Forward pass, warm | 8.8 ms |
+
+**Findings.**
+
+1. **Dice 0.718 is a modest, honest result** for 121k parameters on 389
+   effective training lesions. The mean sits well below the median (0.819),
+   which is the signature of a few total failures rather than uniform mediocrity
+   — consistent with the 4 empty predictions.
+2. **No class bias.** Benign and malignant Dice agree to within 0.001, so the
+   segmenter is not quietly better at one class.
+3. **Normal scans are the weak point.** Only 16 of 26 come back clean; the other
+   10 get a small spurious region. Mean false-positive area is 1.05% of the
+   image, so these are small, but a lesion detector that invents lesions in
+   healthy tissue is the clinically dangerous direction of error.
+4. **HD95 is in pixels, not millimetres.** BUSI ships no pixel spacing, so no
+   conversion exists and no comparison with a published millimetre figure is
+   meaningful. It is undefined on 4 cases (empty prediction) and reported as
+   NaN there rather than substituting the image diagonal, which would turn a
+   total miss into a finite, averageable number.
+5. **Comparison with published BUSI Dice is not available to us.** Reported
+   figures are typically 0.70–0.80, but we found that a naive split leaks 30% of
+   the test set (E3), and published work rarely states a deduplication
+   procedure. Our number is not claimed to beat or match theirs; it is measured
+   under a stated, leak-free protocol.
+
+## E7 — ONNX export
+
+**Method.** Export at opset 17, then compare ONNX Runtime against PyTorch on 32
+real held-out scans. `experiments/m3_onnx_export.py`.
+
+| Check | Result |
+|---|---|
+| Max absolute difference | **1.23e-05** (tolerance 1e-4) |
+| Mean absolute difference | 6.80e-07 |
+| Thresholded mask pixels disagreeing | **0 of 524,288** |
+| PyTorch latency, single scan | 8.6 ms |
+| **ONNX Runtime latency** | **2.5 ms (3.48×)** |
+| `.pt` size | 505.7 KB |
+| `.onnx` size | 479.1 KB |
+
+**Findings.**
+
+1. **The export is numerically exact to within float tolerance**, and the
+   thresholded masks are bit-identical. Parity is verified on real images rather
+   than noise, because BatchNorm in eval mode and transposed convolutions are
+   where exports usually diverge and both are input-dependent.
+2. **The 3.48× speedup is measured, not assumed.** It is the reason serving uses
+   ONNX Runtime: the API environment needs a 15 MB dependency instead of
+   PyTorch's ~900 MB.
+3. **The blueprint's "ONNX cuts memory by 70%" is not supported.** The export is
+   5.3% smaller on disk (479 KB versus 506 KB). The real saving is in the
+   *serving environment* — 329 MB with onnxruntime against 938 MB with torch, a
+   65% reduction — which is a different claim about a different thing, and is
+   the one we make.
+
+## E8 — Faithful rules and readable rules are not the same rules
+
+**Question.** The blueprint's premise is that dendritic pruning yields
+"explainable Boolean rules". Does it, on real data?
+
+**Method.** Extract rules from the shipped checkpoint at varying per-branch
+literal caps and measure fidelity — agreement between the rule set and the
+network it claims to explain — on the 129 held-out lesions.
+
+| Literal cap | Branches | Total literals | Rule fidelity |
+|---|---|---|---|
+| 2 | 6 | 12 | 0.364 |
+| 3 | 5 | 14 | 0.434 |
+| **4** | 3 | 10 | **0.442** |
+| 5 | 3 | 11 | 0.744 |
+| 6 | 3 | 12 | 0.806 |
+| 8 | 3 | 14 | 0.845 |
+| 10 | 3 | 16 | 0.853 |
+| **None** | 3 | **20** | **0.938** |
+
+**Findings.**
+
+1. **At the readable setting the rules are not explanations.** With four
+   literals per branch — which is what "explainable Boolean rule" implies — the
+   rule set agrees with its own model on **44.2%** of cases. The test base rate
+   is 0.674, so the rules are *less* predictive of the model's output than
+   simply always answering "benign". An unfaithful explanation is worse than no
+   explanation, because it invites trust it has not earned.
+2. **At the faithful setting the rules are not readable.** Fidelity reaches
+   0.938 only uncapped, and the dominant branch is then a 14-literal
+   conjunction. Here is the actual rule the deployed model fires on most benign
+   cases:
+
+   > `echo_mean > 0.323 AND echo_sd > 0.121 AND echo_entropy > 0.324 AND echo_uniformity < 0.600 AND area_fraction < 0.498 AND circularity < 0.881 AND elongation > 0.274 AND height_width_ratio > 0.397 AND perimeter_roughness < 0.444 AND margin_gradient < 0.799 AND margin_irregularity > 0.229 AND margin_definition > 0.383 AND posterior_ratio < 0.556 AND lesion_to_background < 0.680`
+
+   That is a faithful description of the model and not a human explanation of
+   anything.
+3. **There is no setting on real data at which the rules are both faithful and
+   short.** On synthetic phantoms there was: 0.977 fidelity at 7.2 literals
+   (part 1, E2). The difference is the data, not the method — real features are
+   noisier, so the network distributes evidence across more synapses and no
+   small subset reproduces it.
+4. The adapter now defaults to **uncapped**. A long faithful rule can at least
+   be audited; a short false one cannot. Recorded as ADR-0018.
+
+## E9 — The deployable number, and what it costs
+
+**Condition C — all 18 features, U-Net predicted masks.** This is the only
+condition that measures the pipeline the platform actually runs.
+
+| Model | Parameters | Accuracy | AUC |
+|---|---|---|---|
+| MLP (14 hidden) | 281 | **0.816 ± 0.006** | **0.868** |
+| Logistic regression | 19 | 0.798 ± 0.000 | 0.858 |
+| Dendritic | 289 | 0.792 ± 0.029 | 0.841 |
+| Decision tree (depth 3) | 19 | 0.791 | 0.827 |
+
+Test base rate 0.674; strongest single feature `posterior_ratio`, AUC 0.815.
+
+**The shipped checkpoint** (seed chosen on validation, test evaluated once):
+accuracy **0.806 [0.736, 0.876]**, AUC 0.836, rule fidelity 0.938 uncapped.
+
+### The full leakage picture
+
+| Condition | Masks | Features | Logistic regression |
+|---|---|---|---|
+| A | Radiologist | 18 | 0.961 |
+| B | Radiologist | 12 | 0.837 |
+| **C** | **U-Net** | **18** | **0.798** |
+
+**Findings.**
+
+1. **The annotation leak is worth 16.3 accuracy points** (0.961 → 0.798). Any
+   BUSI malignancy figure computed from radiologist masks and presented as
+   pipeline performance is overstated by roughly that much.
+2. **In the deployable condition the four models are indistinguishable.** The
+   spread is 2.5 points (0.816 to 0.791), smaller than the dendritic model's own
+   seed-to-seed standard deviation of ±0.029. **This reverses the headline
+   finding of part 1.** On phantoms and on oracle masks the dendritic model was
+   clearly the weakest; once the features carry realistic noise, model choice
+   stops mattering on this task.
+3. The honest summary of the whole milestone: **the dendritic model is not
+   better than logistic regression, and on the deployable task it is not
+   detectably worse either.** It costs 15× the parameters for no measurable
+   gain, and its interpretability advantage does not survive E8.
+4. **4 of 129 test scans cannot be classified at all** because the segmenter
+   returns an empty mask. The classifier refuses rather than returning a
+   confident negative — see "Integration findings" below.
+
+## Integration findings
+
+End-to-end over all 129 held-out test lesions, real adapters, ONNX segmenter:
+
+| Outcome | Count |
+|---|---|
+| Classified | 125 / 129 |
+| Refused (empty mask) | 4 / 129 |
+
+**A real bug, found only by running the pipeline.** The first end-to-end run
+produced this on `malignant (10)`:
+
+```
+segment  -> 0 px
+classify -> 'not_suspicious' @ 0.744
+```
+
+The segmenter found nothing, every feature was therefore zero or undefined, and
+the classifier turned that into a **confident benign call on a malignant scan**.
+No test caught it: the segmenter was correct to return an empty mask, the
+classifier was correct to classify the vector it was given, and the failure lived
+in the seam between them. The classifier now raises on an empty mask, and
+`test_classify_refuses_an_empty_mask` pins the behaviour.

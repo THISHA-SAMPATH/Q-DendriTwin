@@ -14,8 +14,9 @@ from app.adapters.protocols import (
     ScreenerProtocol,
     SegmenterProtocol,
 )
-from app.adapters.registry import REAL_AVAILABLE, build_adapters
-from app.config import Settings
+from app.adapters.registry import REAL_AVAILABLE, Unavailable, build_adapters
+from app.config import Settings, get_settings
+from app.errors import AdapterUnavailableError
 
 
 def test_fakes_satisfy_their_protocols() -> None:
@@ -101,9 +102,51 @@ def test_quantum_backend_reports_its_qubit_count() -> None:
     assert result.ci_low <= result.roc_auc <= result.ci_high
 
 
-def test_no_module_claims_a_real_implementation_yet() -> None:
-    """Milestone 2 implements no science. This guards against an overclaim."""
-    assert not any(REAL_AVAILABLE.values())
+def test_real_availability_matches_what_is_actually_implemented() -> None:
+    """The single source of truth for module status must stay truthful.
+
+    Milestone 3 delivered the dendritic classifier, the rule extractor and the
+    U-Net segmenter. If this set is widened, a real implementation had better
+    have landed alongside it -- which the next test checks mechanically.
+    """
+    implemented = {name for name, available in REAL_AVAILABLE.items() if available}
+    assert implemented == {"segmenter", "classifier", "rules"}
+
+
+def test_every_module_claimed_real_is_wired_to_a_real_adapter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ties the claim to the wiring instead of to a hard-coded list.
+
+    Flipping a REAL_AVAILABLE flag without implementing the module leaves an
+    `Unavailable` stub in the registry, and this fails. That is the check the
+    previous hard-coded assertion was standing in for.
+    """
+    monkeypatch.setenv("QDT_ADAPTERS", "real")
+    get_settings.cache_clear()
+    adapters = build_adapters(get_settings())
+
+    for name, claimed in REAL_AVAILABLE.items():
+        wired = not isinstance(getattr(adapters, name), Unavailable)
+        assert wired == claimed, (
+            f"REAL_AVAILABLE says {name} is {'implemented' if claimed else 'absent'}, "
+            f"but the registry wires {'a stub' if not wired else 'a real adapter'}"
+        )
+
+
+def test_unimplemented_modules_still_refuse_at_call_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A module with no implementation must raise, never return a fixture."""
+    monkeypatch.setenv("QDT_ADAPTERS", "real")
+    get_settings.cache_clear()
+    adapters = build_adapters(get_settings())
+
+    for name, claimed in REAL_AVAILABLE.items():
+        if claimed:
+            continue
+        with pytest.raises(AdapterUnavailableError, match=name):
+            getattr(adapters, name)._refuse()
 
 
 def test_registry_wires_every_module(settings: Settings) -> None:

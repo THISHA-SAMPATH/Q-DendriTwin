@@ -7,6 +7,152 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — Milestone 3 completion: real data
+
+PyTorch and the BUSI dataset were approved on 2026-12-22. Everything that was
+blocked is now done, and the real-data results revise several part-1 findings.
+
+### Added
+
+- `modules/dendritic/data.py` — BUSI loading, 64-bit DCT perceptual hashing,
+  near-duplicate grouping, and grouped stratified splits with a leak verifier
+  that raises.
+- `modules/dendritic/segmentation.py` — a 121k-parameter U-Net plus Dice, IoU,
+  HD95 and false-positive-area metrics.
+- `app/adapters/segmenter.py` — serves the ONNX export, so the API environment
+  needs onnxruntime (15 MB) instead of torch (900 MB).
+- `experiments/m3_busi_dedup.py`, `m3_segment.py`, `m3_onnx_export.py`,
+  `m3_busi_ablation.py`, `m3_busi_checkpoint.py`; `m3_busi_features.py` reduced
+  to the calibration report it uniquely provides.
+- A `model_artifacts` readiness check: `/ready` now returns 503 when a module
+  claimed implemented has no checkpoint on disk.
+- `ruff.toml` at the repo root — `experiments/` previously had no ruff config
+  at all, so its lint was passing for the wrong reason.
+- 61 new tests (222 passing, 10 skipped without the optional dependencies).
+
+### Changed
+
+- **The served dendritic checkpoint is retrained on BUSI with predicted masks**
+  (`trained_on: busi-predicted-masks`), replacing the phantom-trained one. A
+  phantom-trained classifier behind a BUSI-trained segmenter was incoherent.
+- **Checkpoints now carry their feature calibration.** A rule threshold
+  describes a *scaled* feature, so a checkpoint loaded without its ranges
+  mis-reads every input — `margin_definition` alone has 64.8% of real values
+  outside the phantom range.
+- **Rule extraction defaults to uncapped** (was 4 literals per branch). See the
+  fix below for why.
+- `REAL_AVAILABLE["segmenter"]` is now True.
+- The two registry contract tests now check that each module claimed real is
+  actually wired to a non-stub adapter, rather than comparing against a
+  hard-coded list.
+- conftest's FastAPI imports are deferred, so the scientific modules can be
+  tested in the training environment too.
+
+### Fixed
+
+- **An empty mask produced a confident benign classification.** The segmenter
+  returns an empty mask on 4 of 129 held-out lesions; the classifier turned that
+  all-zero feature vector into `not_suspicious` at 0.744 confidence on a
+  malignant scan. Both components were individually correct and no unit test
+  caught it — the bug was in the seam. The classifier now refuses.
+- **Multi-region masks were silently ignored.** `glob` was used on stems like
+  `benign (100)`, whose parentheses it reads as pattern syntax, so all 17
+  multi-region cases loaded only their first mask.
+- The `/api/meta` note for Module 1 still said the segmenter needed PyTorch.
+
+### Measured, and revising part 1
+
+- **BUSI is 22.3% redundant** (174 of 780 images). A naive 60/20/20 split leaks
+  **47 of 156 test images (30.1%)**. 8 duplicate groups carry inconsistent
+  labels.
+- **Annotation leakage is worth 16.3 accuracy points.** Logistic regression
+  scores 0.961 from radiologist masks and 0.798 from predicted masks. Six of
+  eighteen features are computed from the mask alone.
+- **Segmentation: Dice 0.718 [0.665, 0.764]**, IoU 0.619, HD95 median 9.58 px
+  at 128×128. Only 16 of 26 normal scans come back clean.
+- **ONNX parity: 0 of 524,288 mask pixels disagree**; 3.48× faster. The
+  blueprint's "70% memory reduction" is not supported — the file is 5.3%
+  smaller; the real saving is 65% in the serving environment.
+- **"Explainable Boolean rules" does not hold on real data.** Fidelity is 0.442
+  at four literals per branch — worse than a constant answer — and 0.938 only
+  uncapped, where the dominant rule is a 14-literal conjunction. Claim withdrawn
+  (ADR-0018).
+- **Part 1's "the dendritic model is the weakest of four" does not replicate**
+  in the deployable condition: 0.792 against 0.798, 0.816 and 0.791, a spread
+  smaller than its own ±0.029 seed variance.
+
+---
+
+## [Unreleased] — Milestone 3: Dendritic Edge AI (partial)
+
+### Added
+
+- `modules/dendritic/dnm.py` — the dendritic neuron model in NumPy. Four
+  compartments, computed entirely in log space; analytic gradients verified
+  against finite differences at rel 1e-5 for every parameter.
+- `modules/dendritic/rules.py` — synapse classification into five states,
+  branch pruning, and Boolean rule extraction with measured fidelity.
+- `modules/dendritic/features.py` — 18 radiomic features from NumPy and Pillow
+  only, each scaled by a fixed documented range so rule thresholds stay readable.
+- `modules/dendritic/synthetic.py` — phantom generator whose label is a two-term
+  DNF over four overlapping binary traits.
+- `modules/dendritic/baselines.py` — logistic regression, a parameter-matched
+  MLP, and a depth-3 decision tree (the interpretability competitor).
+- `modules/dendritic/metrics.py` — AUC by rank-sum, balanced accuracy, and
+  percentile bootstrap intervals.
+- `modules/dendritic/checkpoint.py` — checkpoints that **must** record what they
+  were trained on.
+- `app/adapters/dendritic.py` — real classifier and rule-engine adapters.
+- `experiments/m3_underflow.py`, `m3_dendritic.py`, `m3_train_checkpoint.py`.
+- 86 new tests (158 total).
+
+### Changed
+
+- **`REAL_AVAILABLE` now reports `classifier` and `rules` as implemented.** The
+  segmenter stays False.
+- **`QDT_ADAPTERS=real` no longer refuses to start.** It wires real adapters
+  where they exist and an `Unavailable` stub elsewhere; the stub satisfies the
+  protocol but raises on any call, naming the module and its milestone. Nothing
+  returns a fixture while presenting itself as real (ADR-0011 unchanged).
+- The default soma operates on `log V` (ADR-0013). The linear form is kept and
+  tested.
+- `fit` reports loss from the **logits** form of cross-entropy, which needs no
+  clipping and stays exact at saturation.
+
+### Fixed
+
+- **GLCM contrast was identically zero on every input.** The offset slicing
+  computed mismatched shapes and silently skipped all four offsets, so one of
+  18 features carried no information at all.
+- **`compression` could exceed 1.0.** Synapses in a dead branch were counted
+  twice — once as constants, once as part of the branch.
+- **Rule extraction with no evaluation data returned an empty rule set.** Every
+  non-tautology branch was dropped by a support filter that cannot be applied
+  without data, which made the real adapter return nothing.
+- **The shipped checkpoint was trained with a seed selected from a stale sweep**
+  at a different `k_soma`. Under the final configuration that seed scored 0.431
+  AUC — below chance. Seed selection now happens on the validation set.
+
+### Measured
+
+- The blueprint's linear soma **stops learning at fan-in 20**, with its largest
+  weight gradient falling to exactly the L1 term. The log soma trains at fan-in
+  500, where the branch product underflows to 0.0 in float64. ADR-0007 confirmed.
+- **The dendritic model is the weakest of four models on the project's own
+  benchmark** — beaten by 19-parameter logistic regression, beaten by a
+  parameter-matched MLP, matched by a depth-3 tree, on a task constructed in its
+  favour. Reported rather than tuned around (ADR-0014).
+- Rule fidelity 0.977 +/- 0.019 at 8 branches. Forward pass 0.085 ms; feature
+  extraction 31.6 ms.
+
+### Not done — needs approval
+
+- Segmentation network, Dice/IoU/HD95, ONNX export: needs PyTorch (~1.5 GB).
+- BUSI evaluation, perceptual-hash deduplication, recalibrated feature ranges:
+  needs the BUSI dataset (~200 MB).
+
+---
+
 ## [Unreleased] — Milestone 2: Backend foundation
 
 ### Added
