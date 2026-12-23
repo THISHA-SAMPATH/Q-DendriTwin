@@ -5,8 +5,9 @@ training environment and 128 on the front end. The two Python environments are
 deliberately split (ADR-0002) and test different halves of the project, so both
 must be run for full coverage.
 
-Playwright is still not installed; see "End-to-end" below for the current
-position, which changed in Milestone 8.
+Playwright was installed in Milestone 8 and runs separately, from `frontend/`:
+`npm run test:e2e`. It drives the real browser against the real models, so it
+is not part of `npm test`.
 
 ---
 
@@ -83,33 +84,49 @@ Component tests for the provenance renderer, including the assertion that a
 `Quantity` **cannot** render without its badge. Formatters, the WebSocket client,
 and state reducers.
 
-### 8. End-to-end tests (Playwright) — still not installed
+### 8. End-to-end tests (Playwright) — **installed, 5 tests**
 
-**The original reason has expired and the decision is now open.**
+Installed in Milestone 8, two milestones after it was promised. Milestones 1 and
+2 deferred it on the grounds that there was no end-to-end journey to test, which
+was true then; Milestone 7 built the journey, and both this document and
+`FRONTEND_ARCHITECTURE.md` said Playwright "arrives in Milestone 7". It did not.
+That lapse is recorded rather than quietly dropped, and is what the
+promise-expiry test in `test_documentation.py` now exists to catch.
 
-Milestones 1 and 2 both deferred Playwright on the grounds that there was no
-end-to-end journey to test — no backend, no data, no user path. That was true
-then. Milestone 7 built the journey: upload a frame, get a classification and a
-mask, reconstruct a twin from that mask, read a session report assembled from
-the recorded rows. Both documents said Playwright "arrives in Milestone 7". It
-did not, and that lapse is recorded here rather than quietly dropped.
+Chromium only, which costs **1,016 MB** on disk -- a full browser plus a
+headless shell. The app is one page with no browser-specific code, so a second
+engine would buy little for another gigabyte.
 
-What stands in its place today is a browser pass driven by hand at each
-milestone, against the real segmenter: real BUSI frames including one where the
-segmenter localises nothing, both themes, a 375px viewport, the console checked
-for errors, and the accessibility tree read for heading order and unlabelled
-controls. That has caught several real defects — a black viewport in the light
-theme, a report contradicting the twin above it, a panel telling a user to
-analyse the frame they had just analysed. It is not a regression suite: it
-re-runs only when someone runs it.
+`frontend/e2e/journey.spec.ts` drives the real browser against the real API with
+`QDT_ADAPTERS=real` and the trained checkpoints. Two scans, chosen deliberately:
 
-The cost of closing the gap is roughly **400 MB of browser binaries** on a
-machine with limited space on `C:`, which `CLAUDE.md` §12 makes the user's
-decision rather than this project's. The two specs worth writing, if it is
-installed:
+1. **`malignant (1)`**, which the segmenter localises -- the chain runs to the
+   end, the twin reconstructs, and the report says *Analysed and reconstructed*
+   and *1 of 4 links*.
+2. **`malignant (10)`**, which it does not -- the report must say *Nothing
+   localised*, show the verdict as absent rather than negative, and carry the
+   sentence that an empty segmentation is not evidence that a scan is free of
+   disease.
 
-1. Upload a scan, see a classification, a mask and a reconstructed twin.
-2. Toggle the eavesdropper, see the round abort with a stated reason.
+The second matters more. It is where an interface is tempted to round an absence
+down to a reassurance, and where this platform's claim to honesty is either true
+or it is not. A third test guards ADR-0032: no compound, rank or SMILES string
+may appear in a scan's report.
+
+**It earned its place on the first run.** It failed, and the failure was real:
+the twin rendered 864 triangles while the report beside it still read *Analysed*
+rather than *Analysed and reconstructed*. That is the Milestone 7 defect
+returning, because the Milestone 7 fix -- invalidating the report when the twin
+finished -- only narrowed the race instead of removing it. When the report's own
+request is still in flight at that moment, its stale response lands afterwards
+and wins. ADR-0035 has the fix: the reconstruction belongs in the query key, not
+in an invalidation. Four consecutive clean runs since.
+
+The dataset lives outside the repository (ADR-0003), so a clone without BUSI
+skips these tests with a message naming the path rather than failing.
+
+Still unwritten: the eavesdropper journey (toggle the attack, watch the round
+abort with a stated reason).
 
 ### 9. Accessibility
 

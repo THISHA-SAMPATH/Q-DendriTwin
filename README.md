@@ -88,7 +88,8 @@ NumPy, Pillow, ONNX Runtime, Pytest, Ruff.
 PennyLane.
 
 **Frontend** — React, Vite, TypeScript, Tailwind, TanStack Query, Zod,
-Apache ECharts, Three.js via React Three Fiber, Vitest, oxlint.
+Apache ECharts, Three.js via React Three Fiber, Vitest, oxlint, Playwright
+(Chromium only).
 
 Two things the blueprint specified and this project does **not** use: **Flower**
 (federated orchestration is ~200 lines and Flower's process model does not fit a
@@ -172,9 +173,16 @@ cd backend ; D:\qdt\envs\qdt-train\Scripts\python.exe -m pytest
 cd frontend ; npm test ; npx tsc -b ; npm run lint
 ```
 
-Current: **631 passing** in the serve environment, **346** in the training
-environment, **128** on the front end. Strategy and layers are in
-[`docs/TESTING.md`](docs/TESTING.md).
+End-to-end, which drives a real browser against the real models and needs BUSI
+present:
+
+```powershell
+cd frontend ; npm run test:e2e
+```
+
+Current: **644 passing** in the serve environment, **358** in the training
+environment, **128** unit on the front end, **5** end-to-end. Strategy and
+layers are in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Documentation
 

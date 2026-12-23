@@ -1212,3 +1212,53 @@ the original authors, so that instruction is not one to follow.
 * Asserting "BUSI is CC BY 4.0" from memory would have been the easy resolution
   and would have been a fabricated provenance claim about the one dataset the
   project's every result depends on.
+
+## ADR-0035 — Derived server state goes in the query key, not in an invalidation
+
+**Status:** accepted · Milestone 8 (end-to-end tests)
+
+### Context
+
+The session report is assembled from the `analyses` row. Building a twin
+*writes* to that row — it is what sets `analyses.mesh_path`. The report is
+therefore not immutable, but it was cached as though it were, with
+`staleTime: Infinity` and a docstring asserting it was "assembled from rows that
+do not change once written".
+
+Milestone 7 found the consequence on screen: *"No reconstruction has been
+requested for this scan"*, rendered directly beneath the reconstruction. The fix
+was to invalidate `['report', runId]` when the twin finished.
+
+The end-to-end suite failed on that fix the first time it ran. The twin rendered
+864 triangles and the report still read **Analysed**, not *Analysed and
+reconstructed*, for the full twenty-second timeout.
+
+The invalidation was never a fix, only a narrowing. It assumes the report's
+fetch has already settled when the twin finishes. When the report's request is
+still in flight at that moment — it reads several tables, so it is often the
+slower of the two — the invalidation marks a query that is about to be
+overwritten by its own stale response. The stale answer lands last and wins.
+
+### Decision
+
+Whether a reconstruction exists is part of the report's **query key**, not a
+trigger to invalidate it. `useTwin` announces the reconstruction through
+`RunContext`; `ReportPanel` reads it and passes it to `useReport`, which keys on
+`['report', runId, reconstructed]`.
+
+A report before a reconstruction and a report after one are two genuinely
+different answers from the server, so they are two different queries. There is
+no ordering left to get wrong.
+
+### Consequences
+
+* Two cache entries per run instead of one. That is the correct model, not an
+  overhead: the second is a different question.
+* `RunContext` now carries both directions of the Module 1 ↔ Module 4 seam —
+  what Module 4 can reconstruct from, and what it has reconstructed.
+* The general lesson: `staleTime: Infinity` is a claim that the server's answer
+  cannot change. Where the page itself causes the change, an invalidation races
+  the fetch it means to correct, and only the key removes the race.
+* This was found by the end-to-end layer on its first run, by nothing else, and
+  after the same defect had already been "fixed" once. It is the argument for
+  the layer, made at its own expense.

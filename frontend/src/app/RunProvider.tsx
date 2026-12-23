@@ -21,13 +21,22 @@ import { RunContext, type ScanState } from './runContext'
 export function RunProvider({ children }: { children: ReactNode }) {
   const [run, setRun] = useState<RunMeta | null>(null)
   const [scan, setScan] = useState<ScanState>({ status: 'none' })
+  const [reconstructedRunId, setReconstructed] = useState<string | null>(null)
 
   const publishRun = useCallback((next: RunMeta) => setRun(next), [])
   const publishScan = useCallback((next: ScanState) => setScan(next), [])
+  const publishReconstruction = useCallback((runId: string) => setReconstructed(runId), [])
 
   const value = useMemo(
-    () => ({ run, publishRun, scan, publishScan }),
-    [run, publishRun, scan, publishScan],
+    () => ({
+      run,
+      publishRun,
+      scan,
+      publishScan,
+      reconstructedRunId,
+      publishReconstruction,
+    }),
+    [run, publishRun, scan, publishScan, reconstructedRunId, publishReconstruction],
   )
   return <RunContext.Provider value={value}>{children}</RunContext.Provider>
 }

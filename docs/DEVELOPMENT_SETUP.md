@@ -140,29 +140,41 @@ what the project scripts do:
 D:\qdt\envs\qdt-serve\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-### 5.2 `qdt-vision` — NOT YET CREATED (Milestone 3)
+### 5.2 `qdt-train` — **created** (Milestone 3), 1,245 MB
 
-Planned: `torch` (CPU wheel only), `torchvision`, `onnx`, `onnxruntime`,
-`scikit-image`, `scikit-learn`, `opencv-python-headless`, `scipy`.
-Estimated footprint: ~700 MB–1.1 GB.
+The plan below called for *two* environments, `qdt-vision` and `qdt-quantum`,
+kept apart because the quantum and deep-learning stacks pin NumPy differently
+and have historically conflicted. In practice they did not conflict: current
+`pennylane`, `rdkit` and `torch` CPU wheels agree on NumPy 2.x, so splitting
+them would have cost a second copy of SciPy and scikit-learn for nothing.
 
-**CUDA must not be installed.** Install torch from the CPU index:
+They were merged into one environment, `qdt-train`:
+
+```
+torch (CPU) · torchvision · onnx · scikit-image · scipy · scikit-learn
+rdkit · pennylane · pandas · pytest
+```
+
+**CUDA must not be installed.** Torch comes from the CPU index:
 
 ```powershell
 py -3.11 -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 ```
 
-### 5.3 `qdt-quantum` — NOT YET CREATED (Milestone 4/5)
+The split that *was* kept is the one that matters (ADR-0002): `qdt-serve`
+(329 MB) has the API stack and no torch; `qdt-train` has torch and no FastAPI.
+Both test suites must be run — `pytest` from `backend/` with each interpreter —
+because each skips the files the other covers.
 
-Planned: `pennylane`, `rdkit`, `scikit-learn`, `scipy`, `pandas`.
-Estimated footprint: ~400–600 MB.
+### 5.3 Frontend — **created** (Milestone 1)
 
-Kept separate from `qdt-vision` because the quantum and deep-learning stacks pin
-NumPy differently and have historically conflicted.
+Node 24.14.0 and npm 11.9.0. `npm install` in `frontend/`, then `npm run dev`.
 
-### 5.4 Frontend — NOT YET CREATED (Milestone 1)
-
-Node 24.14.0 and npm 11.9.0 are present and adequate for Vite.
+Milestone 8 added Playwright with Chromium only, which puts a further
+**1,016 MB** in `%LOCALAPPDATA%\ms-playwright` — outside the repository and
+outside `D:`, so it is the one large install that does land on `C:`. Remove it
+with `npx playwright uninstall --all` if that space is needed; `npm test`,
+`tsc`, `oxlint` and `vite build` do not depend on it.
 
 ---
 

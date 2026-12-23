@@ -55,6 +55,26 @@ export interface RunContextValue {
    */
   scan: ScanState
   publishScan: (scan: ScanState) => void
+  /**
+   * The run whose reconstruction has been built, if any.
+   *
+   * The session report is assembled from `analyses`, and building a twin
+   * *writes* to that row -- it is what sets `analyses.mesh_path`. So the report
+   * is not immutable, and caching it as though it were is what put "No
+   * reconstruction has been requested for this scan" directly beneath a
+   * rendered twin in Milestone 7.
+   *
+   * That was first fixed by invalidating the report when the twin finished,
+   * which is timing-bound and therefore wrong: when the report's own fetch is
+   * still in flight at that moment, the stale response lands afterwards and
+   * wins. The end-to-end suite caught exactly that on its first run.
+   *
+   * Putting the fact in the query key instead removes the race rather than
+   * narrowing it. A report before reconstruction and a report after it are
+   * genuinely two different answers, so they are two different queries.
+   */
+  reconstructedRunId: string | null
+  publishReconstruction: (runId: string) => void
 }
 
 export const RunContext = createContext<RunContextValue | null>(null)

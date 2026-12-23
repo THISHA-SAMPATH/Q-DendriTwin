@@ -13,7 +13,7 @@ An audit of what the project says about itself against what it does. It found
 the same defect Milestone 7 found in `/api/meta`, one layer out and larger: the
 README described a project that had not been built.
 
-No new dependency was installed.
+One dependency was installed, at the user's decision: **Playwright** (Chromium only, 1,016 MB of browser binaries).
 
 ### Fixed
 
@@ -38,6 +38,15 @@ No new dependency was installed.
   project and every measured figure comes from it; its entry still read
   "PLANNED, Milestone 3" with no licence, no retrieval date and no hash
   (ADR-0034).
+- **The session report disagreed with the twin beside it — again.** The
+  end-to-end suite failed on its first run: 864 triangles rendered while the
+  report still read *Analysed* rather than *Analysed and reconstructed*. This is
+  the Milestone 7 defect returning, because that fix — invalidating the report
+  when the twin finished — only narrowed the race rather than removing it. When
+  the report's own request is still in flight at that moment, its stale response
+  lands afterwards and wins. The reconstruction is now part of the report's
+  query key (ADR-0035), so there is no ordering left to get wrong. Four
+  consecutive clean runs since.
 - The two ECharts canvases were not `aria-hidden` while the twin's WebGL surface
   was. All three carry a `figcaption` and a table view, so the canvas itself
   contributes nothing but an empty graphic node; the treatment is now
@@ -45,6 +54,12 @@ No new dependency was installed.
 
 ### Added
 
+- **Playwright, and the end-to-end layer promised for Milestone 7** —
+  `frontend/e2e/journey.spec.ts`, 5 tests driving the real browser against the
+  real API with the trained models. Two scans: one the segmenter localises, and
+  one it does not, because the second is where an interface is tempted to round
+  an absence down to a reassurance. A third test guards ADR-0032 — no compound,
+  rank or SMILES string may appear in a scan's report. `npm run test:e2e`.
 - `backend/tests/test_documentation.py` (13) — documentation claims are now
   **tested** (ADR-0033): no document may claim the project is unbuilt, promise a
   milestone that has passed, present uninstalled dependencies as the stack, or
@@ -52,7 +67,7 @@ No new dependency was installed.
   rather than hard-coded, so the test file is not itself a thing to update.
 - `tools/dataset_digest.py` — a manifest digest over path and bytes in sorted
   order, reproducing the value recorded in `DATA_PROVENANCE.md`.
-- ADR-0033 and ADR-0034.
+- ADR-0033, ADR-0034 and ADR-0035.
 
 ### Verified, not assumed
 

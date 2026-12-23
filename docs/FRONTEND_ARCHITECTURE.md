@@ -38,14 +38,16 @@ The result is the same files with no fragile codegen step against a brand-new
 Tailwind 4 / TypeScript 7 toolchain, and it honours "avoid duplicate or competing
 component libraries" because there is exactly one.
 
-**Playwright is not installed.** At Milestone 1 there was no end to test — no
-backend, no data, no user journey — and installing 400 MB of browser binaries
-for nothing was not worth the disk on a machine with 14.8 GB free on `C:`.
+**Playwright was installed in Milestone 8** (`npm run test:e2e`, Chromium only).
+At Milestone 1 there was no end to test — no backend, no data, no user journey —
+so it was deferred. That reason expired at Milestone 7, which built the journey,
+and it was deferred again there despite both this document and `docs/TESTING.md`
+saying it would arrive; that lapse is recorded in TESTING.md layer 8 rather than
+dropped.
 
-That reason expired at Milestone 7, which built the journey. Playwright was not
-installed then either, and `docs/TESTING.md` layer 8 records the position
-honestly rather than deferring it again: the gap is open, a hand-driven browser
-pass stands in its place, and the install is the user's call.
+It cost 1,016 MB rather than the 400 MB estimated here, and it found a real
+defect on its first run — the session report disagreeing with the twin beside
+it, which Milestone 7 believed it had already fixed (ADR-0035).
 
 ---
 
@@ -151,9 +153,22 @@ Manual chunks split `three` / `@react-three/*` and `echarts` into their own
 bundles, because neither is needed on first paint and both are large relative to
 what this GPU and this memory budget can comfortably handle.
 
-Current output: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB
-gzip), `DesignReference.js` 8.7 kB (3.2 kB gzip). Three.js and ECharts are
-installed but not yet imported, so they do not appear in the bundle yet.
+Current output, measured at Milestone 8:
+
+| Chunk | Raw | gzip |
+|---|---|---|
+| `index.js` (entry) | 495.66 kB | 150.17 kB |
+| `index.css` | 30.04 kB | 6.88 kB |
+| `TwinViewer.js` (three + R3F + drei) | 946.58 kB | 250.24 kB |
+| `installCanvasRenderer.js` (ECharts) | 532.14 kB | 180.19 kB |
+| `BenchmarkChart.js` | 21.09 kB | 7.71 kB |
+| `KeyRateChart.js` | 7.49 kB | 3.34 kB |
+| `DesignReference.js` | 6.01 kB | 2.22 kB |
+
+The two large chunks are the point of the split: neither is fetched on first
+paint. `index.html` emits **no** `modulepreload` for them, which is checked at
+each milestone — a preload would pull 1.4 MB over the wire before the user has
+chosen a file, and defeat the split entirely.
 
 ---
 

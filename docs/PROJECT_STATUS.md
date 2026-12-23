@@ -20,7 +20,7 @@ are the owner's to decide.
 | 5 | Molecular screener | **Complete** |
 | 6 | 3D bio-digital twin | **Complete** — served over HTTP and wired to the panel; no stiffness overlay (ADR-0029) |
 | 7 | End-to-end integration | **Complete** — pipeline recorded, session report served; 1 of the blueprint's 4 module links is real (ADR-0032) |
-| 8 | Final quality and research audit | **Complete** — documentation claims are now tested (ADR-0033); dataset provenance recorded (ADR-0034) |
+| 8 | Final quality and research audit | **Complete** — documentation claims tested (ADR-0033), dataset provenance recorded (ADR-0034), Playwright installed and a report/twin race fixed (ADR-0035) |
 
 ---
 
@@ -153,7 +153,7 @@ Also fixed from visual inspection: units were rendering flush against values
 
 ### Not done in Milestone 1
 
-- **Playwright not installed.** There was no journey to test at Milestone 1.
+- **Playwright not installed** (resolved in Milestone 8). There was no journey to test at Milestone 1.
   There is now, and it was still not installed at Milestone 7 as promised — the
   gap is recorded as open in `docs/TESTING.md` layer 8 and the ~400 MB install
   is the user's decision.
@@ -601,8 +601,10 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
     redistribution declaring CC BY 4.0; the original terms have not been read.
     Adequate for local research, **not** adequate for redistributing anything
     derived from it. See `docs/DATA_PROVENANCE.md`.
-11. **Playwright is still not installed**, having been promised for Milestone 7.
-    A hand-driven browser pass stands in for it and is not a regression suite.
+11. ~~**Playwright is still not installed.**~~ **Resolved in Milestone 8.**
+    Installed two milestones after it was promised; 5 end-to-end tests, Chromium
+    only, 1,016 MB on `C:`. It found a real defect on its first run (ADR-0035).
+    The eavesdropper journey is still unwritten.
 
 ---
 
@@ -613,8 +615,8 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 2. Owner: **read the BUSI licence at the publisher and record it** in
    `docs/DATA_PROVENANCE.md`. Blocking for any redistribution, publication or
    public repository; not blocking for local work.
-3. Owner: decide whether to install Playwright (~400 MB of browser binaries).
-   The journey it would test exists as of Milestone 7.
+3. Optional: `npx playwright uninstall --all` reclaims 1,016 MB on `C:` if the
+   space is needed. Nothing but `npm run test:e2e` depends on it.
 4. Owner: decide on the Vitest setup file, still blocking jest-dom matchers in
    frontend component tests. Oldest open item in the project.
 5. Owner: delete `D:\qdt_write_test.txt` and `E:\qdt_write_test.txt`, which
@@ -855,9 +857,10 @@ instance of a general one.
 - **The BUSI licence is unverified at the publisher**, and this is the most
   consequential open item. Blocking for redistribution of anything derived from
   the dataset; not blocking for local work.
-- **Playwright is still not installed.** The hand-driven browser pass that
-  stands in for it is not a regression suite — it re-runs only when someone runs
-  it.
+- ~~**Playwright is still not installed.**~~ **Resolved.** Installed in
+  Milestone 8; 5 end-to-end tests run with `npm run test:e2e`. It cost 1,016 MB
+  on `C:` and found a real defect on its first run (ADR-0035). The eavesdropper
+  journey is still unwritten.
 - **The documentation tests cannot check that a sentence is true**, only that a
   document has not been left behind. A confidently wrong claim written today
   would pass.

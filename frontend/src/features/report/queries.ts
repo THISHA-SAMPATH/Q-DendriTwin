@@ -5,14 +5,17 @@ import { apiGet } from '@/lib/api'
 import { reportEnvelope } from './schemas'
 
 /**
- * A report is assembled from rows that do not change once written, so it is
- * cached indefinitely like the twin. The one thing that *can* change is whether
- * a reconstruction has been built since, which is why the panel invalidates
- * this key rather than polling for it.
+ * A report is assembled from recorded rows, and one of them is still being
+ * written while the page is open: building a twin sets `analyses.mesh_path`.
+ *
+ * So `reconstructed` is part of the key, not a trigger to invalidate. Before
+ * and after a reconstruction are two different answers from the server, and
+ * treating them as two queries is what makes the panel correct regardless of
+ * which request finishes first.
  */
-export function useReport(runId: string | null) {
+export function useReport(runId: string | null, reconstructed = false) {
   return useQuery({
-    queryKey: ['report', runId],
+    queryKey: ['report', runId, reconstructed],
     queryFn: () => apiGet(`/api/session/${runId}`, reportEnvelope),
     enabled: Boolean(runId),
     staleTime: Infinity,

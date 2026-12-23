@@ -98,9 +98,9 @@ function Summary({ report }: { report: Report }) {
 }
 
 export function ReportPanel() {
-  const { scan } = useRun()
+  const { scan, reconstructedRunId } = useRun()
   const runId = analysedRunId(scan)
-  const query = useReport(runId)
+  const query = useReport(runId, Boolean(runId) && reconstructedRunId === runId)
 
   const body = () => {
     if (scan.status === 'none') {

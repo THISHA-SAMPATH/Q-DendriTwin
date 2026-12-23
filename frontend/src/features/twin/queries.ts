@@ -11,15 +11,16 @@
  * scan with no lesion never downloads an empty mesh.
  */
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
+import { useRun } from '@/app/runContext'
 import { apiGet } from '@/lib/api'
 
 import { meshSchema, twinEnvelope } from './schemas'
 
 export function useTwin(runId: string | null) {
-  const client = useQueryClient()
+  const { publishReconstruction } = useRun()
   const query = useQuery({
     queryKey: ['twin', runId],
     queryFn: () => apiGet(`/api/twin/${runId}`, twinEnvelope),
@@ -30,16 +31,15 @@ export function useTwin(runId: string | null) {
 
   // Reconstructing is a write as far as the session report is concerned: it is
   // what sets `analyses.mesh_path`, and the report is assembled from that row.
-  //
-  // Without this the report sits on its own `staleTime: Infinity` cache entry,
-  // fetched moments earlier while the twin was still building, and tells the
-  // reader that no reconstruction has been requested -- directly beneath the
-  // reconstruction. That was on screen before it was fixed.
+  // Announcing it puts the fact in the report's query key, so the report that
+  // mentions a reconstruction is a different query from the one that cannot.
+  // See `RunContextValue.reconstructedRunId` for why this is not an
+  // invalidation.
   const built = query.data?.data.outcome === 'reconstructed'
   useEffect(() => {
     if (!runId || !built) return
-    void client.invalidateQueries({ queryKey: ['report', runId] })
-  }, [client, runId, built])
+    publishReconstruction(runId)
+  }, [publishReconstruction, runId, built])
 
   return query
 }

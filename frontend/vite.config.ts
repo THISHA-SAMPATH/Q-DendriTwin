@@ -43,5 +43,9 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     css: true,
+    //: `e2e/` belongs to Playwright, which shares the `.spec.ts` suffix. Left
+    //: in, Vitest collects those files and fails on an import it cannot
+    //: resolve -- a failure about tooling, not about the application.
+    exclude: ['node_modules/**', 'dist/**', 'e2e/**'],
   },
 })
