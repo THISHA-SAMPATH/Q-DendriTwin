@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRun } from '@/app/runContext'
 import { asPercent, NOT_MEASURED } from '@/types/quantity'
 import { QuantityValue } from '@/components/provenance/QuantityValue'
+import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Panel } from '@/components/ui/Panel'
 import { Problem } from '@/components/ui/Problem'
@@ -105,13 +106,49 @@ export function DiagnosticsPanel() {
     analyse.mutate(file)
   }
 
+  /**
+   * Put the panel back to having analysed nothing.
+   *
+   * There was no way out of a scan. Once one was analysed the application
+   * held it until the tab was reloaded, and a reader who opened the wrong
+   * frame -- or who wanted the screen clean before showing it to someone --
+   * had no control to say so. Reloading also discards the security and
+   * pharmacology panels, which have nothing to do with the mistake.
+   *
+   * It retires the twin first, for the same reason `pick` does: the viewport
+   * must not keep rendering a lesion whose verdict has gone.
+   */
+  const clear = () => {
+    publishScan({ status: 'none' })
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+    urlRef.current = null
+    setObjectUrl(null)
+    analyse.reset()
+  }
+
   const { status, label } = verdictPill(analysis)
+  const hasScan = Boolean(analysis) || analyse.isError
 
   return (
     <Panel
       label="Diagnostics"
       hint="Segmentation · classification · rules — research demonstration"
-      actions={<StatusPill status={status}>{label}</StatusPill>}
+      actions={
+        <div className="flex items-center gap-2">
+          {hasScan ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clear}
+              className="qdt-no-print"
+              title="Discard this scan and its results"
+            >
+              <span className="qdt-label text-[10px]">Clear scan</span>
+            </Button>
+          ) : null}
+          <StatusPill status={status}>{label}</StatusPill>
+        </div>
+      }
     >
       <div className="flex flex-col gap-4">
         <ScanPicker onPick={pick} pending={analyse.isPending} />

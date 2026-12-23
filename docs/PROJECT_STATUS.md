@@ -404,7 +404,9 @@ Artefact: `D:\qdt\models\dendritic_rules_v1.npz` (3.9 KB), outside the repo.
 
 | Stage | Measured |
 |---|---|
-| Segmentation Dice (129 held-out lesions) | **0.718 [0.665, 0.764]** |
+| Segmentation Dice (129 held-out BUSI lesions) | **0.718 [0.665, 0.764]** |
+| Segmentation Dice (1,875 external BUS-BRA images, ADR-0047) | **0.578 [0.562, 0.593]** |
+| Lesion missed entirely — BUSI vs external | **3.1%** vs **11.3%** |
 | Segmentation IoU | 0.619 [0.567, 0.665] |
 | HD95, median | 9.58 px at 128×128 (no mm conversion exists) |
 | Malignancy accuracy, shipped checkpoint | **0.806 [0.736, 0.876]**, base rate 0.674 |

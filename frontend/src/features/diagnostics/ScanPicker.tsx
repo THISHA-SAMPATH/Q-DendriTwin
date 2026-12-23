@@ -45,7 +45,10 @@ export function ScanPicker({
         take(event.dataTransfer.files)
       }}
       className={
-        'flex flex-col items-center gap-2 rounded-sm border border-dashed p-4 transition-colors ' +
+        // A printed report is a record of a scan that was already analysed.
+        // An upload dropzone on it invites an action the paper cannot take,
+        // and costs a sixth of the first page.
+        'qdt-no-print flex flex-col items-center gap-2 rounded-sm border border-dashed p-4 transition-colors ' +
         (dragging ? 'border-accent bg-surface-2' : 'border-hairline')
       }
     >

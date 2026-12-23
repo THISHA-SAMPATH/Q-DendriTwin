@@ -1,0 +1,188 @@
+{
+  "experiment": "r4_dataset_overlap",
+  "provenance": "measured",
+  "question": "Does BUS-BRA share any image with BUSI?",
+  "datasets": {
+    "busi_images": 780,
+    "busbra_images": 1875,
+    "pairs_compared": 1462500
+  },
+  "stage_1_dhash": {
+    "near_duplicate_hamming": 10,
+    "closest_pair_hamming": 8,
+    "flagged_pairs": 10
+  },
+  "stage_2_ncc": {
+    "self_correlation_mean": 1.0,
+    "unrelated_pairs": 1770,
+    "unrelated_mean": 0.1808,
+    "unrelated_sd": 0.1809,
+    "unrelated_max": 0.7289,
+    "synthetic_duplicate_min": 0.5587,
+    "synthetic_duplicate_mean": 0.819,
+    "bands_separated": false,
+    "threshold": 0.6438,
+    "confirmed_duplicates": 0
+  },
+  "pairs": [
+    {
+      "hamming": 8,
+      "ncc": 0.3135,
+      "busi": "malignant (72).png",
+      "busi_dims": [
+        528,
+        598
+      ],
+      "busbra": "bus_0320-l.png",
+      "busbra_dims": [
+        280,
+        407
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 8,
+      "ncc": 0.2924,
+      "busi": "malignant (95).png",
+      "busi_dims": [
+        781,
+        486
+      ],
+      "busbra": "bus_0947-l.png",
+      "busbra_dims": [
+        279,
+        344
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 9,
+      "ncc": 0.5669,
+      "busi": "benign (122).png",
+      "busi_dims": [
+        774,
+        577
+      ],
+      "busbra": "bus_0907-l.png",
+      "busbra_dims": [
+        276,
+        347
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 9,
+      "ncc": 0.3021,
+      "busi": "malignant (104).png",
+      "busi_dims": [
+        554,
+        494
+      ],
+      "busbra": "bus_0947-l.png",
+      "busbra_dims": [
+        279,
+        344
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 9,
+      "ncc": 0.5027,
+      "busi": "malignant (171).png",
+      "busi_dims": [
+        624,
+        589
+      ],
+      "busbra": "bus_0320-l.png",
+      "busbra_dims": [
+        280,
+        407
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 9,
+      "ncc": 0.4748,
+      "busi": "malignant (192).png",
+      "busi_dims": [
+        556,
+        488
+      ],
+      "busbra": "bus_0048-r.png",
+      "busbra_dims": [
+        276,
+        352
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 9,
+      "ncc": 0.5606,
+      "busi": "normal (133).png",
+      "busi_dims": [
+        560,
+        471
+      ],
+      "busbra": "bus_0019-r.png",
+      "busbra_dims": [
+        276,
+        372
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 10,
+      "ncc": 0.603,
+      "busi": "malignant (129).png",
+      "busi_dims": [
+        569,
+        458
+      ],
+      "busbra": "bus_1024-r.png",
+      "busbra_dims": [
+        276,
+        304
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 10,
+      "ncc": 0.5745,
+      "busi": "malignant (155).png",
+      "busi_dims": [
+        551,
+        487
+      ],
+      "busbra": "bus_0098-r.png",
+      "busbra_dims": [
+        277,
+        386
+      ],
+      "verdict": "false positive"
+    },
+    {
+      "hamming": 10,
+      "ncc": 0.429,
+      "busi": "malignant (32).png",
+      "busi_dims": [
+        557,
+        492
+      ],
+      "busbra": "bus_0854-s.png",
+      "busbra_dims": [
+        579,
+        473
+      ],
+      "verdict": "false positive"
+    }
+  ],
+  "stage_2_is_decisive": false,
+  "stage_3_visual": {
+    "method": "All flagged pairs rendered side by side to results/r4_overlap_pairs.png and inspected. At ten pairs this is tractable and definitive, which no threshold inside an overlapping band can be.",
+    "contact_sheet": "results/r4_overlap_pairs.png",
+    "duplicates_seen": 0,
+    "note": "Every pair shows a different lesion. The BUS-BRA frames also carry burned-in Portuguese annotation (MAMA DIR., MAMA ESQ.) that no BUSI frame has, and their dimensions cluster around 277x350 against BUSI's 550x490 -- two acquisition pipelines, not one shared image."
+  },
+  "conclusion": "BUS-BRA and BUSI are disjoint, and BUS-BRA is usable as a held-out external set. The perceptual hash flagged ten pairs, none of which survived inspection: the within-BUSI near-duplicate band does not transfer across datasets, because on ultrasound the hash's bits are highly dependent and unrelated frames collide at small Hamming distances. Note what did NOT settle this -- the NCC bands overlap, so stage 2 narrowed ten candidates from 1.46M pairs but could not adjudicate them. Stage 3, looking at them, did.",
+  "wall_clock_s": 27.8
+}

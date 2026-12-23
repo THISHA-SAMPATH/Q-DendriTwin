@@ -1,0 +1,184 @@
+{
+  "experiment": "r6_failure_analysis",
+  "provenance": "measured",
+  "question": "Is the external drop a worse model, or a harder sample?",
+  "threshold": 0.6,
+  "counts": {
+    "busi_test_lesions": 129,
+    "busbra_images": 1875,
+    "busbra_total_failures": 275,
+    "busbra_failures_that_predicted_nothing": 212,
+    "busbra_failures_that_predicted_elsewhere": 63
+  },
+  "failure_vs_success_on_busbra": {
+    "area_fraction": {
+      "failures": {
+        "mean": 0.0494,
+        "median": 0.0351,
+        "p10": 0.0126,
+        "p90": 0.1089
+      },
+      "successes": {
+        "mean": 0.093,
+        "median": 0.0715,
+        "p10": 0.0215,
+        "p90": 0.1877
+      }
+    },
+    "contrast": {
+      "failures": {
+        "mean": -0.0461,
+        "median": -0.0559,
+        "p10": -0.1321,
+        "p90": 0.0392
+      },
+      "successes": {
+        "mean": -0.0878,
+        "median": -0.0875,
+        "p10": -0.1655,
+        "p90": -0.013
+      }
+    },
+    "bright_fraction": {
+      "failures": {
+        "mean": 0.0068,
+        "median": 0.0,
+        "p10": 0.0,
+        "p90": 0.0234
+      },
+      "successes": {
+        "mean": 0.0083,
+        "median": 0.0002,
+        "p10": 0.0,
+        "p90": 0.0277
+      }
+    }
+  },
+  "dataset_comparison": {
+    "area_fraction": {
+      "busi_test": {
+        "mean": 0.0923,
+        "median": 0.0547,
+        "p10": 0.0119,
+        "p90": 0.2262
+      },
+      "busbra": {
+        "mean": 0.0866,
+        "median": 0.0621,
+        "p10": 0.0195,
+        "p90": 0.1818
+      }
+    },
+    "contrast": {
+      "busi_test": {
+        "mean": -0.0903,
+        "median": -0.0888,
+        "p10": -0.2514,
+        "p90": 0.068
+      },
+      "busbra": {
+        "mean": -0.0817,
+        "median": -0.0834,
+        "p10": -0.1618,
+        "p90": -0.0036
+      }
+    },
+    "bright_fraction": {
+      "busi_test": {
+        "mean": 0.0051,
+        "median": 0.0013,
+        "p10": 0.0,
+        "p90": 0.013
+      },
+      "busbra": {
+        "mean": 0.0081,
+        "median": 0.0001,
+        "p10": 0.0,
+        "p90": 0.027
+      }
+    }
+  },
+  "stratified_by_lesion_area": [
+    {
+      "area_fraction": "[0.0000, 0.0253)",
+      "busi_n": 32,
+      "busi_failures": 2,
+      "busi_failure_rate": 0.0625,
+      "busi_failure_ci": [
+        0.0173,
+        0.2015
+      ],
+      "busi_dice": 0.7193,
+      "busbra_n": 305,
+      "busbra_failures": 94,
+      "busbra_failure_rate": 0.3082,
+      "busbra_failure_ci": [
+        0.259,
+        0.3621
+      ],
+      "busbra_dice": 0.499,
+      "intervals_separated": true
+    },
+    {
+      "area_fraction": "[0.0253, 0.0547)",
+      "busi_n": 32,
+      "busi_failures": 5,
+      "busi_failure_rate": 0.1562,
+      "busi_failure_ci": [
+        0.0686,
+        0.3175
+      ],
+      "busi_dice": 0.7206,
+      "busbra_n": 548,
+      "busbra_failures": 106,
+      "busbra_failure_rate": 0.1934,
+      "busbra_failure_ci": [
+        0.1625,
+        0.2286
+      ],
+      "busbra_dice": 0.568,
+      "intervals_separated": false
+    },
+    {
+      "area_fraction": "[0.0547, 0.1090)",
+      "busi_n": 32,
+      "busi_failures": 2,
+      "busi_failure_rate": 0.0625,
+      "busi_failure_ci": [
+        0.0173,
+        0.2015
+      ],
+      "busi_dice": 0.7258,
+      "busbra_n": 496,
+      "busbra_failures": 47,
+      "busbra_failure_rate": 0.0948,
+      "busbra_failure_ci": [
+        0.072,
+        0.1237
+      ],
+      "busbra_dice": 0.5963,
+      "intervals_separated": false
+    },
+    {
+      "area_fraction": "[0.1090, 1.0000)",
+      "busi_n": 33,
+      "busi_failures": 0,
+      "busi_failure_rate": 0.0,
+      "busi_failure_ci": [
+        0.0,
+        0.1043
+      ],
+      "busi_dice": 0.7078,
+      "busbra_n": 526,
+      "busbra_failures": 28,
+      "busbra_failure_rate": 0.0532,
+      "busbra_failure_ci": [
+        0.0371,
+        0.0759
+      ],
+      "busbra_dice": 0.616,
+      "intervals_separated": false
+    }
+  ],
+  "wall_clock_s": 31.9
+}

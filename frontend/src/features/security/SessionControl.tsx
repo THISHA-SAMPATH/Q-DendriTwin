@@ -57,9 +57,15 @@ export function SessionControl({
   const selectedPulses =
     PULSE_PRESETS.find((item) => item.value === pulses) ?? PULSE_PRESETS[0]
 
+  // These three were the only interactive controls in the application with no
+  // hover state: the pointer gave no sign they could be operated, so they read
+  // as static readouts of a fixed configuration rather than as the parameters
+  // of the session you are about to run.
   const selectClasses =
     'h-7 w-full rounded-sm border border-hairline-strong bg-surface-2 px-1.5 ' +
-    'text-[12px] text-ink-1 focus-visible:outline-2 focus-visible:outline-offset-1 ' +
+    'text-[12px] text-ink-1 transition-colors ' +
+    'hover:border-accent-muted hover:bg-surface-3 ' +
+    'focus-visible:outline-2 focus-visible:outline-offset-1 ' +
     'focus-visible:outline-accent'
 
   return (

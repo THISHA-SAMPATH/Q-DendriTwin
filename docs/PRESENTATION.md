@@ -13,9 +13,12 @@ be said on stage unless it is traceable to a file in that folder or to
 ## The one-sentence version
 
 > I built a four-module platform from a blueprint, then tested the four claims
-> it rests on against parameter-matched controls. All four failed. Two of the
-> failures reproduce published findings I located only afterwards. There is no
-> unclaimed finding in this project, and I am going to tell you exactly why.
+> it rests on against parameter-matched controls. All four failed. I then took
+> the strongest thread — that the benchmark is contaminated and the model does
+> not transfer — to an external dataset, and that failed too. **Every one of
+> those results is a replication**, which I established independently and
+> located in the literature only afterwards. There is no unclaimed finding in
+> this project, and I am going to tell you exactly why.
 
 If the talk gets cut to two minutes, say that and stop.
 
@@ -42,6 +45,10 @@ At 10 minutes: Method → Scoreboard → Literature → Verdict. Four slides.
 
 Ordered by how likely they are and how much damage a weak answer does.
 
+**Two of these decide the session: 1 ("what is new?") and 13 ("why these four
+modules?"). Rehearse those two until they are flat and unhesitating.** Both
+have answers that sound like concessions. Deliver them as findings.
+
 ### 1. "So what is actually new here?"
 
 The one that decides the session. Do not reach for something.
@@ -49,9 +56,14 @@ The one that decides the session. Do not reach for something.
 > The provenance type system is engineering worth describing — five labels
 > enforced by the type system, a contract test that walks every response model,
 > and one renderer, so a number cannot reach the screen without saying what kind
-> of thing it is. The five-model leakage spread is a narrow refinement of a
-> published figure. Neither is a discovery. I am not going to inflate them into
-> one.
+> of thing it is. On the science: three refinements. The five-model leakage
+> spread against a single published figure. Separating composition from
+> generalisation in the transfer failure — the literature reports that transfer
+> fails, and I showed the target set is *easier* on the factor that predicts
+> failure and the model is still worse within matched strata, which rules out
+> "the first dataset was simply easy". And the shape of that failure: it is
+> silence rather than degradation, 11.3% empty masks against 3.1%. None is a
+> discovery. I am not going to inflate them into one.
 
 Then stop. Do not fill the silence.
 
@@ -157,6 +169,47 @@ self-corrections are the artefacts that show judgement, and they are the ones
 worth pointing at. If the project used AI assistance, say so in one sentence —
 an examiner who discovers it after an evasion will discount everything else.
 
+### 13. "Why are these four things in one system?"
+
+**The most dangerous question in the bank, and the most likely opening one.**
+There is no scientific answer, and inventing one loses the room. The honest
+answer is a finding about the project, so give it as one.
+
+> They are not in one system, and that is a result rather than an excuse. The
+> blueprint specifies a pipeline: ultrasound, then dendritic AI, then federated
+> learning over a quantum-secured channel, then molecular screening, then a
+> twin. I implemented all four and then tested the connections. **One of the
+> four links exists.** The segmentation mask really does become the twin's
+> geometry. The other three do not: the federated layer reads no scan, and the
+> screener targets BACE-1, which is Alzheimer's — the scans are breast
+> ultrasound, so there is no therapeutic relationship to have. The platform
+> states that on every session report rather than letting four panels side by
+> side imply the diagram.
+>
+> If I started again I would build the first module and the validation
+> apparatus, and nothing else.
+
+Do not say "that was the brief". It is true and it sounds like blame. The
+project's own documentation says the blueprint should have been treated as a
+hypothesis with a prior-art question attached (ADR-0037); the same judgement
+applies to its architecture, and saying so unprompted is worth more than the
+four modules are.
+
+### 14. "You replicated known results. What was the point?"
+
+> Corroboration, and it was not free. I measured BUSI's duplication
+> independently, on a different hash and protocol, and landed on the same eight
+> cross-class lesion groups that the dataset card lists — which I had not read.
+> That is evidence the count is right, and it is not a contribution. The
+> contribution, such as it is, is narrower: ruling out the explanation that
+> would have let the transfer failure off, and characterising the failure as
+> silence rather than degradation. Both are refinements of a known result and
+> the register labels them that way.
+
+The trap is accepting "so it was pointless". Replication has value; it is just
+not the value of discovery, and the difference is the thing to be precise
+about.
+
 ---
 
 ## Things never to say
@@ -166,7 +219,9 @@ an examiner who discovers it after an evasion will discount everything else.
 | "quantum-secured" without "simulated" | The project's own README forbids it. |
 | "our method outperforms" | It does not. Four times over. |
 | "clinically validated" / "diagnostic accuracy" | There is no clinical validation. |
-| "we discovered" | Three experiments say otherwise. |
+| "we discovered" | Three experiments say otherwise, and ADR-0049 says it again for the external-validation work. |
+| "externally validated" without the result | It was, and it failed: 0.578 against 0.718. The phrase implies the opposite. |
+| "novel" about the duplication or the transfer finding | Both are in the literature. ADR-0049. |
 | "the data shows 40% duplicates" | Measured here: 174 of 780, **22.3%**. The 40% figure is another group's, on a different threshold. |
 | "statistically significant" about the 8-seed run | It was not. That is slide 10. |
 

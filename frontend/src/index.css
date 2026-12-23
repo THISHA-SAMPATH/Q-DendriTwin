@@ -261,14 +261,46 @@ body {
 
 /* ---- Print: force the light report surface ------------------------------- */
 @media print {
-  :root {
+  /* `:root[data-theme]` rather than `:root`, because the light theme is
+     declared as `:root[data-theme="light"]` and out-specifies a bare `:root`.
+     Printing from the light theme kept the light surfaces instead of the
+     white ones this block asks for. The rail always sets the attribute, so
+     this matches in both themes. */
+  :root[data-theme] {
     color-scheme: light;
     --qdt-plane: #ffffff;
     --qdt-surface-1: #ffffff;
     --qdt-surface-2: #ffffff;
+    --qdt-surface-3: #ffffff;
     --qdt-ink-1: #0c1719;
     --qdt-ink-2: #374b50;
     --qdt-border: rgba(12, 23, 25, 0.25);
   }
+
   .qdt-no-print { display: none !important; }
+
+  /* Scroll containers print as a cropped window of themselves: whatever sat
+     below the fold is simply absent from the paper, with nothing to show a
+     reader that anything was cut. On paper there is no scrolling, so they
+     expand. */
+  .overflow-auto,
+  .overflow-y-auto {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  /* A panel split across a page break loses the heading that says what its
+     numbers are. */
+  section,
+  figure,
+  table {
+    break-inside: avoid;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9px;
+    color: #374b50;
+  }
 }

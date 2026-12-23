@@ -1,7 +1,8 @@
-import { Moon, Sun } from 'lucide-react'
+import { Moon, Printer, Sun } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import { ProvenanceLegend } from '@/components/provenance/ProvenanceLegend'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { cn } from '@/lib/utils'
 import type { RunSource } from './runContext'
@@ -136,27 +137,47 @@ export function TopRail({
 
       <div className="ml-auto flex items-center gap-2">
         <StatusPill status={backendStatus}>{backendLabel}</StatusPill>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleTheme}
-          aria-label={
-            theme === 'dark'
-              ? 'Switch to the light report theme'
-              : 'Switch to the dark workspace theme'
-          }
-          title={
-            theme === 'dark'
-              ? 'Switch to the light report theme'
-              : 'Switch to the dark workspace theme'
-          }
-        >
-          {theme === 'dark' ? (
-            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-        </Button>
+
+        {/* The controls below act on the view rather than reporting anything
+            about the run, so they are chrome and do not belong on paper. */}
+        <div className="qdt-no-print flex items-center gap-1">
+          <ProvenanceLegend />
+          {/* The print stylesheet has existed since Milestone 6 and nothing
+              could reach it: there was no print control anywhere in the
+              application, so the only way to use it was the browser's own
+              menu. A reader who wants this on paper or as a PDF is the most
+              likely reader a research instrument has. */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => window.print()}
+            aria-label="Print this report, or save it as a PDF"
+            title="Print this report, or save it as a PDF"
+          >
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            aria-label={
+              theme === 'dark'
+                ? 'Switch to the light report theme'
+                : 'Switch to the dark workspace theme'
+            }
+            title={
+              theme === 'dark'
+                ? 'Switch to the light report theme'
+                : 'Switch to the dark workspace theme'
+            }
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </Button>
+        </div>
       </div>
     </header>
   )

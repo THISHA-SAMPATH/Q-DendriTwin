@@ -1919,3 +1919,495 @@ common case.
   the diagnostics panel published last must read it from that panel. Solving
   it properly means four rails or a run picker, and neither is worth the space
   on a 48px rail.
+
+---
+
+## ADR-0045 — The provenance grammar gets a key, and the print stylesheet gets a way in
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+Two of the critique's P1 findings turned out to share a cause: a facility was
+built and then left unreachable.
+
+**The provenance grammar had no key.** ADR-0004 makes provenance a type — five
+labels, encoded by border style and texture rather than hue so they survive
+greyscale and colour-blindness. On screen a reader met `DERIV`, `SIM`, `SYNTH`
+and a hatched border with nowhere to look them up. The meanings lived in a
+`title` attribute: invisible on touch, unreachable by keyboard in most
+browsers, and absent from paper. The most distinctive thing this platform does
+was also the least legible thing in it.
+
+**The print stylesheet could not be reached**, and was half-built besides.
+There was no print control anywhere in the application. Worse, `.qdt-no-print`
+was declared and never applied to a single element, so nothing was actually
+excluded; and the block set its tokens on `:root`, which the light theme's
+`:root[data-theme="light"]` out-specifies — printing from the light theme kept
+the light surfaces instead of the white ones the block asks for.
+
+### Decision
+
+* A `ProvenanceLegend` in the rail, opened on demand so it costs no dashboard
+  space. It **renders the real `ProvenanceBadge`** rather than restating its
+  classes: a legend that copies the styles it documents is a second source of
+  truth, and starts lying the first time the badge changes. It also iterates
+  `PROVENANCE` rather than listing five entries, so a sixth label cannot be
+  added without a line appearing here.
+* `measured` is listed despite having no badge. Its absence is the signal —
+  the baseline the other four deviate from — and four present badges cannot
+  teach a reader what a missing one means.
+* A print control in the rail, and the stylesheet repaired: selector raised to
+  `:root[data-theme]` so it wins in both themes; `.qdt-no-print` actually
+  applied to the rail chrome, the Clear-scan control and the upload dropzone;
+  scroll containers expanded, because on paper a scroller prints as a cropped
+  window of itself with nothing to show the reader that anything was cut;
+  `break-inside: avoid` on sections so a panel does not lose the heading that
+  says what its numbers are; and link URLs printed after their text.
+* A Clear-scan control. Once a scan was analysed the application held it until
+  the tab was reloaded, and reloading discards the security and pharmacology
+  panels, which had nothing to do with the mistake.
+* Hover states on the three `<select>`s in the session controls — the only
+  interactive controls in the application with none, so they read as a static
+  readout rather than as the parameters of the session about to be run.
+
+### Consequences
+
+* Verified in the browser: the key opens from the rail and renders all five
+  rows with their real treatments; the print block's five rules are present in
+  the parsed stylesheet and `:root[data-theme]` matches in both themes; nine
+  scroll containers are covered by the expansion rule.
+* `ProvenanceLegend.test.tsx` pins the two properties that keep the key honest
+  — that it covers every label `PROVENANCE` declares, and that the hatch and
+  dotted treatments present in the dialog come from the badge component rather
+  than from a restatement of it.
+* **Not verified:** the rasterised printed page. The print rules, their
+  selectors and their targets were checked in the live DOM, but no PDF was
+  produced and compared, so page-break behaviour on real paper is reasoned
+  about rather than measured.
+
+---
+
+## ADR-0046 — BUS-BRA as the external validation set, and proving it is external
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+Every result in this project rests on one dataset from one centre. "Does it
+generalise?" is the first question a reviewer asks, and the honest answer was
+"unknown". An external set was the highest-value addition available.
+
+### Decision
+
+**BUS-BRA** (Gómez-Flores, Gregorio-Calas & Coelho de Albuquerque Pereira,
+*Medical Physics* 51:3110–3123, 2024; DOI 10.1002/mp.16812), from Zenodo
+record 10.5281/zenodo.8231412.
+
+Why it, over the alternatives considered:
+
+| | images / patients | licence | access |
+|---|---|---|---|
+| **BUS-BRA** | 1,875 / 1,064 | CC BY 4.0, verified on the Zenodo record | direct, 133.9 MB |
+| BrEaST-Lesions-USG | 256 patients | CC BY 4.0 reported, not confirmed at TCIA | TCIA |
+| BUS-UCLM | 683 / **38** | version-dependent; v1 CC BY-NC 3.0 | Mendeley |
+| BUSI (incumbent) | 780 | **still unverified** | — |
+
+BUS-UCLM's 38 patients are too few to validate against whatever the image
+count. BrEaST is sound but smaller, and its licence could not be confirmed at
+the distributor. BUS-BRA is the largest, has the clearest provenance, and adds
+what BUSI lacks: biopsy-proven histology, BI-RADS categories, patient ids, and
+**the scanner model per image**, which makes per-device generalisation
+reportable rather than a confound.
+
+Integrity verified on download: MD5 `1f8b2be6476d58fc97bfb5e5a1ea9bab` matches
+the record; 1,875 images and 1,875 masks with zero orphans in either direction
+and zero metadata rows missing from disk.
+
+Two licence statements exist and are not identical — the Zenodo record says
+CC BY 4.0, the bundled `LICENSE.txt` is an MIT-style grant with a citation
+requirement. Both permit use with attribution, so neither blocks this, but the
+discrepancy is recorded rather than smoothed over. **This is still better
+established than BUSI's licence, which remains unverified at the publisher.**
+
+### Proving it is external — `experiments/r4_dataset_overlap.py`
+
+Validating on a set that shares images with training data is not validation.
+Given this project's own finding that BUSI is 22.3% internally redundant,
+assuming a second dataset's independence was not available.
+
+Three stages, because the first two were not enough:
+
+1. **dHash** over all 1,462,500 cross-dataset pairs, same hash and same
+   near-duplicate band (Hamming ≤ 10) E3 used within BUSI. Flagged 10 pairs,
+   closest at 8.
+2. **Normalised cross-correlation**, calibrated in the same run at both ends.
+   A first version used the maximum of 400 sampled unrelated pairs as the
+   cutoff and declared a pair at 0.603 a duplicate because that sampled
+   maximum was 0.595. The maximum of a sample grows with sample size, so that
+   rule turned a coin-flip into a finding. Replacing it with a measured
+   duplicate band — real images rescaled and perturbed as another pipeline
+   would — gave 0 duplicates, **and showed the two bands overlap**
+   (unrelated reaches 0.729; synthetic duplicates fall to 0.559). The script
+   records `stage_2_is_decisive: false`. It narrowed 1.46M pairs to 10; it
+   could not adjudicate those 10.
+3. **Looking at them.** Ten pairs is tractable, and a contact sheet
+   (`results/r4_overlap_pairs.png`) is reproducible. None is the same image.
+   The BUS-BRA frames carry burned-in Portuguese annotation (`MAMA DIR.`,
+   `MAMA ESQ.`) absent from every BUSI frame, and cluster at ~277×350 against
+   BUSI's ~550×490.
+
+**Conclusion: disjoint.** The within-BUSI band does not transfer across
+datasets — on ultrasound the hash's bits are highly dependent, so unrelated
+frames collide at small Hamming distances.
+
+### Consequences
+
+* An external validation run is now possible and is **not yet done**. No claim
+  about generalisation is supported by anything in this ADR.
+* The class balance differs sharply: BUS-BRA is 32.4% malignant against the
+  67.4% malignant base rate of the deduplicated BUSI condition. Threshold-
+  dependent metrics are therefore not directly comparable across the two;
+  AUC and Dice are.
+* The stage-2 lesson generalises: a perceptual-hash threshold calibrated on
+  one corpus is not a measuring instrument on another until recalibrated, and
+  when its calibration bands overlap it is not one at all.
+
+---
+
+## ADR-0047 — External validation: Dice falls to 0.578, and the failure is bimodal
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+Every segmentation figure in this project came from BUSI. ADR-0046 established
+BUS-BRA as a genuinely disjoint external set. `r5_external_validation.py` runs
+the shipped ONNX model over all 1,875 BUS-BRA images.
+
+Nothing was trained, tuned or selected on BUS-BRA. The threshold is 0.6, the
+value chosen on BUSI's validation split, carried over unchanged — re-tuning it
+would have turned a held-out set into a development set. ONNX rather than torch
+because `m3_onnx.json` records parity at 0 disagreeing mask pixels of 524,288,
+and it is the artefact the application actually serves.
+
+### Result
+
+| | BUSI (internal test) | BUS-BRA (external) |
+|---|---|---|
+| n | 129 lesion scans | 1,875 |
+| **Dice mean** | **0.7183** [0.6653, 0.7640] | **0.5777** [0.5624, 0.5933] |
+| Dice median | 0.8194 | 0.7224 |
+| IoU mean | 0.6186 | 0.4790 [0.4646, 0.4933] |
+| **Lesion missed entirely** | **3.1%** (4/129) | **11.3%** (212/1875) |
+
+**Δ Dice = −0.1406.** The intervals do not overlap, so the drop is not a
+sampling artefact.
+
+### What the mean hides
+
+The mean and the median are 0.14 apart, and the distribution
+(`results/r5_dice_distribution.png`) is **bimodal**: a spike at zero, a nearly
+empty middle, and a healthy mode near 0.85.
+
+* Dice = 0 (complete failure): **14.7%** (275 images)
+* Dice < 0.2: 22.1%
+* Dice > 0.8: **38.1%**
+
+**The model does not degrade gracefully on unseen data. It either localises the
+lesion roughly as well as it does on BUSI, or it misses it completely.** The
+median falls only −0.097 while the mean falls −0.141; roughly a third of the
+headline drop is the increased rate of outright misses, not worse boundaries.
+
+That reframes the deficiency. This is not "the model is somewhat worse
+elsewhere" — it is "the model fails outright on about one external scan in
+seven, and is otherwise serviceable."
+
+### It is not a single bad scanner
+
+| Device | n | Dice |
+|---|---|---|
+| GE Logiq 7 | 902 | 0.5755 [0.5535, 0.5974] |
+| GE Logiq 5 | 809 | 0.5894 [0.5651, 0.6116] |
+| Toshiba Aplio 300 | 139 | 0.5409 [0.4807, 0.5989] |
+| U-Systems | 25 | 0.4871 [0.3436, 0.6339] |
+
+Three of the four overlap heavily; U-Systems is lower but n = 25 and its
+interval spans 0.29. The drop is a domain shift across the whole dataset, not
+one device's artefact — which is the more honest and the less convenient
+reading, since it cannot be excluded as a hardware quirk.
+
+Pathology makes no difference either (benign 0.5779, malignant 0.5774).
+BI-RADS 5 is worst at 0.5287 [0.4815, 0.5770], the only subgroup clearly below
+the rest; the most suspicious lesions are the hardest, which is the wrong way
+round for a diagnostic aid.
+
+### Consequences
+
+* **The headline claim changes.** "Dice 0.72" is a BUSI-internal figure and
+  must be reported as such. The external figure is 0.578, and both belong in
+  any description of this model.
+* Candidate mechanisms, none tested here: BUS-BRA frames are ~277×350 against
+  BUSI's ~550×490, so the fixed 128×128 resize samples them differently; and
+  they carry burned-in annotation and calipers (`MAMA DIR.`, `MAMA ESQ.`) that
+  BUSI frames lack, which are bright structures the model never saw in
+  training. Naming them is not evidence for them.
+* The 11.3% miss rate matters more than the Dice, because the application
+  already warns that an empty mask is not evidence of a normal scan (ADR-0043).
+  That warning is now carrying three and a half times more weight on external
+  data than its BUSI-derived 3.1% suggests.
+* No fine-tuning was attempted. Doing so would make BUS-BRA a training set and
+  cost the only external measurement this project has.
+
+---
+
+## ADR-0048 — The external drop is a real domain shift, not a harder sample
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+ADR-0047 measured the drop (Dice 0.718 → 0.578, outright misses 3.1% → 11.3%)
+and offered two candidate mechanisms without testing either. The question that
+decides what the drop *means* was still open:
+
+> Is the model worse on BUS-BRA's images, or does BUS-BRA simply contain more
+> of the images that were always hard?
+
+A composition effect would mean BUSI was an easy sample and the model has not
+degraded. A generalisation failure would mean the domain shift is real. Leaving
+it untested leaves the flattering reading available by default, so
+`r6_failure_analysis.py` tests it: the same model, threshold and preprocessing,
+over BUSI's **test** split and all of BUS-BRA, stratified by lesion area with
+the cut points fixed on BUSI's quartiles so a stratum means the same thing in
+both columns.
+
+### The composition explanation is not merely unsupported — it is contradicted
+
+| factor (median) | BUSI test | BUS-BRA |
+|---|---|---|
+| lesion area fraction | 0.0547 | **0.0621** |
+| lesion contrast | −0.0888 | −0.0834 |
+| bright burned-in pixels | 0.0013 | **0.0001** |
+
+BUS-BRA's lesions are **larger**, and only 16.3% of its images fall in BUSI's
+smallest-lesion quartile against BUSI's 24.8%. On the one axis that most
+strongly predicts failure, BUS-BRA is the *easier* dataset — and the model
+still does much worse on it.
+
+### Stratified failure rate, with intervals
+
+| lesion area | BUSI | BUS-BRA | separated? |
+|---|---|---|---|
+| [0.0000, 0.0253) | 2/32 — 6.3% [1.7, 20.2] | **94/305 — 30.8% [25.9, 36.2]** | **yes** |
+| [0.0253, 0.0547) | 5/32 — 15.6% [6.9, 31.8] | 106/548 — 19.3% [16.3, 22.9] | no |
+| [0.0547, 0.1090) | 2/32 — 6.3% [1.7, 20.2] | 47/496 — 9.5% [7.2, 12.4] | no |
+| [0.1090, 1.0000) | 0/33 — 0% [0, 10.4] | 28/526 — 5.3% [3.7, 7.6] | no |
+
+Wilson intervals, because a BUSI stratum holds ~32 images and "6.3%" is two
+events; the normal approximation is useless at those counts and undefined at
+the zero-event stratum.
+
+**The excess failure is concentrated in — and statistically established only
+for — the smallest-lesion stratum**, where BUS-BRA fails about five times as
+often. The other three strata point the same way but their intervals overlap.
+They are **underpowered, which is not the same as equal**, and the table says
+so rather than letting a ratio imply more than 32 images can support.
+
+### Within BUS-BRA, what separates a failure from a success
+
+| median | failures (n=275) | successes (n=1,600) |
+|---|---|---|
+| lesion area fraction | 0.0351 | 0.0715 |
+| lesion contrast | −0.0559 | −0.0875 |
+| bright pixels | 0.0000 | 0.0002 |
+
+Failures are on lesions roughly half the size with substantially weaker
+contrast. Of the 275, **212 predicted nothing at all** and 63 predicted
+something in the wrong place.
+
+### What this refutes, including my own hypothesis
+
+ADR-0047 proposed burned-in annotation (callipers, `MAMA DIR.`) as a candidate.
+**It is refuted.** Failures carry slightly *less* bright content than successes
+(median 0.0000 against 0.0002), and BUS-BRA has fewer near-white pixels than
+BUSI at the median. The hypothesis was reasonable and it is wrong.
+
+### Consequences
+
+* **This is a genuine generalisation failure.** The model is worse on another
+  centre's images at matched lesion difficulty; it is not being handed a harder
+  sample. That is the finding to report.
+* Lesion size and contrast are confirmed as *within-dataset* difficulty
+  modulators, but they do **not** explain the dataset-level gap, since BUS-BRA
+  is easier on both. **The cause of the shift remains unidentified.** Remaining
+  candidates — speckle statistics, gain and depth settings, scanner
+  point-spread differences, vendor preprocessing — are untested, and naming
+  them here is not evidence for them either.
+* The practical consequence is sharp: on an unseen scanner the model's
+  dominant failure is silence. 212 of 1,875 external images produced an empty
+  mask, and the application's existing warning that an empty mask is not
+  evidence of a normal scan is what stands between that and a false reassurance.
+
+---
+
+## ADR-0049 — Prior-art check on R4–R6: the transfer finding is a replication
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+ADR-0037 records this project's worst process error: treating the blueprint as
+a specification rather than as a hypothesis with a prior-art question attached,
+so that two experiments turned out to be replications discovered only
+afterwards.
+
+R4–R6 were about to repeat it. The external-validation result had been measured
+and written up, the README had been rewritten to lead with it, and **no
+literature search had been run.** This ADR is that search, performed before the
+work was presented as new rather than after.
+
+### What the literature already contains
+
+**The duplication.** The public BUSI dataset card documents ~235 duplicated
+images (~19%) and **eight lesions appearing in both the benign and malignant
+folders**. This project independently measured 174 redundant of 780 (22.3%) and
+**eight groups spanning classes** — the same striking detail, found the hard
+way. A separate curation effort removed 330 duplicates to produce a 450-image
+"Curated BUSI". A 2026 paper reports that under a plain image-level random
+split ~32.5% of BUSI test images have a duplicate or same-patient image in
+training, against the 47 images (~30% of a 155-image test split) this project
+measured.
+
+**The leakage effect on segmentation.** Monte-Carlo-dropout work on BUSI
+reports 5-fold Dice of 0.7512 on the full set against 0.7144–0.7211 on
+deduplicated subsets, attributing the gap to fold leakage — the same effect
+this project measured on classification.
+
+**The transfer failure.** Cross-dataset breast-ultrasound degradation is
+extensively documented. A YOLO benchmark reports drops of ≥0.20 Dice under
+cross-database evaluation; multi-task work reports BUSI→UDIAT 0.826 against
+UDIAT→BUSI 0.691, and a five-dataset benchmark spanning BUSI, BUS-BRA,
+BUS-UCLM and BrEaST treats cross-dataset testing as the more informative
+evaluation. The drop this project measured is squarely inside that range.
+
+### Decision
+
+The README now states plainly that all three results are replications, and
+`docs/EXPERIMENTS.md`'s standard — "that is the only claim here the literature
+does not already contain, and it is a refinement, not a finding" — is applied
+to R4–R6 as it was to R2.
+
+**What survives the search:**
+
+1. **The model-class spread of leakage inflation** (0.000 to 0.072), against a
+   single published range that one architecture class sits in the middle of.
+   Already claimed narrowly in EXPERIMENTS.md; unchanged.
+2. **Separating composition from generalisation** (ADR-0048). The literature
+   reports that transfer fails. The search found no equivalent analysis showing
+   the target set is *easier* on the factor that predicts failure and that the
+   model is still worse within matched difficulty strata, which is what rules
+   out "BUSI was simply an easy sample".
+3. **The shape of the failure** — bimodal, dominated by empty predictions
+   (11.3% against 3.1%), rather than a uniform decline in boundary quality.
+
+### Consequences
+
+* **The project claims no discovery.** Three independent replications and three
+  refinements, each stated as such. Anyone presenting this must say
+  "replication" before being asked.
+* The replications are not worthless. Independently reproducing a published
+  duplication count, down to the eight cross-class groups, on a different
+  hash and a different protocol, is corroboration — it is simply not novelty,
+  and the distinction is the whole point of this register.
+* **The process error is now twice-recorded.** ADR-0037 identified it; R4–R6
+  repeated it under the same conditions, and it was caught only because the
+  work was being prepared for presentation. The lesson that did not take the
+  first time is that the search belongs *before* the experiment, not before
+  the talk.
+* Sources are listed in `docs/EXPERIMENTS.md` under the R4–R6 entries.
+
+---
+
+## ADR-0050 — The third survivor does not survive either, and the field is saturated
+
+**Date:** 2026-12-23
+**Status:** Accepted — supersedes claim 3 of ADR-0049
+
+### Context
+
+ADR-0049 listed three things surviving the prior-art search. A second search,
+run while looking for an open problem to pursue next, retires one of them and
+materially weakens the case for pursuing this area at all.
+
+### Claim 3 is retired
+
+ADR-0049 claimed "the shape of the failure — silence rather than degradation"
+as a refinement the literature did not contain.
+
+**It does.** [Cross-Dataset Evaluation of the Lightweight YOLO Family for
+Breast Ultrasound Lesion Segmentation](https://doi.org/10.3390/ndt4030028)
+decomposes cross-dataset loss into detection and delineation components,
+reports detection-adjusted overlap separately, and concludes that **domain
+shift hurts detection more than boundary quality on lesions that were found** —
+the same conclusion this project reached from the empty-mask rate, reported
+more rigorously, on BUS-BRA. It states explicitly that aggregate metrics cannot
+show whether degradation comes from detection or delineation.
+
+Its measured drops moving to an external corpus: ~42% mask mAP, ~30% recall,
+~34% detection-adjusted Dice.
+
+### What is left
+
+One item, narrower than before: **separating composition from generalisation by
+stratification** (ADR-0048). The YOLO paper establishes *where* the loss lands;
+it does not ask whether the target set was simply harder. The nearest published
+work, [Causal Attribution of Model Performance Gaps](https://arxiv.org/abs/2512.09094),
+answers a related question with a causal graph and Shapley values over
+mechanisms — heavier machinery and stronger assumptions than a stratified
+comparison. That is a thin slice, and it is a methods note at best.
+
+### The finding that actually matters here
+
+**Four candidate contributions, four prior-art searches, four already in the
+literature** — the duplication, the leakage effect, the transfer failure, and
+now the failure's shape. Each took a single search to retire. Two of them were
+written up in this repository as findings before anyone looked.
+
+That pattern is itself the result: **breast-ultrasound segmentation is a
+saturated, fast-moving, well-resourced area**, and the probability that a
+single student on a CPU-only laptop finds an open problem in it that survives
+one search is low. Continuing to hunt there is not a plan.
+
+### Consequences
+
+* The README's "what is actually new" list drops to one item and says so.
+* **No further gap-hunting in BUS segmentation.** If this project is to carry a
+  contribution, the candidate is its research *infrastructure* — provenance
+  enforced as a type, a claim register that records failures, and a
+  reproduce-and-diff harness that checks the documented numbers against
+  regenerated ones. Those address a real and poorly served problem (published
+  figures not being traceable to the code that produced them) and they are the
+  parts of this repository with no equivalent found in any search so far. That
+  is a software and research-practice contribution, not a medical-imaging one,
+  and it should be claimed as such or not at all.
+
+  A search for prior art on that angle found provenance-capture tooling
+  (MLProvLab, ProvBook, mlflow2prov, yProv4ML) that records *what ran*, and a
+  2026 position paper — [Computer Science Conferences Should Require
+  Nonrepudiable Experimental Results](https://arxiv.org/pdf/2605.08586) —
+  arguing that artifact evaluation checks whether code runs, **not whether it
+  produced the reported numbers**, and calling for attestations binding results
+  to the computation. No tool was found doing the narrow thing
+  `scripts/verify_results.py` does: diff a paper's committed figures against
+  regenerated ones. The idea is therefore published as a *proposal*; this
+  repository holds a small working instance of it. An existence proof, not an
+  invention, and it must be claimed that way.
+* The process lesson from ADR-0037 is now recorded for the third time. It is
+  no longer a lapse; it is a standing requirement: **search before measuring,
+  not before presenting.**

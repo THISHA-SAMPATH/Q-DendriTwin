@@ -136,6 +136,7 @@ Figures here are read from `experiments/results/*.json`, not retyped from prose.
 |---|---|---|---|
 | 1.1 | duplicates found and excluded | 174 redundant of 780 images; 38 exact and 171 near-duplicate pairs; **8 groups span classes**; a naive split would have leaked 47 | **PASS** |
 | 1.2 | Dice ≥ 0.75 held-out | **0.718** mean, 95% CI [0.665, 0.764]; median 0.819 | **FAIL** — target lies inside the CI, so the shortfall is not resolved by this sample |
+| 1.2b | Dice on an external centre (ADR-0047) | **0.578**, 95% CI [0.562, 0.593] on 1,875 BUS-BRA images; lesion missed entirely on 11.3% against 3.1% on BUSI | **FAIL** — the target lies far outside this CI, and the failure mode is bimodal rather than gradual |
 | 1.3 | within 2 points of a parameter-matched baseline | dendritic 0.654 accuracy vs MLP 0.752 (−9.8) and logistic regression 0.717 (−6.3, with 15× fewer parameters) | **FAIL** |
 | 1.4 | rule fidelity ≥ 0.90 | **0.938**, uncapped (3 branches, 20 literals) | **PASS**, uncapped only |
 | 1.5 | ≤ 8 rules covering ≥ 80% | no cap satisfies 1.4 and 1.5 at once — see E8 | **FAIL** |
@@ -1300,3 +1301,41 @@ figures should not be read as what this method would achieve on one.
 Reproduce: `python experiments/m5_screen.py` → `results/m5_screen.json`
 
 ---
+
+---
+
+## R4–R6 — External validation, and its prior art
+
+| id | claim | measured | verdict |
+|---|---|---|---|
+| R4 | BUS-BRA shares no image with BUSI | 10 of 1,462,500 pairs flagged by dHash; none survived NCC calibration or visual inspection | **PASS** — disjoint |
+| R5 | A BUSI-trained segmenter transfers | Dice 0.578 [0.562, 0.593] against 0.718 [0.665, 0.764]; lesion missed entirely on 11.3% against 3.1% | **FAIL** — it does not |
+| R6 | The drop is a harder sample, not a worse model | BUS-BRA lesions are *larger* (median area 0.0621 vs 0.0547) and failure is higher within matched strata | **FAIL** — genuine generalisation failure |
+
+### Prior art, searched after the fact (ADR-0049)
+
+The search that should have preceded these experiments, run before presenting
+them. **All three results are replications.**
+
+- BUSI duplication, including **the same eight cross-class lesion groups**, is
+  documented on the public dataset card
+  ([MedOtter/BUSI](https://huggingface.co/datasets/MedOtter/BUSI), ~235
+  duplicates / ~19%). A separate curation removed 330 to build a 450-image
+  Curated BUSI
+  ([caumente/multi_task_breast_cancer](https://github.com/caumente/multi_task_breast_cancer)).
+- Duplicate leakage inflating BUSI **segmentation** Dice — 0.7512 full against
+  0.7144–0.7211 deduplicated — is reported in
+  [arXiv 2508.17768](https://arxiv.org/html/2508.17768v1).
+- ~32.5% of BUSI test images having a duplicate or same-patient image in
+  training under a random split is reported in
+  [arXiv 2603.01295](https://arxiv.org/pdf/2603.01295).
+- Cross-dataset degradation is extensively documented: drops ≥0.20 Dice in a
+  [YOLO benchmark](https://qims.amegroups.org/article/view/154956/html);
+  BUSI→UDIAT 0.826 vs UDIAT→BUSI 0.691 and a five-dataset benchmark including
+  BUS-BRA in [arXiv 2511.15968](https://arxiv.org/html/2511.15968); further
+  cross-dataset work in [arXiv 2505.23587](https://arxiv.org/pdf/2505.23587)
+  and [arXiv 2608.22619](https://arxiv.org/pdf/2608.22619).
+
+**What survives:** the composition-versus-generalisation separation (R6) and
+the bimodal shape of the failure. The search found no equivalent of either.
+Both are refinements of a known result, not findings.
