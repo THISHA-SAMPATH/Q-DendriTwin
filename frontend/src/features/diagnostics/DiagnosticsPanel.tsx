@@ -68,7 +68,7 @@ export function DiagnosticsPanel() {
   const run = analyse.data?.run
 
   useEffect(() => {
-    if (run) publishRun(run)
+    if (run) publishRun(run, 'Diagnostics')
   }, [run, publishRun])
 
   // The twin reconstructs from this run's mask, so a run id is published only

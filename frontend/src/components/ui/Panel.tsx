@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
+import { useScrollable } from '@/lib/useScrollable'
 
 /**
  * A panel of the command centre.
@@ -30,6 +31,10 @@ export function Panel({
   className,
   bleed = false,
 }: PanelProps) {
+  // The panel body is the scroll container, so it is the thing a keyboard user
+  // has to be able to reach. One call here covers every panel.
+  const body = useScrollable<HTMLDivElement>(label)
+
   return (
     <section
       aria-label={label}
@@ -67,8 +72,14 @@ export function Panel({
       </div>
 
       <div
+        ref={body.ref}
+        {...body.props}
         className={cn(
           'min-h-0 flex-1 overflow-auto',
+          // No focus ring here: the global `:focus-visible` in index.css gives
+          // every element the house ring, and a local override only made this
+          // one panel inconsistent with every other control.
+          '',
           bleed ? 'p-0' : 'p-3',
         )}
       >

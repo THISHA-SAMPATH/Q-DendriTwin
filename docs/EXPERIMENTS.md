@@ -4,7 +4,16 @@ Claims are **pre-registered here before the experiment runs**, and outcomes are
 recorded against them afterwards, including failures. A claim whose result is
 never filled in is a claim that was not tested.
 
-Status: **no experiments have been run.** Every row below is a target.
+Status: **15 experiments have been run** (E1–E9, M4.1–M4.4, M5.1–M5.2, R1).
+The tables immediately below are the *register* — the claims and targets as
+written before anything ran, left unedited. Outcomes are reported against them
+in **[Outcome reconciliation](#outcome-reconciliation)**, which is the honest
+place to read what happened.
+
+A register whose result column is never filled in is worthless, and this one sat
+empty for five milestones while the experiments it describes were being run and
+written up three hundred lines further down. That gap is itself recorded, in
+ADR-0036.
 
 ---
 
@@ -111,6 +120,158 @@ acceptable result.
 
 The blueprint's "under 2.5 seconds" end-to-end target is **provisional** pending
 measurement on this hardware.
+
+---
+
+## Outcome reconciliation
+
+Each pre-registered claim against what was measured. `FAIL` rows stay; a claim
+that was never tested says so rather than being quietly dropped.
+
+Figures here are read from `experiments/results/*.json`, not retyped from prose.
+
+### Module 1 — Dendritic Edge AI
+
+| # | Target | Measured | Verdict |
+|---|---|---|---|
+| 1.1 | duplicates found and excluded | 174 redundant of 780 images; 38 exact and 171 near-duplicate pairs; **8 groups span classes**; a naive split would have leaked 47 | **PASS** |
+| 1.2 | Dice ≥ 0.75 held-out | **0.718** mean, 95% CI [0.665, 0.764]; median 0.819 | **FAIL** — target lies inside the CI, so the shortfall is not resolved by this sample |
+| 1.3 | within 2 points of a parameter-matched baseline | dendritic 0.654 accuracy vs MLP 0.752 (−9.8) and logistic regression 0.717 (−6.3, with 15× fewer parameters) | **FAIL** |
+| 1.4 | rule fidelity ≥ 0.90 | **0.938**, uncapped (3 branches, 20 literals) | **PASS**, uncapped only |
+| 1.5 | ≤ 8 rules covering ≥ 80% | no cap satisfies 1.4 and 1.5 at once — see E8 | **FAIL** |
+| 1.6 | measure CPU latency, no target | 8.81 ms PyTorch, **2.46 ms** ONNX Runtime (3.48×) | **PASS** (measured) |
+| 1.7 | each compartment contributes | ablation run (`m3_busi_ablation.json`) | **not reconciled** — see E-sections |
+| 1.8 | ONNX parity < 1e-4 | **1.23e-5** max abs; 0 of 524,288 mask pixels disagree | **PASS** |
+
+### Module 2 — Federated learning and simulated QKD
+
+| # | Target | Measured | Verdict |
+|---|---|---|---|
+| 2.1 | within an order of magnitude of Ma et al. (2005) | curve reproduced; key stops between **175–190 km** | **not reconciled** — no numerical comparison to the reference curve was recorded |
+| 2.2 | IR drives QBER → 0.25 ± 0.01 | **0.2575** ± 0.0012 over 200 sessions | **PASS** |
+| 2.3 | PNS detected with no QBER rise | PNS QBER **0.015036**, honest channel **0.015036** — identical to six figures; decoy criterion aborts **100%**, QBER rule **0%** | **PASS** |
+| 2.4 | key-rate criterion aborts 100% | **1.00** under the key-rate test | **PASS** |
+| 2.5 | vacuum yield = dark-count rate | — | **not reconciled** |
+| 2.6 | federated ≥ 90% of centralised | cost of federation **−0.0125 AUC** (the claim was written in Dice; the experiment reports AUC) | **not reconciled** — target and measurement are in different units |
+| 2.7 | peak RSS below 3.0 GB | — | **not reconciled** |
+| 2.8 | AES-256-GCM round-trips bit-exactly | asserted in the test suite | **PASS** |
+
+### Module 3 — Molecular screener
+
+The register declared this module **blocked** pending a chosen task. It was
+unblocked in Milestone 5 — BACE-1 (MoleculeNet), option 2 of the two candidates
+listed, chosen for comparability with published baselines. The register was
+never updated to say so.
+
+| # | Target | Measured | Verdict |
+|---|---|---|---|
+| 3.1 | identical folds across arms | fold indices identical, asserted by test | **PASS** |
+| 3.2 | kernel PSD, unit diagonal | verified; shortcut agrees with pairwise circuits to 9e-17 | **PASS** |
+| 3.3 | kernel does **not** concentrate | off-diagonal mean **0.351 → 0.092 → 0.022** at 2 → 4 → 6 qubits | **FAIL** — and this failure is the mechanism behind every other Module 3 result |
+| 3.4 | ROC-AUC with uncertainty | bootstrap CIs; BCa intervals, Cohen's *d_z* and Holm correction added in R1 | **PASS** |
+| 3.5 | cost reported honestly | 6 qubits, 94 gate layers, 18.7 s vs 1.0 s for Tanimoto | **PASS** |
+
+### Module 4 — Bio-digital twin
+
+| # | Target | Measured | Verdict |
+|---|---|---|---|
+| 4.1 | ≤ 8,000 triangles | 864 on a representative malignant frame | **PASS** |
+| 4.2 | ≥ 30 FPS on Intel HD 4600 | — | **NOT TESTED** |
+| 4.3 | WebGL2 available | verified in Milestone 1 | **PASS** |
+| 4.4 | no `Quantity` renders without its badge | contract test walks every response model | **PASS** |
+
+### End-to-end
+
+| # | Target | Measured | Verdict |
+|---|---|---|---|
+| 5.1 | measure per-scan path latency | 111 ms inference recorded per run | **PASS** (measured) |
+| 5.2 | `scripts/reproduce_all.ps1` completes green | the script does not exist | **NOT TESTED** |
+
+### Tally
+
+**16 PASS · 4 FAIL · 5 not reconciled · 2 NOT TESTED**, of **27** registered
+claims. A test asserts these five numbers against the rows above, because the
+first version of this line was counted by hand and was wrong.
+
+The four FAIL rows are **1.2, 1.3, 1.5 and 3.3** — and they are not scattered
+misses. They are the claims carrying the blueprint's central premises: that the
+segmenter would be accurate enough, that the dendritic model would hold its own
+against a matched baseline, that its rules would be both faithful and readable,
+and that the quantum kernel would not concentrate. Every one of them was tested
+properly and every one of them failed. That is the project's principal result,
+stated in one place rather than assembled from nine narrative sections.
+
+---
+
+## R3 — What duplicate leakage is worth to a memorising model
+
+Run 2026-12-23, 30 paired seeds, 37.7 min CPU. Raw output in
+`experiments/results/r3_deep_leakage.json`.
+
+**Question.** R2 found leakage inflation on BUSI is capacity-dependent: −0.002
+AUC for an 18-feature logistic regression, +0.072 for 1-NN on raw pixels. But
+nobody publishes a 1-NN classifier. Published audits report a single figure per
+dataset, **0.019–0.026 macro-AUC**. Where does a CNN — the thing people actually
+publish — actually sit?
+
+**Setup.** Same 638 images and same malignant-vs-benign task as R2. A small CNN
+(285,569 parameters, three conv blocks, flattened head, 64×64 greyscale), trained
+40 epochs with no augmentation and no early stopping, because memorisation is
+the mechanism under test. Two split protocols, paired on seed: stratified random
+(groups ignored) against group-aware. The naive split leaks 39.5 of 128 test
+images on average.
+
+**Validity check.** Mean train ROC-AUC **0.9994** — the network memorised, so the
+mechanism was present. Had this come in below 0.99 the result would be void.
+
+### Result
+
+| | naive | grouped |
+|---|---|---|
+| Test ROC-AUC | 0.8367 ± 0.0324 | 0.8150 ± 0.0380 |
+
+**Inflation +0.0218**, 95% BCa **[+0.0053, +0.0372]**, Cohen's *d_z* 0.48,
+Wilcoxon p = 0.0155, naive higher in **20 of 30** seeds.
+
+### Finding: the published figure is right, and it is right for the model that matters
+
+Placed against R2's other arms, every one on the same images and the same task:
+
+| model | inflation | 95% BCa |
+|---|---|---|
+| Logistic regression, 18 features | −0.002 | [−0.013, +0.009] |
+| MLP, 18 features | +0.008 | [−0.002, +0.018] |
+| **CNN, 64×64 pixels** | **+0.022** | **[+0.005, +0.037]** |
+| 5-NN, raw pixels | +0.030 | [+0.014, +0.048] |
+| 1-NN, raw pixels | +0.072 | [+0.061, +0.084] |
+
+Three things follow, and the second is the one that costs this project a claim.
+
+1. **The effect is real for a CNN.** The interval excludes zero and the sign is
+   consistent across two thirds of seeds.
+2. **It independently confirms the published 0.019–0.026 range.** +0.022 sits
+   almost exactly in the middle of it. The audits are **correct**, not
+   understated, for the architecture class they are quoted about. The outcome
+   that would have been worth writing up — inflation well above 0.026 — did not
+   happen.
+3. **Capacity is not the whole story.** The CNN (+0.022) sits *below* 5-NN
+   (+0.030) despite far greater capacity. Pixel-space nearest-neighbour methods
+   exploit a duplicate more directly than a network that has learned partly
+   generalising features. "Capacity" is the wrong word for the axis; "how
+   directly the model can match a test image to a stored one" is closer.
+
+### What survives, stated narrowly
+
+The spread across model classes is **0.000 to 0.072 on one dataset** — a factor
+the single published figure does not express. That is the only claim here the
+literature does not already contain, and it is a refinement, not a finding.
+
+### Limits
+
+- *d_z* = 0.48 is a small-to-medium effect and **10 of 30 seeds went the other
+  way**. This is a real but noisy result, not a clean separation.
+- One architecture, one image size, one dataset. A ResNet or a U-Net may differ.
+- 64×64 greyscale is smaller than published BUSI work typically uses.
 
 ---
 
@@ -1025,6 +1186,9 @@ Paired difference, quantum minus control:
 | all | −0.056 (t = −5.9) | −0.090 (t = −7.0) | −0.094 (t = −7.0) |
 
 **The quantum kernel won 0 of 120 paired comparisons.**
+
+> **Superseded by R1.** At 32 seeds the count is 6 of 480. See *R1 — paired
+> statistics*; this section is the Milestone 5 record as first written.
 
 ### What this says
 

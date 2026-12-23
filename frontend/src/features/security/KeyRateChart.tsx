@@ -39,7 +39,18 @@ echarts.use([
   CanvasRenderer,
 ])
 
-export function KeyRateChart({ curve }: { curve: KeyRateCurve }) {
+export function KeyRateChart({
+  curve,
+  sessionDistanceKm,
+}: {
+  curve: KeyRateCurve
+  /**
+   * Where the session that has actually been run sits on this axis, if one
+   * has. The curve itself cannot show an attack -- see the component note --
+   * so the least it can do is show the reader which distance they chose.
+   */
+  sessionDistanceKm?: number
+}) {
   const theme = chartTheme()
 
   const option = useMemo(() => {
@@ -50,6 +61,42 @@ export function KeyRateChart({ curve }: { curve: KeyRateCurve }) {
     )
     const cutoff = curve.cutoffHighKm?.value
     const lastDistance = curve.points.at(-1)?.distanceKm.value ?? 0
+
+    // ECharts rotates a vertical mark line's label to follow the line, which
+    // renders the text sideways and clipped against the top of the plot. Both
+    // labels are pinned upright.
+    const marks: Record<string, unknown>[] = []
+    if (cutoff) {
+      marks.push({
+        xAxis: cutoff,
+        label: {
+          formatter: 'cutoff',
+          color: theme.status.critical,
+          fontSize: 10,
+          position: 'insideEndTop',
+          rotate: 0,
+          padding: [0, 0, 0, 4],
+        },
+        lineStyle: { color: theme.status.critical, width: 1, type: 'dashed' },
+      })
+    }
+    if (sessionDistanceKm != null && sessionDistanceKm <= lastDistance) {
+      marks.push({
+        xAxis: sessionDistanceKm,
+        label: {
+          formatter: 'session',
+          color: theme.ink2,
+          fontSize: 10,
+          // Opposite end from the cutoff label, so the two never collide when
+          // a session is run near the cutoff -- which is exactly when a reader
+          // most wants to compare them.
+          position: 'insideEndBottom',
+          rotate: 0,
+          padding: [0, 0, 0, 4],
+        },
+        lineStyle: { color: theme.ink2, width: 1, type: 'dotted' },
+      })
+    }
 
     return {
       backgroundColor: 'transparent',
@@ -118,23 +165,11 @@ export function KeyRateChart({ curve }: { curve: KeyRateCurve }) {
           lineStyle: { width: 2, color: theme.series[0] },
           itemStyle: { color: theme.series[0] },
           emphasis: { focus: 'series' },
-          markLine: cutoff
+          markLine: marks.length
             ? {
                 silent: true,
                 symbol: 'none',
-                label: {
-                  formatter: 'cutoff',
-                  color: theme.status.critical,
-                  fontSize: 10,
-                  position: 'insideEndTop',
-                  // ECharts rotates a vertical mark line's label to follow the
-                  // line, which renders "cutoff" sideways and clipped against
-                  // the top of the plot. Pin it upright.
-                  rotate: 0,
-                  padding: [0, 0, 0, 4],
-                },
-                lineStyle: { color: theme.status.critical, width: 1, type: 'dashed' },
-                data: [{ xAxis: cutoff }],
+                data: marks,
               }
             : undefined,
           markArea: cutoff
@@ -154,7 +189,7 @@ export function KeyRateChart({ curve }: { curve: KeyRateCurve }) {
         },
       ],
     }
-  }, [curve, theme])
+  }, [curve, sessionDistanceKm, theme])
 
   return (
     <figure className="m-0">
@@ -173,9 +208,14 @@ export function KeyRateChart({ curve }: { curve: KeyRateCurve }) {
         />
       </div>
       <figcaption className="sr-only">
-        Simulated secure key rate against fibre distance, on a logarithmic scale.
+        Simulated secure key rate against fibre distance, on a logarithmic scale,
+        for an honest channel with no eavesdropper. It does not change when an
+        attack is selected: the analytic channel model has no attacker in it.
         {curve.cutoffLowKm && curve.cutoffHighKm
           ? ` The link stops producing a secure key between ${curve.cutoffLowKm.value} and ${curve.cutoffHighKm.value} kilometres.`
+          : ''}
+        {sessionDistanceKm != null
+          ? ` The session that was run is marked at ${sessionDistanceKm} kilometres.`
           : ''}
       </figcaption>
     </figure>

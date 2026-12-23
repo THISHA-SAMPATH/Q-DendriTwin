@@ -66,6 +66,13 @@ export function Verdict({ analysis }: { analysis: Analysis }) {
         <div className="flex flex-col gap-0.5">
           <span className="qdt-label text-[10px]">Model output</span>
           <QuantityValue quantity={classification.confidence} digits={3} />
+          {/* Named here rather than only on the rail. The rail shows whichever
+              module published last, so on a session where the security panel
+              has since run, the rail's model is not the one that produced this
+              number. The figure carries its own provenance. */}
+          <span className="qdt-num text-[10px] text-ink-3">
+            {classification.modelVersion}
+          </span>
         </div>
       </div>
 

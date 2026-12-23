@@ -84,7 +84,7 @@ Component tests for the provenance renderer, including the assertion that a
 `Quantity` **cannot** render without its badge. Formatters, the WebSocket client,
 and state reducers.
 
-### 8. End-to-end tests (Playwright) — **installed, 9 tests**
+### 8. End-to-end tests (Playwright) — **installed, 21 tests**
 
 Installed in Milestone 8, two milestones after it was promised. Milestones 1 and
 2 deferred it on the grounds that there was no end-to-end journey to test, which

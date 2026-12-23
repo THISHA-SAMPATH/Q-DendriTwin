@@ -3,16 +3,21 @@
  *
  * `links` is the part worth being strict about. Each entry is one arrow in the
  * blueprint's diagram and a statement of whether it exists, and the status is a
- * closed set — if the backend ever invents a third value such as "partial", the
- * UI should fail at the boundary rather than render an arrow it has no styling
- * or wording for.
+ * closed set — if the backend ever invents a value the UI has no styling or
+ * wording for, it should fail at the boundary rather than render it.
+ *
+ * `available` is the third state, added in ADR-0043 with both. An arrow can
+ * exist and carry this scan's data, exist and carry nothing because this scan
+ * gave it nothing to carry, or not exist. Two states collapsed the first two,
+ * and the report claimed the twin was "reconstructed from the mask this
+ * analysis produced" on scans where no mask was produced.
  */
 
 import { z } from 'zod'
 
 import { quantitySchema } from '@/types/quantity'
 
-export const LINK_STATES = ['connected', 'not_connected'] as const
+export const LINK_STATES = ['connected', 'available', 'not_connected'] as const
 
 const scan = z
   .object({

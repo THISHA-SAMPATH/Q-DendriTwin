@@ -1262,3 +1262,660 @@ no ordering left to get wrong.
 * This was found by the end-to-end layer on its first run, by nothing else, and
   after the same defect had already been "fixed" once. It is the argument for
   the layer, made at its own expense.
+
+## ADR-0036 — The pre-registration register is reconciled, and the reconciliation is tested
+
+**Status:** accepted · Research extension R1
+
+### Context
+
+`EXPERIMENTS.md` opens by stating its own protocol:
+
+> Claims are **pre-registered here before the experiment runs**, and outcomes are
+> recorded against them afterwards, including failures.
+
+The first half was honoured. The second was not. For five milestones the file
+said **"Status: no experiments have been run. Every row below is a target"**
+while fifteen experiments were run and written up three hundred lines below it,
+and all 22 registered claims kept `—` in their Result and Verdict columns.
+
+The Module 3 register was worse than empty: it declared the module *blocked
+pending a chosen prediction task* long after BACE-1 had been chosen, run, and
+reported.
+
+This is the same drift ADR-0033 was written for, in the one file where it costs
+most. Pre-registration without outcome reporting is not a weaker form of rigour;
+it is the specific practice that makes selective reporting invisible, because a
+reader cannot tell an untested claim from a failed one. The documentation tests
+did not catch it because `EXPERIMENTS.md` is exempt from them as an append-only
+record (ADR-0033), which was the right call for the narrative sections and the
+wrong one for the register.
+
+### Decision
+
+* The register tables stay **unedited** — they are the claims as written before
+  anything ran, and rewriting them would destroy the thing that makes
+  pre-registration worth doing.
+* Outcomes are reported in a separate **Outcome reconciliation** section, with
+  every figure read from `experiments/results/*.json` rather than retyped from
+  prose.
+* Four categories, not two: `PASS`, `FAIL`, `NOT TESTED`, and **`not
+  reconciled`** — a claim whose experiment ran but whose target and measurement
+  cannot be compared as written. Collapsing that fourth case into any of the
+  other three would be a false report. Claim 2.6 is the clearest instance: the
+  target is in Dice and the experiment measured AUC.
+* A test asserts that every registered claim appears in the reconciliation with
+  one of those four verdicts, so the register cannot silently empty again.
+
+### Consequences
+
+* The honest tally is **8 PASS, 4 FAIL, 2 NOT TESTED, 8 not reconciled** of 22.
+  Eight unreconciled claims is a worse result than this project would like to
+  report, and reporting it is the point.
+* Four of the five claims carrying the blueprint's central premises — 1.2, 1.3,
+  1.5 and 3.3 — are FAIL. Stating that in one table, rather than leaving it to
+  be assembled from nine separate narrative sections, is what makes the result
+  reviewable.
+* Closing the eight unreconciled claims is tracked work, not a documentation
+  chore: each needs either a measurement or an explicit withdrawal.
+
+## ADR-0037 — The literature check, and what it cost
+
+**Status:** accepted · Research extension R2
+
+### Context
+
+This project ran for eight milestones and fifteen experiments with **no
+related-work section anywhere**. Not a thin one — none. Every finding was
+assessed against the blueprint and against its own controls, and never against
+what was already known.
+
+The check was finally run in R2. Two findings this repository had called
+publishable are already in the literature:
+
+* **BUSI duplicates and cross-class label conflicts.** Four independent sources
+  report them, three of them reporting the *same* count of 8 conflicting
+  groups that this project measured. One quantifies the leakage inflation at
+  0.019–0.026 macro-AUC.
+* **Quantum kernels losing to tuned classical baselines.** Established across 9,
+  58 and dozens of datasets, with the concentration mechanism given a theory
+  paper (Thanasilp et al., arXiv 2208.11060).
+
+### Decision
+
+* `docs/RESEARCH_ROADMAP.md` opens with a **Prior work** section, and both
+  findings are re-labelled **replications** rather than contributions.
+* Independent agreement is recorded as what it is — evidence the method is
+  sound — and explicitly not as novelty.
+* The project's own description is corrected to "an implementation study in
+  which four pre-registered premises were tested against matched controls and
+  all four failed, two of them reproducing published results".
+
+### Consequences
+
+* **The cost of checking late is the whole claim.** Had the literature been read
+  at Milestone 3, Module 1's and Module 3's experiments would have been designed
+  to extend known results rather than to rediscover them, at the same compute
+  cost and with a real contribution at the end.
+* One narrow claim survives, and only because R2 measured something the
+  published audits did not: leakage inflation is **capacity-dependent**, running
+  from 0.000 for an 18-feature logistic regression to 0.072 for 1-NN on pixels
+  *within the same dataset*. The published figure is a single per-dataset
+  number. If that holds for deep models, the field's summary statistic is the
+  wrong shape.
+* A related-work check is now the **first** step of any further experiment here,
+  not the last. This ADR exists so the order is not repeated.
+
+---
+
+## ADR-0038 — The last open claim is closed, against this project's interest
+
+**Date:** 2026-12-23
+**Status:** Accepted
+**Supersedes the open conditional in:** ADR-0037
+
+### Context
+
+ADR-0037 ended on a conditional. R2 had measured leakage inflation on BUSI
+ranging from 0.000 (18-feature logistic regression) to 0.072 (1-NN on raw
+pixels), where the published audits report a single per-dataset figure of
+0.019–0.026. That ADR recorded: *"If that holds for deep models, the field's
+summary statistic is the wrong shape."*
+
+That conditional was the only unclaimed finding left in the project. It was
+also the only thing standing between this work and the conclusion that every
+empirical result here reproduces or confirms someone else's.
+
+### Decision
+
+Test it, on the model class the published figure is actually quoted about, and
+record whatever comes back.
+
+R3 (`experiments/r3_deep_leakage.py`) trained a 285,569-parameter CNN at 64×64
+over 30 paired seeds. A validity check came first: mean train ROC-AUC 0.9994
+confirms the network memorises, which is the precondition for the experiment to
+mean anything.
+
+**Result: inflation +0.0218, 95% BCa [+0.0053, +0.0372],** *d_z* 0.477,
+Wilcoxon p = 0.0155, naive higher in 20 of 30 seeds.
+
+### Consequences
+
+* **The conditional fails.** +0.022 sits in the middle of the published
+  0.019–0.026. The audits are **confirmed, not corrected**. ADR-0037's
+  surviving claim is withdrawn.
+* **The capacity framing in ADR-0037 was wrong**, and that error is this
+  project's own. The CNN (+0.022) lands *below* 5-NN (+0.030) despite having
+  285k parameters against zero. The axis is not capacity; it is how directly a
+  model can match a test image to a stored one. Pixel-space nearest-neighbour
+  does that most literally.
+* **What survives is narrow and is recorded as such:** inflation spans
+  0.000–0.072 across model classes on one dataset, which a single figure does
+  not express. That is a refinement of someone else's result — a dataset-card
+  note, not a paper.
+* **No unclaimed finding remains in this project.** Every empirical result
+  either reproduces or confirms published work. Three experiments were run
+  specifically to overturn that conclusion and none did.
+* **A pre-registration for R3 was drafted and abandoned**, deliberately. A
+  2-seed timing probe had already been run to size the job, so a dated document
+  claiming the predictions were registered beforehand would have been
+  backdating them; a disclosure line in the body does not repair that. The
+  predictions were stated in conversation before the run instead, and all three
+  held, including the one that capped the contribution. A register that is
+  sometimes backdated is worth less than no register.
+
+---
+
+## ADR-0039 — The command centre grid starts at the viewport height, never equals it
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+An Impeccable design critique, run as two isolated assessments, independently
+found the same defect from two directions. Verified directly afterwards: at
+1280x800 with a scan analysed, the command centre's computed
+`grid-template-rows` was **`0px 0px 780.062px`**.
+
+All four module panels had **zero height**, the page did not scroll, and the
+product rendered as the session report alone.
+
+The cause was a pair of reasonable decisions that were wrong together. The grid
+carried `h-full`, pinning it to the viewport. The third row was `auto`, because
+the report is prose and should not scroll inside a fraction of the screen —
+that reasoning was sound and is preserved. But a viewport-height grid has to
+find the report's ~780px somewhere, and the two `minmax(0, Nfr)` rows have a
+floor of zero, so they paid the whole bill. The `min-h-64` / `min-h-80` floors
+on each panel were explicitly cancelled by `xl:min-h-0`.
+
+It appeared **only after a scan had been analysed**. Empty, the layout was
+correct at every size, which is why it survived eight milestones and a
+nine-test end-to-end suite: every existing test asserted content, never
+geometry. 1280x800 and 1440x900 are the two commonest laptop sizes, so the
+primary audience — a reviewer opening this on their own machine — was the group
+most likely to see nothing.
+
+### Decision
+
+`min-h-full`, never `h-full`: the grid starts at the viewport height and grows
+past it, and `main` scrolls. Both module rows are bounded at **both** ends,
+`minmax(22rem, 34rem)` and `minmax(26rem, 38rem)`.
+
+The floor is what the report can never take back. The ceiling matters too: an
+unbounded `1fr` in a grid with no definite height resolves to the tallest
+panel's full content — measured at 1047px per row, giving a 2906px page — which
+fixes the defect by abolishing the dashboard. Bounding both ends keeps four
+panels legible together and still lets the report be prose.
+
+Panel wrappers carry real floors (`xl:min-h-[22rem]`, `xl:min-h-[26rem]`) rather
+than `xl:min-h-0`.
+
+### Consequences
+
+* Measured after the fix, 1280x800: rows `544px 608px 780px`; panel bodies show
+  503–567px of content where they showed **24px** before. 1440x900 and
+  1920x1080 give the same 544/608. Mobile is unchanged: one column, auto rows,
+  no horizontal overflow.
+* The page now scrolls at 1280x800 (1964px). That is a deliberate trade: the
+  command centre is no longer guaranteed to be one screen, because at 800px it
+  never honestly was.
+* `frontend/e2e/layout.spec.ts` asserts a 340px floor for all four panels at
+  three sizes, and that each heading can be scrolled into view. **The test was
+  verified against the defect**: with the old classes restored all four cases
+  fail, and they pass with the fix. A regression test that has never seen the
+  bug is an assumption.
+* The wider lesson is the gap this exposed, not the CSS. 1,149 tests asserted
+  what the interface *said* and none asserted what it *looked like*, so a state
+  in which the product was invisible was fully green.
+
+---
+
+## ADR-0040 — The key-rate curve names its channel, because it can only ever be the honest one
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+The Impeccable critique found a contradiction inside the panel that carries
+this platform's central argument. With a photon-number-splitting attack
+selected, the Security panel's header read `Aborted · QBER blind` above the
+session's own QBER, while roughly 200px below, a caption read *"QBER is still
+only 6.9%"* — a number belonging to a different channel entirely.
+
+The curve query was keyed on `maxDistanceKm` alone and so never refetched, but
+refetching was never the fix. `ChannelConfig` carries distance, loss, detector
+efficiency, dark counts, misalignment and error-correction inefficiency. **It
+has no attacker in it.** `analytic_rate` computes the protocol's shape with no
+sampling, deliberately, because a curve built from sampled sessions would be
+dominated by finite-key noise at these rates (`security.py`, `key_rate_curve`).
+
+So the curve is the honest channel and cannot be made into anything else
+without inventing physics the module does not model. The science was right.
+The interface simply did not say which channel the reader was looking at.
+
+That makes this worse than an ordinary labelling bug. ADR-0004 commits the
+platform to provenance as a type, enforced by a Pydantic wrapper, a contract
+test and a single renderer. The one number on screen with no scope attached was
+inside the panel arguing that every number has one.
+
+### Decision
+
+Say what the curve is, in three places, strongest first.
+
+1. **The heading** — `Key rate · distance · honest channel`. Always, not only
+   under attack: a reader who arrives at the chart first must not have to find
+   the caption to learn what channel it describes.
+2. **A correction above the chart**, shown only when the executed session used
+   an attack: *"This curve is not the session you just ran."* It names the
+   attack that was actually run, taken from the session result rather than the
+   dropdown, so changing the dropdown after a run cannot relabel it. It sits
+   **above** the figure, matching the benchmark panel's conclusion-then-chart
+   pattern; below the chart it fell under the panel's scroll fold.
+3. **The caption**, rescoped to *"With no eavesdropper, the link stops
+   producing key between 175 and 190 km…"*, so the 6.9% can no longer be read
+   as the session's.
+
+The chart also marks the executed session's distance with a dotted rule
+labelled `session`, opposite the `cutoff` label so the two never collide — the
+reader can at least locate their own run on the axis they chose.
+
+The correction appears **only** when a session ran under attack. Showing it
+always would add a fifth standing caveat to a panel the same critique faulted
+for restating the same warning three to five times, and would train the reader
+to skip it.
+
+### Consequences
+
+* Verified against a real PNS session at 150 km. The panel now reads: header
+  `Aborted · QBER blind`, heading `KEY RATE · DISTANCE · HONEST CHANNEL`, the
+  correction naming the photon-number-split session, then the chart, then the
+  rescoped caption. Measured: correction at 29px, figure at 109px.
+* `frontend/e2e/security-curve.spec.ts` holds four tests, including one that
+  asserts the correction's box sits above the figure's. **Verified against the
+  defect**: with the heading, correction and caption scope removed, three fail;
+  the fourth is the negative control and passes in both states, which is what a
+  negative control is for.
+* The curve query is still keyed on distance alone. That is now correct rather
+  than merely tolerated: the response genuinely does not depend on the attack,
+  and ADR-0040 is the reason it does not need to.
+* What this does **not** do is show the attacked channel's own key-rate curve.
+  That would need an attacker in the analytic model, which is real physics work
+  and is not claimed here. The attack remains visible only in the session
+  result, and the panel now says so in as many words.
+
+---
+
+## ADR-0041 — A scroll container is focusable while it scrolls, and only while it scrolls
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+The Impeccable critique found seven `overflow: auto` containers with
+`tabindex: null`. A `div` that scrolls takes the mouse wheel and ignores the
+keyboard, and nothing inside these particular containers is focusable unless
+the content happens to hold a control, so everything below the fold could not
+be reached without a pointer at all.
+
+The panels are deliberately capped in height (ADR-0039), which makes the hidden
+fraction large rather than incidental. Measured at 1280x800 with a scan loaded:
+the diagnostics body showed 503px of 962px, molecular screening hid 460px, the
+ranked-candidates table hid 540px. Between a half and three quarters of every
+panel was pointer-only.
+
+This fails WCAG 2.1.1 (Keyboard). It is also the second half of ADR-0039's
+defect: at 1280x800 a keyboard user could reach none of the four modules —
+the panels had no height, and what height they had was unreachable.
+
+### Decision
+
+`tabindex="0"` on the scroll container. The browser then gives arrow keys,
+Page Up/Down, Home and End for free; no key handler is written or needed.
+
+The decision worth recording is the word **while**. The attribute is applied
+only when the element actually overflows, through `lib/useScrollable.ts`, which
+measures on resize (`ResizeObserver` on the element *and* its first child,
+since a container's own box does not change when its contents grow) and on
+content change (`MutationObserver`). A tab stop that cannot scroll is a dead
+stop: it costs a keypress and does nothing. Five of them in a row would be the
+same species of noise the same critique faulted this interface for elsewhere,
+and the empty states are common — three of the nine containers do not overflow
+on a freshly loaded page.
+
+Three further choices:
+
+* **`role="group"`, not `role="region"`.** A region is a landmark. Five more
+  landmarks would bury the three the page actually has.
+* **Named `"<panel>, scrollable"`**, so focus announces what was reached and
+  why it is focusable, rather than an anonymous group.
+* **No local focus ring.** The first implementation added
+  `focus-visible:-outline-offset-2` per element; the global `:focus-visible` in
+  `index.css` already gives every element the house ring, won on specificity,
+  and the local override would only have made these containers inconsistent
+  with every other control. It was removed.
+
+`<main>` takes the ref and the `tabIndex` but **not** the hook's role: it is
+the `main` landmark and must stay one.
+
+### Consequences
+
+* Verified with real keypresses, not `element.focus()`. A programmatic focus
+  would pass against a build where Tab never arrives, which is the bug. Tab
+  reaches `Security, scrollable` in natural order; `End` scrolls it to its
+  maximum; `Home` returns it to 0; `:focus-visible` matches with a 2px solid
+  accent outline.
+* Measured on a loaded page: nine containers, nine consistent — every one that
+  scrolls is focusable and named, the one that does not is neither.
+* The dynamic path works: diagnostics and twin start non-focusable on an empty
+  page and become focusable when a scan produces content, which is the
+  `MutationObserver` doing its job.
+* `frontend/e2e/keyboard.spec.ts` asserts the biconditional in both
+  directions, that Tab and End actually work, that the ring is visible, and
+  that none of these became landmarks. **Verified against the defect**: with
+  the hook detached from the panel body, three of the four fail.
+* jsdom has neither observer and reports `scrollHeight` as 0, so the hook
+  feature-detects and the unit suite sees a non-overflowing container. This is
+  a browser behaviour and the browser tests are what cover it.
+
+---
+
+## ADR-0042 — Contrast is a token contract, and the contract is tested
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+The Impeccable critique reported `--qdt-ink-3` at 4.20:1 on surface-1 and
+3.91:1 on surface-2, failing WCAG AA on 69 elements. The token's own comment
+read `4.20:1 tertiary — large text only`, so the value was not an accident: it
+was a contract. The contract was simply not kept. `text-ink-3` is used for 11px
+body copy throughout, and the elements it failed on include **every
+scientific-integrity disclaimer** and the accuracy confidence interval
+`[0.736 – 0.876]`. The sentences that most need reading were the hardest to
+read, in a platform whose argument is that it tells you what it does not know.
+
+Measuring every token against every surface, rather than only the pair that was
+reported, found something worse that no screenshot would show. **The light
+theme declares the status washes but never the status colours.** It therefore
+inherited the dark theme's, and amber tuned for a near-black panel was landing
+on white:
+
+| light theme | measured | required |
+|---|---|---|
+| `--qdt-warning` on white | **1.82:1** | 4.5:1 |
+| `--qdt-serious` on white | **2.46:1** | 4.5:1 |
+| `--qdt-good` on white | **3.03:1** | 4.5:1 |
+| `--qdt-critical` on white | **4.41:1** | 4.5:1 |
+
+Assessment B measured the dark theme only, which is why this was not in the
+report. The light theme is the *report* theme — the one a reader switches to in
+order to print or to read the thing carefully.
+
+`--qdt-critical` also failed in the dark theme at 4.00:1 on surface-1 and
+3.65:1 on its own wash, which is where `StatusPill` always paints it.
+
+### Decision
+
+Raise the failing tokens, keeping each one's hue and saturation and walking
+only its lightness until it clears 4.5:1 against **the worst surface it can
+land on** — which for every status colour is its own wash, since the wash
+lightens the surface beneath it.
+
+| token | theme | was | now | worst case |
+|---|---|---|---|---|
+| `--qdt-ink-3` | dark | `#6b7f85` | `#7e9297` | 4.58:1 |
+| `--qdt-critical` | dark | `#dc3c3d` | `#e46667` | 4.55:1 |
+| `--qdt-ink-3` | light | `#5c7076` | `#5a6d73` | 4.58:1 |
+| `--qdt-good` | light | *inherited* | `#006c10` | 5.63:1 |
+| `--qdt-warning` | light | *inherited* | `#8d6202` | 4.57:1 |
+| `--qdt-serious` | light | *inherited* | `#b7450f` | 4.57:1 |
+| `--qdt-critical` | light | *inherited* | `#cd2526` | 4.56:1 |
+
+The light `good` value was already implied by the wash sitting under it
+(`rgba(0, 108, 16, 0.10)`), which is evidence the light status palette was
+intended and simply never written.
+
+`--qdt-ink-3`'s contract changes with it: no longer "large text only", which
+was unenforceable and unenforced, but AA at any size.
+
+No component changed. Every status colour is painted as `text-<status>` on its
+own wash; none is used as a solid fill under `--qdt-ink-inverse`, so raising
+them was safe to do at the token layer alone.
+
+### Consequences
+
+* `src/design/contrast.test.ts` asserts the contract where it is made: it
+  parses `index.css`, **models the light theme's inheritance of the dark one**
+  — without that it cannot see this bug at all — and checks every text token
+  against every surface and every status colour against its own wash. 20 cases.
+  **Verified against both defects**: restoring the old `ink-3` fails with
+  `dark: --qdt-ink-3 on --qdt-surface-1 is 4.20:1`; deleting the light status
+  colours fails with `the light theme must declare --qdt-good, not inherit the
+  dark one`.
+* Verified in the browser as well as in the tokens, since tokens are not
+  pixels: a walker over all ~1,240 elements computing each one's effective
+  background through its translucent ancestors reports **0 failures in both
+  themes** with a scan loaded. The walker was itself checked by raising the
+  threshold to an impossible 9:1, where it reports 431.
+* A first browser run reported 5 light-theme failures painted in the *dark*
+  theme's ink. They were measured inside the 150ms `color` transition the theme
+  toggle animates. Re-measured after settling: 0. Worth recording because an
+  automated contrast audit that samples during a theme change will lie.
+* The light theme now looks different, and that is the point: amber at 1.82:1
+  was not a style, it was unreadable text.
+* AA, not AAA. 4.5:1 is the commitment; the measured values sit just above it
+  by construction rather than comfortably above it.
+
+---
+
+## ADR-0043 — An arrow can be real and still have carried nothing
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+`PipelineLink.status` had two values, and its own docstring already said what
+they meant:
+
+> A link is `connected` only when the source module's output for *this scan*
+> is genuinely the input to the target.
+
+`_links()` ignored that. It returned a module-level constant, so the arrow from
+the dendritic segmenter to the twin was reported `connected` on every report
+ever served, with the detail *"The twin **is** reconstructed from the mask this
+analysis produced — the same file on disk, not a copy or a re-run."*
+
+On a scan where the segmenter localised nothing, that sentence was false. The
+report asserted a mask that did not exist, directly above a twin panel
+correctly reporting `No geometry · there is no mask to reconstruct from`. It
+was also false, more mildly, on every analysed scan before the twin was
+actually built — which is the default state of every report, since the twin is
+built on demand.
+
+This is the worst place in the platform for a false claim. Three of the
+blueprint's four arrows do not exist, and this component's entire purpose is to
+say so; the fourth arrow is the only thing the report asserts, and therefore
+the only claim that can discredit it. The one honest claim became, in the one
+state where it mattered, the one false one.
+
+The same error was captured in `report-analysed.json`, a fixture with outcome
+`analysed` and the twin arrow `connected`, so the frontend tests asserted the
+bug was correct.
+
+### Decision
+
+Three states, because two conflated two different facts — *does this arrow
+exist* and *did it carry anything here*:
+
+| status | meaning | line |
+|---|---|---|
+| `connected` | the source's output for this scan is the target's input, now | solid, accent |
+| `available` | the arrow is implemented; nothing crossed it in this session | dotted, ink-2 |
+| `not_connected` | there is no such relationship | dashed, ink-3 |
+
+The twin arrow resolves against the report's outcome: `reconstructed` →
+`connected`, `analysed` → `available` ("Real, and not exercised here"),
+`no_lesion_localised` → `available` ("Real, and there was nothing to carry").
+The other three arrows are unconditional — nothing a scan does can connect
+them — so they stay a constant and the twin arrow moved out of it.
+
+The no-mask wording does **not** repeat the segmenter's 3.1% empty-mask rate.
+The first draft did, on the grounds that this is a second place a reader could
+read an empty result as a clean scan -- and an existing end-to-end test caught
+it, because the phrase then appeared twice in one report. The twin's own note
+sits directly above this section and already carries the caveat, so the link
+points at it instead. Repeating it would have added a fifth standing disclaimer
+to a report the same critique already faulted for restating one caveat three to
+five times.
+
+Two choices worth recording:
+
+* **`available` is grouped with `connected`, not with `not_connected`.** The
+  fact a reader of this report most needs is that the arrow is real. Rendering
+  it like "no relationship" would destroy the one distinction the component
+  exists to draw.
+* **The footer now reports two numbers, not one.** It read "{connected} of 4
+  links are implemented", which conflated a property of the platform with a
+  property of the session. Counting only `connected` would say "0 of 4
+  implemented" on a no-lesion scan and understate the platform exactly as badly
+  as the old text overstated it. It now reads "1 of 4 links are implemented,
+  and none carried data in this session".
+
+### Consequences
+
+* Verified end to end against the real models, not a stub: analysing
+  `malignant (10).png`, on which the segmenter localises nothing, returns
+  `outcome: no_lesion_localised`, `status: available`, and a detail beginning
+  "Real, and there was nothing to carry."
+* `TestTheTwinArrowResolvesAgainstTheOutcome` tests the mapping directly, with
+  no scan involved. The integration tests can only exercise whichever outcome
+  the stub frame produces, and the outcome that carried the bug is the one they
+  skip — so the regression had to be covered somewhere it cannot hide behind a
+  fixture.
+* `PipelineDiagram.test.tsx` covers the rendering, including that the three
+  states have three different line treatments, so the distinction survives
+  greyscale, colour blindness and a printout.
+* **Verified against the defect at both layers.** Restoring the constant fails
+  three backend tests; restoring the two-way render fails two frontend tests.
+* `test_frontend_parity.py` now also checks `LINK_STATES` against
+  `PipelineLink.status`, for the same reason it already checked the provenance
+  enum: these are the values the interface uses to make claims, and drift
+  between them mislabels data.
+* The stale fixture was corrected. A fixture that encodes a bug makes every
+  test reading it an assertion that the bug is correct.
+
+---
+
+## ADR-0044 — Every figure names the model that produced it, and the rail names whose run it shows
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+The Impeccable critique reported the provenance rail as wrong in two ways:
+`MODEL` read `—` after a successful scan, and `RUN` was silently reassigned by
+whichever module published last. Both were real, and tracing them found a third
+that was worse.
+
+**`MODEL —` was not a display bug.** `/api/diagnostics/analyse` created its run
+row before touching the segmenter — the run id is what names the directory it
+segments into — and never came back to fill the field in. Every analysis the
+platform has ever served recorded `model_version: null`. The rail reads that
+field, so the one question a provenance rail exists to answer was unanswered in
+the state where a reader would ask it. The route already computed the model
+version two hundred lines later for the segmentation payload; it simply never
+put it on the run.
+
+**`RUN` reassignment is by design**, and the design is defensible: the rail
+answers "what produced what is on screen", and the last module to compute is
+the one that produced the newest thing on screen. What was not defensible was
+being silent about it. The id changed whenever another panel recomputed, with
+nothing saying which panel that was.
+
+**The third, found while fixing the first two:** `ClassificationData` carried
+no model version at all. The segmentation beside it had always named its model.
+So the platform's most consequential figure — the verdict and its confidence,
+`Suspicious 0.662` — was the one figure with no model attached to it anywhere
+in the response, the database, or the interface.
+
+### Decision
+
+* `runs.record_model_version(session, run, version)` lets a route name its
+  model once it has used it, updating the row and returning an updated
+  `RunMeta`. The diagnostics route calls it immediately after segmenting.
+* `ClassificationData.model_version` is required, and the verdict renders it
+  directly beneath the number it produced — not only on the rail, because the
+  rail shows whichever module published last. On a session where the security
+  panel has since run, the rail's model is not the one that produced that
+  verdict. The figure carries its own provenance, which is what ADR-0004
+  commits this platform to.
+* `publishRun(run, source)` carries a `RunSource`, and the rail's run field is
+  labelled `Run · Diagnostics` or `Run · Security` rather than a bare `Run`.
+  Last-write-wins is only honest if the rail says whose write won.
+* The model field gets the hover treatment the run id already had. Versions
+  carry what they were trained on, so they run long —
+  `unet-v1-busi-deduplicated-train-split` is 37 characters. Measured in the
+  browser: it needs 266px and is **not** truncated at 1280px or above; at
+  768px, the narrowest width where the rail's fields are shown at all, 208px
+  of it is visible (78%). Below that the fields are hidden entirely, so the
+  hover is insurance for one narrow band rather than the common case.
+
+An em dash in `MODEL` now means one thing — nothing has run — where it used to
+mean that *or* "a run that did not record its model", and the second was the
+common case.
+
+### Consequences
+
+* Verified against the live API with real adapters: `run.model_version` is
+  `unet-v1-busi-deduplicated-train-split` where it was `null`,
+  `classification.model_version` is `dnm-v1-busi-predicted-masks` where the
+  field did not exist, and the two are correctly different models.
+* Confirmed in the browser against the running app, which is what the earlier
+  round could not do: with a no-lesion scan the rail read `Run · Diagnostics`
+  and `unet-v1-busi-deduplicated-train-split`, the report's twin arrow
+  rendered `REAL · UNUSED HERE`, and after a QKD session the rail moved to
+  `Run · Security` and `bb84-decoy-v1` while the verdict on screen went on
+  naming `dnm-v1-busi-predicted-masks`. That last pair is the whole point: the
+  rail had moved on, and the figure had not lost its provenance.
+* `TopRail.test.tsx` and `TestEveryFigureNamesTheModelThatProducedIt` cover
+  both. **Verified against the defects**: removing the `record_model_version`
+  call fails the backend test; removing the source from the rail's label fails
+  two frontend tests.
+* The test asserting the segmenter's and classifier's versions differ skips
+  under stub adapters, which report `unknown` for both. That is a property of
+  the real models, not of the contract, and asserting it under stubs would be
+  asserting something the run cannot know.
+* Three diagnostics fixtures gained `model_version`. The frontend schema is
+  strict, so it rejected them until they did — which is the behaviour that
+  schema was written for.
+* The rail still shows one run among four modules. That is now stated rather
+  than hidden, but it is not solved: a reader wanting the security run while
+  the diagnostics panel published last must read it from that panel. Solving
+  it properly means four rails or a run picker, and neither is worth the space
+  on a 48px rail.

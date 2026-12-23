@@ -3,6 +3,7 @@ import { Check, Minus, X } from 'lucide-react'
 import { QuantityValue } from '@/components/provenance/QuantityValue'
 
 import type { Screening } from './schemas'
+import { useScrollable } from '@/lib/useScrollable'
 
 /**
  * The ranked candidates, with the answer beside each one.
@@ -43,6 +44,7 @@ function Verdict({ label }: { label: number | null | undefined }) {
 }
 
 export function RankingTable({ screening }: { screening: Screening }) {
+  const table = useScrollable<HTMLDivElement>('Ranked candidates table')
   const hits = screening.compounds.filter((c) => c.knownLabel === 1).length
   const shown = screening.compounds.length
 
@@ -80,7 +82,11 @@ export function RankingTable({ screening }: { screening: Screening }) {
         .
       </p>
 
-      <div className="max-h-64 overflow-auto">
+      <div
+        ref={table.ref}
+        {...table.props}
+        className="max-h-64 overflow-auto"
+      >
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
             The {shown} highest-ranked candidates for {screening.target} under the{' '}

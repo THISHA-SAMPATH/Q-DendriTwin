@@ -4,6 +4,8 @@ import { ReportPanel } from '@/features/report/ReportPanel'
 import { SecurityPanel } from '@/features/security/SecurityPanel'
 import { TwinPanel } from '@/features/twin/TwinPanel'
 
+import { useScrollable } from '@/lib/useScrollable'
+
 import { RunProvider } from './RunProvider'
 import { useRun } from './runContext'
 import { TopRail } from './TopRail'
@@ -28,14 +30,14 @@ import { useReady } from './useReady'
  * placeholder figure, which is deliberate — see components/ui/EmptyState.tsx.
  */
 function Rail() {
-  const { run } = useRun()
+  const { run, runSource } = useRun()
   const ready = useReady()
 
   // Undetermined while the first request is in flight, so the rail shows
   // "not connected" rather than flashing a red "unreachable" on every load.
   const reachable = ready.isPending ? null : ready.isSuccess && ready.data.ready
 
-  return <TopRail run={run} backendReachable={reachable} />
+  return <TopRail run={run} runSource={runSource} backendReachable={reachable} />
 }
 
 export function CommandCentre() {
@@ -47,11 +49,18 @@ export function CommandCentre() {
 }
 
 function CommandCentreLayout() {
+  // The page scroller, now that the grid can grow past the viewport (ADR-0039).
+  // It takes the ref and the tabIndex but NOT the hook's `role="group"`: this
+  // element is the `main` landmark and must stay one.
+  const page = useScrollable<HTMLElement>('Command centre')
+
   return (
     <div className="flex h-full flex-col bg-plane">
       <Rail />
 
       <main
+        ref={page.ref}
+        tabIndex={page.overflows ? 0 : undefined}
         className="min-h-0 flex-1 overflow-auto p-2"
         aria-label="Command centre"
       >
@@ -63,28 +72,39 @@ function CommandCentreLayout() {
 
         <div
           className={[
-            'grid h-full min-h-0 gap-2',
+            // `min-h-full`, never `h-full`. The report row is content-sized,
+            // and a grid pinned to the viewport height has to take that space
+            // from somewhere: with `h-full` the two fraction rows absorbed the
+            // whole deficit and resolved to 0px at 1280x800, so a session that
+            // had actually produced a result rendered as the report alone with
+            // all four module panels gone and no way to scroll to them. The
+            // grid now starts at the viewport height and grows past it; `main`
+            // scrolls. See ADR-0039.
+            'grid min-h-full gap-2',
             // Narrow: one column, twin first.
             'grid-cols-1 grid-rows-[auto]',
-            // Wide: 12-column grid, twin given the most area. The third row
-            // is content-sized: the report is prose and should not be given a
-            // fraction of the viewport it then scrolls inside.
-            'xl:grid-cols-12 xl:grid-rows-[minmax(0,5fr)_minmax(0,7fr)_auto]',
+            // Wide: 12-column grid, twin given the most area. Both module
+            // rows are bounded at each end. The floor is what the report can
+            // never take back; the ceiling keeps a dashboard rather than a
+            // long page, since an unbounded `1fr` in a grid with no definite
+            // height resolves to the tallest panel's full content (1047px per
+            // row, measured) and the four modules stop fitting together.
+            'xl:grid-cols-12 xl:grid-rows-[minmax(22rem,34rem)_minmax(26rem,38rem)_auto]',
           ].join(' ')}
         >
-          <div className="order-2 min-h-64 xl:order-1 xl:col-span-7 xl:row-span-1 xl:min-h-0">
+          <div className="order-2 min-h-64 xl:order-1 xl:col-span-7 xl:row-span-1 xl:min-h-[22rem]">
             <DiagnosticsPanel />
           </div>
 
-          <div className="order-3 min-h-64 xl:order-2 xl:col-span-5 xl:row-span-1 xl:min-h-0">
+          <div className="order-3 min-h-64 xl:order-2 xl:col-span-5 xl:row-span-1 xl:min-h-[22rem]">
             <SecurityPanel />
           </div>
 
-          <div className="order-1 min-h-80 xl:order-3 xl:col-span-7 xl:row-span-1 xl:min-h-0">
+          <div className="order-1 min-h-80 xl:order-3 xl:col-span-7 xl:row-span-1 xl:min-h-[26rem]">
             <TwinPanel />
           </div>
 
-          <div className="order-4 min-h-64 xl:col-span-5 xl:row-span-1 xl:min-h-0">
+          <div className="order-4 min-h-64 xl:col-span-5 xl:row-span-1 xl:min-h-[26rem]">
             <PharmacologyPanel />
           </div>
 

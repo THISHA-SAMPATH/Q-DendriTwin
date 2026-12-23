@@ -4,14 +4,21 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { cn } from '@/lib/utils'
+import type { RunSource } from './runContext'
 import type { RunMeta } from '@/types/provenance'
 
 /**
  * The persistent 48px rail.
  *
  * Its job is traceability: every screenshot of this application carries the run
- * id, the commit, the model version and the measured latency, so any figure a
- * reader sees can be traced back to a reproducible run.
+ * id, the commit, the model version and the seed, so any figure a reader sees
+ * can be traced back to a reproducible run.
+ *
+ * With four modules publishing into one slot, "a run" was ambiguous and the
+ * rail did not admit it -- the id changed whenever another panel recomputed,
+ * and nothing said which panel that was. The run field now names its source,
+ * because the first question anyone asks a provenance rail is "which run?"
+ * and an unlabelled id does not answer it. See ADR-0044.
  */
 
 function Field({
@@ -44,11 +51,17 @@ function Field({
 
 export interface TopRailProps {
   run?: RunMeta | null
+  /** Which module produced `run`. Shown beside the id, never implied. */
+  runSource?: RunSource | null
   /** Whether the API is reachable. Unknown until Milestone 2 ships the backend. */
   backendReachable?: boolean | null
 }
 
-export function TopRail({ run = null, backendReachable = null }: TopRailProps) {
+export function TopRail({
+  run = null,
+  runSource = null,
+  backendReachable = null,
+}: TopRailProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
 
   useEffect(() => {
@@ -98,12 +111,26 @@ export function TopRail({ run = null, backendReachable = null }: TopRailProps) {
             not readable anyway. Eight characters is enough to find the row,
             and the full id stays available on hover and in the API response. */}
         <Field
-          label="Run"
+          label={runSource ? `Run · ${runSource}` : 'Run'}
           value={run ? run.runId.slice(0, 8) : '—'}
           title={run?.runId}
         />
         <Field label="Commit" value={run?.gitSha?.slice(0, 7) ?? '—'} />
-        <Field label="Model" value={run?.modelVersion ?? '—'} />
+        {/* An em dash here used to mean two different things -- no run at all,
+            and a run that did not record its model -- and the second was the
+            common case. The second no longer happens (every route that uses a
+            model now records it), so a dash means only "nothing has run". */}
+        {/* Model versions carry what they were trained on, so they run long:
+            `unet-v1-busi-deduplicated-train-split` is 37 characters and needs
+            266px. Measured, it does not truncate at 1280px and shows 78% of
+            itself at 768px, the narrowest width where these fields appear at
+            all. The full value is on hover, the same treatment the run id
+            gets, and in the API response. */}
+        <Field
+          label="Model"
+          value={run?.modelVersion ?? '—'}
+          title={run?.modelVersion ?? undefined}
+        />
         <Field label="Seed" value={run ? String(run.seed) : '—'} />
       </div>
 

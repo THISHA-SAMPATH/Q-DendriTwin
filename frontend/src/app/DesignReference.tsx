@@ -12,6 +12,7 @@ import { StatusPill } from '@/components/ui/StatusPill'
 import { PROVENANCE, type Provenance } from '@/types/provenance'
 
 import { TopRail } from './TopRail'
+import { useScrollable } from '@/lib/useScrollable'
 
 /**
  * The living design reference.
@@ -53,11 +54,16 @@ const SAMPLE_UNITS: Record<Provenance, { value: number; unit: string; note: stri
 }
 
 export function DesignReference() {
+  const body = useScrollable<HTMLDivElement>('Design reference')
   return (
     <div className="flex h-full flex-col bg-plane">
       <TopRail />
 
-      <div className="min-h-0 flex-1 overflow-auto p-3">
+      <div
+        ref={body.ref}
+        {...body.props}
+        className="min-h-0 flex-1 overflow-auto p-3"
+      >
         <div className="mx-auto max-w-5xl space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div>

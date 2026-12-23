@@ -1,6 +1,7 @@
 import { QuantityValue } from '@/components/provenance/QuantityValue'
 
 import { ARMS, type Benchmark } from './schemas'
+import { useScrollable } from '@/lib/useScrollable'
 
 /**
  * The benchmark as a table.
@@ -11,6 +12,7 @@ import { ARMS, type Benchmark } from './schemas'
  * checking the claim actually needs.
  */
 export function BenchmarkTable({ benchmark }: { benchmark: Benchmark }) {
+  const table = useScrollable<HTMLDivElement>('Benchmark table')
   return (
     <details className="group">
       <summary
@@ -24,7 +26,11 @@ export function BenchmarkTable({ benchmark }: { benchmark: Benchmark }) {
         <span className="hidden group-open:inline">Hide table</span>
       </summary>
 
-      <div className="mt-2 max-h-56 overflow-auto">
+      <div
+        ref={table.ref}
+        {...table.props}
+        className="mt-2 max-h-56 overflow-auto"
+      >
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
             Mean ROC-AUC by kernel and training-set size, over{' '}

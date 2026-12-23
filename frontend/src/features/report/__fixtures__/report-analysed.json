@@ -61,8 +61,8 @@
       {
         "source": "dendritic_edge_ai",
         "target": "bio_digital_twin",
-        "status": "connected",
-        "detail": "Real. The twin is reconstructed from the mask this analysis produced -- the same file on disk, not a copy or a re-run. This is the only arrow in the blueprint's diagram where one module's output for a given scan is genuinely the next module's input."
+        "status": "available",
+        "detail": "Real, and not exercised here. This analysis produced a mask, and the twin is reconstructed from it on demand; none was requested for this scan, so nothing has crossed this arrow yet. It remains the only arrow in the blueprint's diagram that can carry a given scan's data at all."
       },
       {
         "source": "dendritic_edge_ai",

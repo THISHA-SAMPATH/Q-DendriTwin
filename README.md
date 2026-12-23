@@ -26,8 +26,8 @@ The headline results are negative or below target, and they are reported that
 way on purpose. A demonstration that only confirms its own blueprint is not
 evidence of anything.
 
-- **The quantum kernel lost.** Against classical controls on BACE-1 it lost
-  **all 120 paired comparisons**, and was relatively worst where data was
+- **The quantum kernel lost.** Against classical controls on BACE-1 it won
+  **6 of 480 paired comparisons** over 32 splits, and was relatively worst where data was
   scarcest — which is exactly where the blueprint expected an advantage. At six
   qubits the feature map is exactly classically simulable, so no advantage was
   available to find.
@@ -181,7 +181,7 @@ cd frontend ; npm run test:e2e
 ```
 
 Current: **644 passing** in the serve environment, **358** in the training
-environment, **128** unit on the front end, **9** end-to-end. Strategy and
+environment, **160** unit on the front end, **21** end-to-end. Strategy and
 layers are in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Documentation
@@ -191,7 +191,7 @@ layers are in [`docs/TESTING.md`](docs/TESTING.md).
 | [`PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | What is actually built, right now |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, module boundaries, API contracts |
 | [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) | Measured hardware, environments, constraints |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (32 ADRs) |
+| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (44 ADRs) |
 | [`SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) | What this project does not prove |
 | [`DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) | Datasets, licences, preprocessing |
 | [`EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Pre-registered claims and recorded outcomes |
@@ -199,6 +199,8 @@ layers are in [`docs/TESTING.md`](docs/TESTING.md).
 | [`DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Visual identity, tokens, components |
 | [`TESTING.md`](docs/TESTING.md) | Test layers and quality gates |
 | [`CHANGELOG.md`](docs/CHANGELOG.md) | Milestone history |
+| [`RESEARCH_ROADMAP.md`](docs/RESEARCH_ROADMAP.md) | Where this work stands against the literature, and what is not a contribution |
+| [`PRESENTATION.md`](docs/PRESENTATION.md) | Talk structure, question bank, and claims that must not be made |
 
 ## Licence and attribution
 

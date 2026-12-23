@@ -37,14 +37,27 @@ export function analysedRunId(scan: ScanState): string | null {
   return scan.status === 'none' ? null : scan.runId
 }
 
+/**
+ * Which module produced the run the rail is showing.
+ *
+ * The rail answers "what produced what is on screen", and with four modules
+ * publishing into one slot it could not: the id changed whenever another panel
+ * recomputed, with nothing on screen saying which panel that was. A reader
+ * asking a provenance rail "which run?" was shown an id and left to guess.
+ */
+export type RunSource = 'Diagnostics' | 'Security'
+
 export interface RunContextValue {
   run: RunMeta | null
-  publishRun: (run: RunMeta) => void
+  /** Where `run` came from, so the rail can name it rather than imply it. */
+  runSource: RunSource | null
+  publishRun: (run: RunMeta, source: RunSource) => void
   /**
    * The diagnostics scan currently on screen.
    *
    * Kept apart from `run` on purpose. `run` is last-write-wins across every
-   * module and answers "what produced what is on screen". This answers a
+   * module and answers "what produced the figures in the panel it names".
+   * This answers a
    * different and narrower question: "what can Module 4 reconstruct from".
    * Reusing `run` would break as soon as the twin published its own run — the
    * twin would then be asking the backend to reconstruct from itself, and get

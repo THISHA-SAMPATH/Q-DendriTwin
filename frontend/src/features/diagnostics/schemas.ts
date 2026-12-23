@@ -71,12 +71,17 @@ const classificationSchema = z
     label: z.string(),
     confidence: quantitySchema,
     latency_ms: quantitySchema,
+    //: The segmentation beside it has always named its model. This did not,
+    //: so the platform's most consequential figure -- the verdict and its
+    //: confidence -- was the one with no model attached to it anywhere.
+    model_version: z.string(),
     synthetic: z.boolean(),
   })
   .transform((c) => ({
     label: c.label,
     confidence: c.confidence,
     latencyMs: c.latency_ms,
+    modelVersion: c.model_version,
     synthetic: c.synthetic,
   }))
 

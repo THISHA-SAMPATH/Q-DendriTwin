@@ -250,3 +250,67 @@ Expected output: `environment OK`
   automatically (the sandbox blocks deletion at a drive root). They are harmless
   and can be deleted manually.
 - `README.md` at the repository root is currently a stub.
+
+---
+
+## 6. Design skills (added 2026-12-23)
+
+`CLAUDE.md` §6 names Impeccable, Taste and "animation skills" as tools to use
+"when available". **They were never available.** `.claude/skills/` was empty for
+Milestones 0–8 and there was no user-level skill directory, so every design
+decision in this project up to this point was made against the written design
+direction alone, with no design skill in the loop. That is recorded here rather
+than left implied.
+
+### What was evaluated
+
+Eight sources were proposed. Each was checked before anything was installed.
+
+| Source | Verdict |
+|---|---|
+| `pbakaus/impeccable` | **Real.** Apache-2.0, version 4.13.20. Installed, partially — see below. |
+| `anthropics/skills` → `frontend-design` | **Real.** Anthropic's own. Installed whole. |
+| `emiliodominguez/threejs-skills` | **Not found.** No such account or repository surfaced. Not installed. |
+| `Flaeren/immersive-3d-web` | **Not found.** Not installed. |
+| Blender connector | Not evaluated further: Blender is a ~1 GB install and no asset in this project needs modelling software. |
+| Motion | **Already a dependency** (`motion ^15.0.3`). No action. |
+| GSAP | Not installed. Nothing here needs timeline animation that Motion cannot do. |
+| Taste | **Ambiguous.** At least five unrelated repositories publish a skill by that name. Picking one would be a guess. Not installed. |
+
+Two of eight proposed sources do not exist, which is itself a reason to check
+such lists rather than install from them.
+
+### What was installed, and what was deliberately left out
+
+Both skills were cloned to a scratch directory, inspected, and copied in by
+hand. No `npx` installer was run and no remote script was executed.
+
+**`.claude/skills/frontend-design/`** — 2 files, 24 KB. Pure markdown. Complete.
+
+**`.claude/skills/impeccable/`** — 52 files, 533 KB. `SKILL.md` and the 41
+reference documents **only**.
+
+Three things were left out on purpose:
+
+1. **`scripts/`.** The launcher (`scripts/impeccable`) downloads a platform
+   binary over the network and executes it. It is checksum-verified against a
+   manifest and appears to be a legitimate design, but downloading and running
+   a binary is outside what this project does without the owner's explicit
+   decision.
+2. **Hooks.** The plugin ships `hooks.json` registering `SessionStart`,
+   `PostToolUse` on every `Edit|Write`, and `Stop`. Each runs that binary.
+   `.claude/settings.json` was not modified.
+3. **The other 120 MB** of the repository — Rust crates, a CLI, a browser
+   extension and plugin variants for eight other agents.
+
+### Consequence: roughly half the reference documents assume the binary
+
+21 of the 41 reference files call `scripts/impeccable`. Those commands — `live`,
+`generate`, `audit`, `visualize`, `document` and others — will not run as
+written. What does work is the design guidance itself: the critique rubric, the
+craft floor, and the direction documents for layout, typography, colour and
+motion. That is the part with value for this project, and it is inert.
+
+To get the full tool, the owner would install the plugin through Claude Code's
+own plugin system, which is a decision about running a downloaded binary on
+every file edit, not a decision for Claude to make.

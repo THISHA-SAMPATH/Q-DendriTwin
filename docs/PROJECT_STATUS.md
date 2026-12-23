@@ -1,7 +1,8 @@
 # Project Status
 
 **Last updated:** 2026-12-23
-**Current milestone:** 8 — Final quality and research audit (**complete**)
+**Current milestone:** 8 — Final quality and research audit (**complete**).
+Research extension **R1** under way; see `docs/RESEARCH_ROADMAP.md`.
 **Next milestone:** none. All eight milestones are built; what remains are the
 open items listed under "Known problems" and "Next actions", several of which
 are the owner's to decide.
@@ -247,7 +248,20 @@ The contract test caught a real violation on its first run
 (`MetaResponse.modules.milestone` was a bare `int`), which was resolved by
 adding the field to `BARE_NUMERIC_ALLOWLIST` with a stated reason.
 
-### Known problems after Milestone 2
+### Research standing
+
+R1–R3 settled the project's research position. The 32-seed rerun fixed an
+under-powered statistical report (Holm-corrected Wilcoxon p = 1.2e-08, where
+8 seeds could not go below 0.117). A literature check found that both headline
+results were already published. R3 then tested the one remaining opening — a
+285k-parameter CNN, 30 paired seeds, inflation +0.0218 [+0.0053, +0.0372] —
+and confirmed the published 0.019–0.026 range rather than correcting it.
+
+**No unclaimed finding remains.** See `docs/RESEARCH_ROADMAP.md` and ADR-0038.
+
+---
+
+## Known problems after Milestone 2
 
 1. **Vitest still has no setup file.** Unchanged from Milestone 1 and still
    unresolved. No frontend component tests can run.
@@ -588,8 +602,9 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 6. ~~Two of four panels are wired.~~ **Resolved.** All five panels read from
    the API as of Milestone 7: diagnostics, security, twin, pharmacology and the
    session report.
-7. **The quantum kernel does not work, and that is the finding.** It lost all
-   120 paired comparisons on BACE-1. Module 3 is complete as a *benchmark*; it
+7. **The quantum kernel does not work, and that is the finding.** It won 6 of
+   480 paired comparisons on BACE-1 over 32 splits (the 8-seed run reported a
+   clean 0 of 120; that sweep was partly small-sample luck — see R1). Module 3 is complete as a *benchmark*; it
    does not provide a useful screening method, and the platform should not be
    described as if it does.
 8. **A partial experiment run overwrote the published result once.** Caught by
@@ -611,9 +626,9 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 
 ## Next actions
 
-1. Owner: commit the Milestone 8 end-to-end work (Playwright, `frontend/e2e/`,
-   ADR-0035). Everything before it is committed: `c129248` (m4), `7f127aa` (m1
-   wiring), `804ebba` (m6 twin), `0dc9d70` (m7), `b13a84d` (m8 audit).
+1. Owner: commit the research work (R1–R3, `docs/RESEARCH_ROADMAP.md`,
+   `docs/PRESENTATION.md`, ADR-0038). Milestones 0–8 are all committed, the
+   last at `82fa1a1`.
 2. Owner: **read the BUSI licence at the publisher and record it** in
    `docs/DATA_PROVENANCE.md`. Blocking for any redistribution, publication or
    public repository; not blocking for local work.
@@ -649,7 +664,11 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 ### The headline, stated plainly
 
 The quantum kernel lost **120 of 120** paired comparisons against three
-classical controls, across five training-set sizes and eight splits. The
+classical controls, across five training-set sizes and eight splits.
+**Superseded by R1:** a 32-seed rerun gives 6 quantum wins of 480. The
+conclusion is unchanged and the statistics are far stronger, but the clean
+sweep was partly small-sample luck. The Milestone 5 record below is kept as it
+was written. The
 deficit is largest at the smallest training set (−0.114 vs RBF at n = 50,
 narrowing to −0.056 at full data), which is the opposite of the blueprint's
 small-data premise. The mechanism is measured, not guessed: at six qubits the

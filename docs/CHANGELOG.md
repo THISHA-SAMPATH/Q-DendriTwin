@@ -7,6 +7,152 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — R3: the deep-model arm, which closed the last opening
+
+The one claim the literature did not already contain, tested and settled against
+this project's interest.
+
+### Added
+
+- `experiments/r3_deep_leakage.py` — a 285k-parameter CNN that demonstrably
+  memorised (mean train ROC-AUC **0.9994**), over 30 paired seeds, 37.7 min CPU.
+
+  **Result: +0.0218 AUC** [+0.0053, +0.0372], *d_z* 0.48, Wilcoxon p = 0.0155,
+  naive higher in 20 of 30 seeds. That is almost exactly the middle of the
+  published **0.019–0.026** range.
+
+### Changed — the last candidate contribution is withdrawn
+
+- R2 had suggested the published single-figure leakage estimate might be the
+  wrong shape, because inflation varied from 0.000 to 0.072 across model
+  classes. R3 tested the architecture class the published figure is actually
+  quoted about, and **confirmed it**. The audits are correct, not understated.
+- The CNN (+0.022) also lands *below* 5-NN (+0.030) despite far more capacity,
+  so the axis is not capacity but how directly a model can match a test image to
+  a stored one. R2's framing is corrected accordingly.
+- `RESEARCH_ROADMAP.md` now states plainly that **no unclaimed finding remains**.
+  Every empirical result in the project either reproduces or confirms published
+  work. Three experiments were run specifically to try to overturn that
+  conclusion and none did.
+
+### Not done
+
+- A pre-registration of R3's predictions was drafted and **abandoned**. A
+  2-seed timing probe had already been run to size the job, so a dated document
+  claiming the predictions were registered beforehand would have been
+  backdating them — a disclosure line in the body does not fix that. The
+  predictions were stated in conversation before the run instead, and all three
+  held. Recording this is cheaper than the alternative, which is a register
+  nobody can trust.
+
+---
+
+## [Unreleased] — R2: the literature check, and two demotions
+
+The related-work check this project never did. It cost both of the findings R1
+had called publishable.
+
+### Changed — two findings demoted from contribution to replication
+
+- **BUSI duplicates are already published**, by four independent sources, three
+  of which report the **same count of 8 cross-class conflicting groups** this
+  project measured independently. One quantifies leakage inflation at
+  0.019–0.026 macro-AUC. The agreement is evidence the method here is sound; it
+  is not a discovery (ADR-0037).
+- **Quantum kernels losing to tuned classical baselines is established** across
+  9, 58 and dozens of datasets, and the concentration mechanism has a theory
+  paper (Thanasilp et al., arXiv 2208.11060). The 0.351 → 0.092 → 0.022
+  collapse measured here is a textbook instance of it, to be cited rather than
+  announced.
+
+### Added
+
+- `experiments/r2_leakage.py` — what duplicate leakage is actually worth, paired
+  over 50 seeds. **It refuted the claim it was written to confirm.** A naive
+  split leaks 39.5 of 128 test images, yet costs an 18-feature logistic
+  regression nothing (−0.002 AUC, CI [−0.013, +0.009]). Inflation appears only
+  in models that can memorise, and scales with that capacity: MLP +0.008,
+  5-NN on pixels +0.030, **1-NN on pixels +0.072** [+0.061, +0.084].
+
+  This ordering is the one claim in the project the literature does not already
+  contain: the published audits report a single inflation figure per dataset,
+  while it varies from 0.000 to 0.072 *within* BUSI by model capacity.
+
+- 32-seed rerun of the kernel comparison (22.5 min), which fixes the power
+  ceiling R1 found. Holm-corrected Wilcoxon p goes from **0.117 (not
+  significant)** to **7.0e-09**. The honest win count is **6 of 480**, not the
+  0 of 120 the 8-seed run reported — that clean sweep was partly small-sample
+  luck.
+
+- `--source` on `r1_paired_statistics.py`; ADR-0037.
+
+### Fixed
+
+- Two reporting bugs in `r1_paired_statistics.py`, which hardcoded "120 paired
+  splits" and "n=8" in its own output and so mislabelled the 32-seed run.
+
+---
+
+## [Unreleased] — R1: research extension
+
+The platform was finished at Milestone 8. This is the first work aimed at the
+separate question of whether any of it is a research contribution.
+`docs/RESEARCH_ROADMAP.md` is the assessment; this entry is what changed.
+
+No new dependency was installed.
+
+### Fixed
+
+- **The pre-registration register was never filled in.** `EXPERIMENTS.md`
+  opened with *"no experiments have been run; every row below is a target"* for
+  five milestones while fifteen experiments were run and written up three
+  hundred lines below it. All 27 registered claims kept `—` in their Result and
+  Verdict columns, and the Module 3 register still declared the module *blocked
+  pending a chosen prediction task* long after BACE-1 had been chosen, run and
+  reported.
+
+  Pre-registration without outcome reporting is not weaker rigour — it is the
+  specific practice that makes selective reporting invisible, because a reader
+  cannot distinguish an untested claim from a failed one. The register tables
+  are left unedited; outcomes are reported against them in a new **Outcome
+  reconciliation** section, and five tests now assert that every claim carries a
+  verdict and that the stated tally matches the rows (ADR-0036).
+
+  Honest tally: **16 PASS · 4 FAIL · 5 not reconciled · 2 NOT TESTED** of 27.
+  The four failures are the blueprint's central premises.
+
+- **The first tally line was counted by hand and was wrong** — it claimed 22
+  claims, 8 PASS and 8 unreconciled against the true 27, 16 and 5. Caught by
+  checking the rows programmatically, which is now a test.
+
+### Added
+
+- `experiments/r1_paired_statistics.py` — defensible statistics for the kernel
+  comparison, recomputed from the 160 cached per-split AUCs with no new
+  simulation: BCa bootstrap intervals, Cohen's *d_z*, exact Wilcoxon signed-rank
+  and Holm-Bonferroni across all 15 comparisons.
+
+  **It found that the original reporting was under-powered.** At n = 8 the exact
+  Wilcoxon test cannot report a two-sided p below 2/2⁸ = 0.0078, so after Holm
+  correction every comparison sits at 0.117 — not significant, and no effect
+  size can change that. The conclusion survives on effect size and consistency
+  (0 of 120 wins, |d_z| 1.74–4.51, every BCa interval excluding zero), but not
+  on the p-values originally quoted.
+
+- `experiments/m5_kernels.py --seeds N` — the seed count is now a parameter, so
+  the power ceiling above can actually be lifted. A count other than the
+  published 8 writes to its own file and leaves the published artefact alone,
+  extending the existing guard rather than bypassing it.
+
+- `docs/RESEARCH_ROADMAP.md` — four candidate contributions ranked by strength
+  and cost. The strongest is already measured and needs no compute: **BUSI
+  contains 174 redundant images of 780, with 8 duplicate groups spanning
+  different classes and 47 images a naive split would leak.**
+
+- ADR-0036.
+
+---
+
 ## [Unreleased] — Milestone 8: final quality and research audit
 
 An audit of what the project says about itself against what it does. It found

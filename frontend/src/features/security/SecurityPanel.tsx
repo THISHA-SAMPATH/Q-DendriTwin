@@ -1,4 +1,4 @@
-import { Shield } from 'lucide-react'
+import { Shield, TriangleAlert } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { useRun } from '@/app/runContext'
@@ -16,7 +16,7 @@ import { DetectorComparison } from './DetectorComparison'
 import { FederatedRound } from './FederatedRound'
 import { SessionControl } from './SessionControl'
 import { useFederatedRound, useKeyRateCurve, useQkdSession } from './queries'
-import type { AttackId, QkdSession } from './schemas'
+import { ATTACKS, type AttackId, type QkdSession } from './schemas'
 
 /**
  * ECharts is 544 kB minified — larger than the whole rest of the application.
@@ -89,8 +89,14 @@ export function SecurityPanel() {
   // Hand the run to the top rail, so a screenshot of this panel carries the id
   // and seed that produced the figures in it.
   useEffect(() => {
-    if (run) publishRun(run)
+    if (run) publishRun(run, 'Security')
   }, [run, publishRun])
+  // The attack the EXECUTED session used, not the one currently selected in
+  // the dropdown: changing the dropdown after a run must not relabel the run.
+  const attackRun = result?.attack
+    ? (ATTACKS.find((item) => item.id === result.attack) ?? null)
+    : null
+
   const { status, label } = verdict(result)
 
   return (
@@ -173,19 +179,57 @@ export function SecurityPanel() {
         </section>
 
         <section className="flex flex-col gap-2" aria-label="Key rate against distance">
-          <SectionHeading>Key rate · distance</SectionHeading>
+          {/* The channel is named in the heading, not left to the caption.
+              This curve is the honest channel and cannot be anything else: the
+              analytic model has no attacker in it, so a
+              reader who takes it for the session they just ran would read the
+              attack as harmless. */}
+          <SectionHeading>Key rate · distance · honest channel</SectionHeading>
           {curve.isPending ? (
             <Skeleton className="h-44" />
           ) : curve.isError ? (
             <Problem error={curve.error} />
           ) : curve.data ? (
             <>
+              {/* ABOVE the chart, deliberately. A correction placed under
+                  the figure it corrects is read second, and in a panel this
+                  tall it is often not read at all -- it sat below the fold.
+                  Shown only when the session above was run under attack, which
+                  is the only state in which the two can be read as one claim.
+                  Without it the panel reported "Aborted -- QBER blind" above a
+                  curve captioned "QBER is still only 6.9%", and the second
+                  number silently described a different channel. */}
+              {attackRun ? (
+                <div
+                  className="flex gap-2 rounded-sm border border-warning/60 bg-[var(--qdt-warning-wash)] p-2"
+                  role="note"
+                >
+                  <TriangleAlert
+                    aria-hidden
+                    className="mt-0.5 size-3.5 shrink-0 text-warning"
+                  />
+                  <p className="m-0 text-[11px] leading-relaxed text-ink-2">
+                    <span className="font-medium text-warning">
+                      This curve is not the session you just ran.
+                    </span>{' '}
+                    It is the same link with no eavesdropper on it. The{' '}
+                    {attackRun.label.toLowerCase()} session is not on this curve at
+                    all — the analytic channel model has no attacker in it, so the
+                    attack can only be seen in the session result above.
+                  </p>
+                </div>
+              ) : null}
+
               <Suspense fallback={<Skeleton className="h-44" />}>
-                <KeyRateChart curve={curve.data.data} />
+                <KeyRateChart
+                  curve={curve.data.data}
+                  sessionDistanceKm={result?.distanceKm.value ?? undefined}
+                />
               </Suspense>
+
               {curve.data.data.qberAtCutoff ? (
                 <p className="m-0 text-[11px] leading-relaxed text-ink-3">
-                  The link stops producing key between{' '}
+                  With no eavesdropper, the link stops producing key between{' '}
                   {curve.data.data.cutoffLowKm?.value} and{' '}
                   {curve.data.data.cutoffHighKm?.value} km, where QBER is still only{' '}
                   {asPercent(curve.data.data.qberAtCutoff)} — below the

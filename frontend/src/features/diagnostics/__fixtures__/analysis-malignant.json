@@ -64,7 +64,8 @@
         "ci_high": null,
         "note": null
       },
-      "synthetic": false
+      "synthetic": false,
+      "model_version": "dnm-v1-busi"
     },
     "rules": [
       {

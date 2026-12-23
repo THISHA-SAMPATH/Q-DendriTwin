@@ -2,6 +2,7 @@ import { QuantityValue } from '@/components/provenance/QuantityValue'
 import { asPercent } from '@/types/quantity'
 
 import type { KeyRateCurve } from './schemas'
+import { useScrollable } from '@/lib/useScrollable'
 
 /**
  * The curve as a table.
@@ -12,6 +13,7 @@ import type { KeyRateCurve } from './schemas'
  * table is in the accessibility tree either way.
  */
 export function CurveTable({ curve }: { curve: KeyRateCurve }) {
+  const table = useScrollable<HTMLDivElement>('Key rate table')
   return (
     <details className="group">
       <summary
@@ -25,7 +27,11 @@ export function CurveTable({ curve }: { curve: KeyRateCurve }) {
         <span className="hidden group-open:inline">Hide table</span>
       </summary>
 
-      <div className="mt-2 max-h-56 overflow-auto">
+      <div
+        ref={table.ref}
+        {...table.props}
+        className="mt-2 max-h-56 overflow-auto"
+      >
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
             Simulated secure key rate, QBER and single-photon yield bound by
