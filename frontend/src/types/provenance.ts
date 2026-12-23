@@ -26,7 +26,8 @@ export function isProvenance(value: unknown): value is Provenance {
 
 /** A number that knows where it came from. */
 export interface Quantity {
-  value: number
+  /** `null` when the backend did not measure this. Not the same as zero. */
+  value: number | null
   unit?: string | null
   provenance: Provenance
   /** Lower bound of a confidence interval, when one is meaningful. */

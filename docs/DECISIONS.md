@@ -773,3 +773,87 @@ because a 6-qubit state is 64 complex numbers. A real device could not provide
 it — not because the computation is hard, but because hardware does not expose
 amplitudes. Nothing in Module 3 is classically intractable, and nothing in it
 should be read as evidence of quantum capability.
+
+## ADR-0026 — A `Quantity` may have no value, and says why
+
+**Status:** accepted · Milestone 5 (diagnostics wiring)
+
+### Context
+
+Wiring Module 1's endpoints surfaced two figures that were being reported as
+measurements but were not:
+
+* **Per-rule support** came back as exactly `0.0` for every rule. The dendritic
+  adapter calls `extract_rules` with an empty evaluation array, because no
+  evaluation set was saved alongside the checkpoint. The adapter's own comment
+  already said this means "not measured here, not never fires" — but the API
+  emitted `0.0` with the note *"share of training cases the rule covers"*,
+  which states the opposite of the truth.
+* **Per-rule fidelity** came back as `NaN`, because the checkpoint metadata has
+  no `rule_fidelity` key. `QDTModel` sets `ser_json_inf_nan="null"`, so this
+  already reached clients as `null` despite `value: float` — the declared type
+  was untrue at the wire boundary, and the frontend's `z.number()` rejected the
+  real response.
+
+ADR-0004 makes provenance a type so that no number reaches a reader without a
+label. It had no way to express the state *"there is no number"*, so unmeasured
+values were being smuggled through as zeros and NaNs.
+
+### Decision
+
+`Quantity.value` is `float | None`. A quantity with no value **must** carry a
+note saying why — enforced by a model validator on the backend and a `refine`
+on the frontend schema, so `null` can never be mistaken for a bug.
+
+`Quantity.unmeasured(why=...)` is the constructor. `QuantityValue`, the single
+renderer, prints `not measured` with the explanation as its tooltip and
+screen-reader text; `asPercent` returns the same string rather than `NaN%`.
+
+The `quantitySchema` duplicated across three features moved to
+`src/types/quantity.ts`, since this change had to be made in three places.
+
+### Consequences
+
+* "Not measured" and "measured as zero" are now different things on screen.
+  Two of Module 1's rule figures read `not measured`, which is what they are.
+* Every call site that assumed a number had to be revisited; TypeScript found
+  all of them. Where a figure is structural rather than optional (a benchmark
+  AUC, a QBER curve point), `requireValue` throws instead of substituting.
+* The declared backend type now matches what the wire has always carried.
+
+### Alternatives rejected
+
+* **Allowlist `support` and `fidelity` as bare floats.** Keeps the fabricated
+  `0.0` on screen. The problem was never the type, it was the number.
+* **Omit the fields when unmeasured.** A missing field is indistinguishable
+  from a client that forgot to read it, and says nothing about why.
+* **Fix the checkpoint to carry per-rule metrics.** Worth doing, and recorded
+  as remaining work — but the API must be honest about artefacts as they are,
+  not only about ones that have been improved.
+
+## ADR-0027 — The route owns the mask path; the adapter does not
+
+**Status:** accepted · Milestone 5 (diagnostics wiring)
+
+### Context
+
+`GET /diagnostics/mask/{run_id}` first resolved `runs/<run_id>/mask.png`. The
+`UNetSegmenter` writes `<image-stem>_mask.png`; only `FakeSegmenter` writes
+`mask.png`. The endpoint therefore worked under fakes and 404'd under the real
+adapter — the configuration the project actually ships.
+
+`FakeSegmenter` also returned a `mask_path` without creating the file, so fake
+mode advertised a URL that could never resolve.
+
+### Decision
+
+The route moves the produced mask to one canonical name per run (`MASK_NAME`)
+and serves that, so the URL contract holds for any adapter. `mask_url` is
+`null` unless the file exists on disk. `FakeSegmenter` now writes a real
+ellipse mask, still labelled `synthetic`, so fake mode works end to end.
+
+### Consequences
+
+* Adapters choose their own filenames; the HTTP contract does not depend on it.
+* Fake mode renders a mask overlay, which is the mode that exists so the UI can
+  run without model artefacts.

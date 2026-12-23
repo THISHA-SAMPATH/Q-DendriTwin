@@ -290,3 +290,68 @@ radiologist agreement measured on the same cases, prospective rather than
 retrospective collection, pixel spacing so distances mean something, and a
 "no lesion" path through the pipeline. None of that is in scope here, and
 nothing in this repository should be read as progress toward it.
+
+## Module 1 served over HTTP — what the panel does and does not claim
+
+Wiring Module 1 to `POST /diagnostics/analyse` changed nothing about the
+model. It did make three existing limitations visible to anyone who uses it,
+which is the point of serving it at all.
+
+### The model cannot report a normal scan
+
+There is no "no lesion" class. Every scan produces a mask and a label. On a
+BUSI `normal` frame — a scan containing no lesion — this checkpoint segments
+2,332 px (0.87% of the frame) and classifies it **suspicious at 0.519**.
+
+This is not an edge case found by searching; it is the first normal scan in the
+dataset. Across held-out normal scans the segmenter marks **1.05%** of the
+frame on average.
+
+The panel therefore renders a standing notice directly beneath every verdict,
+not behind a disclosure and not at the foot of a scrolling panel. A result from
+this module is not evidence that a scan is normal, and a `suspicious` label on
+a lesion-free scan is a false positive the model has no way to avoid.
+
+### A confident classification often has no rule behind it
+
+`extract()` returns the highest-ranked rule when none fires, so a caller that
+does not check gets a default presented as an explanation. The response carries
+`fired` per rule and `any_rule_fired` for the analysis; the UI marks a
+non-firing rule as context and says in as many words that nothing explains the
+result.
+
+The first benign scan in the dataset is exactly this case: classified
+`not_suspicious` at **0.998** with **no rule firing**.
+
+### Per-rule support and fidelity were never measured
+
+The shipped checkpoint has no evaluation set saved with it, so per-rule support
+is `0.0` from `extract_rules`, and the metadata has no per-rule fidelity at
+all. Both are now reported as **not measured** rather than as figures
+(ADR-0026). The rule-set fidelity that *was* measured — **0.442** at four
+literals — is reported in the cohort block instead, with the plain statement
+that these rules reproduce fewer than half the network's decisions.
+
+### Every result carries its cohort
+
+A per-image confidence has no scale on its own. Each response embeds the
+measured held-out figures for the checkpoint: accuracy **0.806 [0.736, 0.876]**
+against a majority-class rate of **0.674**, ROC AUC **0.836**, mean Dice
+**0.718** (the blueprint's 0.75 target was **not met**), and an empty-mask rate
+of **3.1%** on scans that do contain a lesion.
+
+These come from `m3_segmentation.json` and `m3_busi_checkpoint.json`. If those
+files are absent the endpoint fails with `adapter_unavailable` rather than
+substituting a number.
+
+### Uploads are treated as hostile
+
+The client filename is never used; files are stored as `scan-<uuid4>.<ext>`
+from a server-side format probe. The declared content type is ignored. Byte
+count and decoded pixel count are both capped, since a byte cap alone does not
+bound memory. `GET /diagnostics/mask/{run_id}` requires a well-formed UUID and
+confines the resolved path under the runs directory.
+
+This is input hygiene for a research demonstration on one laptop. It is not an
+assessment of the service as deployable software, and no such assessment has
+been made.

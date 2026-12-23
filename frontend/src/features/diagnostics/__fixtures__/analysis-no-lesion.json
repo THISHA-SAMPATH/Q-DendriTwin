@@ -1,0 +1,140 @@
+{
+  "data": {
+    "outcome": "no_lesion_localised",
+    "segmentation": {
+      "area_px": {
+        "value": 0.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "area_fraction": {
+        "value": 0.0,
+        "unit": null,
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "share of the frame marked as lesion"
+      },
+      "latency_ms": {
+        "value": 12.970499999937601,
+        "unit": "ms",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "width": {
+        "value": 568.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "height": {
+        "value": 470.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "mask_url": null,
+      "model_version": "unet-v1-busi-deduplicated-train-split",
+      "synthetic": false
+    },
+    "classification": null,
+    "rules": [],
+    "any_rule_fired": false,
+    "features": null,
+    "feature_provenance": "derived",
+    "feature_scaling": "min-max scaled to [0, 1] using this checkpoint's training statistics, so a value is a position within the training range, not a physical measurement",
+    "cohort": {
+      "n_test": {
+        "value": 129.0,
+        "unit": "scans",
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "accuracy": {
+        "value": 0.8062015503875969,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": 0.7364341085271318,
+        "ci_high": 0.875968992248062,
+        "note": "held-out accuracy of this checkpoint, not of this scan"
+      },
+      "base_rate": {
+        "value": 0.6744186046511628,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "share of held-out scans in the majority class; always calling that class scores this"
+      },
+      "roc_auc": {
+        "value": 0.8357963875205254,
+        "unit": "ROC AUC",
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "dice_mean": {
+        "value": 0.7182942977430408,
+        "unit": "Dice",
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "mean over held-out lesions; the blueprint's 0.75 target was not met"
+      },
+      "dice_median": {
+        "value": 0.8194050991501416,
+        "unit": "Dice",
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "median over held-out lesions"
+      },
+      "rule_fidelity_capped": {
+        "value": 0.4418604651162791,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "share of the model's decisions the 4-literal rules reproduce. The readable rules do not explain most of what the network does"
+      },
+      "empty_mask_rate": {
+        "value": 0.031007751937984496,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "held-out scans containing a lesion for which the segmenter found nothing"
+      },
+      "normal_false_positive_area": {
+        "value": 0.010455791766826924,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "mean share of a normal scan marked as lesion; the model has no 'no lesion' output"
+      },
+      "source": "recorded:m3_segmentation.json+m3_busi_checkpoint.json"
+    },
+    "note": "The segmenter localised no lesion. The classifier was NOT run: its features are shape, margin and acoustic measurements of a region, and an empty mask makes all of them zero or undefined. An all-zero feature vector classifies as a confident negative, which would be a silent failure presented as a reassuring result. This is not evidence that the scan is normal \u2014 on held-out data the segmenter returned an empty mask for 3.1% of scans that did contain a lesion. Research demonstration, not a diagnostic device. The segmenter and classifier were trained on 389 images from one public dataset (BUSI) collected at a single centre, and have never been evaluated on another. A per-image confidence is the model's output for one scan, not a probability that the finding is correct; read it against the held-out figures reported alongside it."
+  },
+  "run": {
+    "run_id": "47bbfaf9-ece4-441f-8cac-ee68e9310b43",
+    "git_sha": "2ef20974fcc320e3dafbcb40119cf7160873af70",
+    "seed": 20261222,
+    "model_version": null,
+    "adapters": "real",
+    "created_at": "2026-12-23T00:28:40.977989Z"
+  }
+}

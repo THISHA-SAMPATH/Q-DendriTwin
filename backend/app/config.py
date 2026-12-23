@@ -57,6 +57,24 @@ class Settings(BaseSettings):
         description="Lowered from the blueprint's 15,000 for Intel HD 4600 (ADR-0001).",
     )
 
+    max_upload_bytes: int = Field(
+        default=8 * 1024 * 1024,
+        ge=1024,
+        description=(
+            "Largest accepted upload. A BUSI scan is well under 1 MB; the cap is "
+            "generous for that and still small enough that a request cannot "
+            "exhaust memory on the 3.69 GB machine this targets."
+        ),
+    )
+    max_image_pixels: int = Field(
+        default=4096 * 4096,
+        ge=1024,
+        description=(
+            "Largest accepted decoded image, in pixels. A small file can decode "
+            "to an enormous bitmap, so the byte cap alone does not bound memory."
+        ),
+    )
+
     # --- Server --------------------------------------------------------------
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
@@ -93,6 +111,15 @@ class Settings(BaseSettings):
     @property
     def runs_dir(self) -> Path:
         return self.data_root / "runs"
+
+    @property
+    def results_dir(self) -> Path:
+        """Where recorded experiment results live.
+
+        Part of the repository, not of `data_root`: these are checked-in
+        evidence for the figures the API serves, not user data.
+        """
+        return REPO_ROOT / "experiments" / "results"
 
     @property
     def cors_origin_list(self) -> list[str]:

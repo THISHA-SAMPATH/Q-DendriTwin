@@ -250,3 +250,77 @@ a `<details>`.
 `Panel` is `h-full`. Without it a section takes its content's height, grid
 stretch does not override that, and a panel with more content than its row track
 paints over the panel below. Panel bodies scroll internally; the page does not.
+
+## Shared panel pieces
+
+`Problem` and `SectionHeading` live in `components/ui/` rather than in a feature
+folder, because both panels need identical behaviour and a second copy is a
+second thing to forget. `Problem` is the one that matters: it is where the rule
+"a failed request shows nothing where a number would go" is implemented once.
+
+## Fixtures are captured, not written
+
+`features/*/__fixtures__/*.json` are responses the real API produced, saved
+verbatim. Hand-written fixtures encode what the author *believed* the response
+looked like, which is exactly the belief a schema test should be checking.
+Capturing them caught three count fields in the screening responses that are
+`Quantity` objects rather than bare numbers — the provenance rule at work, and
+not something a reading of the router would have made obvious.
+
+Recapture them by running the API against the real adapters and saving the
+endpoint output; the test suite fails loudly if a field is renamed underneath.
+
+## Deriving a headline from the same data as the table
+
+`features/pharmacology/verdict.ts` computes the panel's headline sentence from
+the response the table is rendered from, rather than hard-coding the finding in
+prose. This is not ceremony: the first version of that sentence claimed the
+quantum kernel's worst shortfall fell at the smallest training set, which the
+measured data contradicts (it falls at 100). A sentence computed from the data
+fails a test when it stops being true; a sentence typed into JSX does not.
+
+## The quantity contract lives in one place
+
+`src/types/quantity.ts` holds `quantitySchema`, which each feature imports. It
+was copied into three feature modules until a backend change (ADR-0026) had to
+be made three times.
+
+`value` is `number | null`. `null` means the backend did not measure the
+figure, and the schema refuses a `null` without a note explaining it, so
+"not measured" can never be confused with a parsing bug.
+
+Three helpers consume it, and the choice between them is the point:
+
+| Helper | Use when | Behaviour with no value |
+|---|---|---|
+| `QuantityValue` | rendering a figure | renders `not measured` with the reason as tooltip and screen-reader text |
+| `asPercent` | a figure inside a sentence | returns `not measured`, never `NaN%` or `0.0%` |
+| `requireValue` | arithmetic that cannot proceed without a number | throws, naming the figure |
+
+`requireValue` exists so a missing value never becomes a substituted zero
+inside a comparison. A benchmark row without an AUC is a broken response, not
+an unmeasured quantity, and it should fail loudly — the same reasoning that
+makes `QuantityValue` throw on an unlabelled number, applied to arithmetic.
+
+## Diagnostics panel
+
+The analysis is a **mutation**, not a query: it is an action the user takes
+with a file they chose, and it must never fire on mount or on a window refocus.
+
+Ordering within the panel is deliberate, because the panel scrolls inside a
+fixed grid row and whatever sits last is what nobody reads:
+
+1. the verdict, with the model output placed against the 0.5 decision boundary
+2. the notice that this model cannot report a normal scan
+3. the scan and its mask overlay
+4. the rules, each marked fired or not
+5. the measured cohort
+
+The confidence bar shows distance from the boundary rather than the raw
+winning-side share, so a 0.519 that is a coin toss does not look like a 0.998
+that is not. Below a 0.1 margin the panel says the label would flip on a small
+change to the image.
+
+The uploaded scan is drawn from a local object URL, revoked when it is replaced
+and when the panel unmounts; only the mask comes from the API, because only the
+mask is something the model produced.

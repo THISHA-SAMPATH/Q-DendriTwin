@@ -1,30 +1,213 @@
 import { Shield } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
+import { useRun } from '@/app/runContext'
+import { QuantityValue } from '@/components/provenance/QuantityValue'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Panel } from '@/components/ui/Panel'
-import { StatusPill } from '@/components/ui/StatusPill'
+import { asPercent, NOT_MEASURED } from '@/types/quantity'
+import { Problem } from '@/components/ui/Problem'
+import { SectionHeading } from '@/components/ui/SectionHeading'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { StatusPill, type Status } from '@/components/ui/StatusPill'
+
+import { CurveTable } from './CurveTable'
+import { DetectorComparison } from './DetectorComparison'
+import { FederatedRound } from './FederatedRound'
+import { SessionControl } from './SessionControl'
+import { useFederatedRound, useKeyRateCurve, useQkdSession } from './queries'
+import type { AttackId, QkdSession } from './schemas'
+
+/**
+ * ECharts is 544 kB minified — larger than the whole rest of the application.
+ * The chart also starts below the fold in this panel. Loading it eagerly would
+ * cost every visitor that transfer and parse before they can run a session, on
+ * a machine the project targets at 8 GB of RAM with integrated graphics, so it
+ * is split out and fetched when the panel actually renders it.
+ */
+const KeyRateChart = lazy(() =>
+  import('./KeyRateChart').then((m) => ({ default: m.KeyRateChart })),
+)
+
+/**
+ * Module 2 — simulated decoy-state BB84 and QKD-gated federated learning.
+ *
+ * Nothing in this panel is a measurement of a physical system. Every quantity
+ * it renders carries SIMULATED provenance except the federated accuracy, which
+ * is DERIVED from real ultrasound scans. There is no quantum channel, no
+ * photons, and no cryptographic security — see docs/SECURITY_MODEL.md §1.
+ *
+ * The panel shows BOTH abort criteria on every session, because showing only
+ * QBER would render a photon-number-splitting attack as a healthy link. See
+ * DetectorComparison.
+ */
+
+function verdict(session: QkdSession | undefined): { status: Status; label: string } {
+  if (!session) return { status: 'unknown', label: 'No session' }
+  if (session.secure) return { status: 'good', label: 'Key established' }
+  if (session.missedByQberRule) return { status: 'critical', label: 'Aborted · QBER blind' }
+  return { status: 'critical', label: 'Aborted' }
+}
+
+/**
+ * What a screen reader is told when a session finishes.
+ *
+ * Running a session replaces the panel's contents in place, which is silent to
+ * assistive technology: a user who activates "Run session" otherwise gets no
+ * confirmation that anything happened, let alone what the verdict was. The
+ * announcement leads with the outcome and names the QBER disagreement
+ * explicitly, because that is the one thing a reader must not miss.
+ */
+function announce(session: QkdSession): string {
+  const rate = `key rate ${
+    session.keyRate.value === null ? NOT_MEASURED : session.keyRate.value.toExponential(2)
+  } bits per pulse`
+  const qber = `QBER ${asPercent(session.qber, 2)}`
+
+  if (session.secure) return `Session accepted. ${rate}, ${qber}. Simulated.`
+
+  const missed = session.missedByQberRule
+    ? ' The QBER rule would have accepted this session; only the decoy-state bound rejected it.'
+    : ''
+  return `Session aborted. ${rate}, ${qber}.${missed} Simulated.`
+}
 
 export function SecurityPanel() {
+  const [distanceKm, setDistanceKm] = useState(50)
+  const [pulses, setPulses] = useState(2_000_000)
+  const [attack, setAttack] = useState<AttackId>(null)
+  const [eve, setEve] = useState(false)
+
+  const session = useQkdSession()
+  const curve = useKeyRateCurve()
+  const round = useFederatedRound(eve)
+  const { publishRun } = useRun()
+
+  const result = session.data?.data
+  const run = session.data?.run
+
+  // Hand the run to the top rail, so a screenshot of this panel carries the id
+  // and seed that produced the figures in it.
+  useEffect(() => {
+    if (run) publishRun(run)
+  }, [run, publishRun])
+  const { status, label } = verdict(result)
+
   return (
     <Panel
       label="Security"
-      hint="Simulated decoy-state BB84 · federated clients"
-      actions={<StatusPill status="unknown">No session</StatusPill>}
+      hint="Simulated decoy-state BB84 · no real cryptographic security"
+      actions={<StatusPill status={status}>{label}</StatusPill>}
     >
-      <EmptyState
-        icon={Shield}
-        title="No federated round in progress"
-        body={
-          <>
-            This panel will show QBER with its threshold band, decoy-state
-            statistics, the estimated secure key rate and per-client status.
-            Rounds abort when the estimated key rate is non-positive. Every value
-            here will be labelled <strong>simulated</strong>: there is no quantum
-            channel and no real cryptographic security.
-          </>
-        }
-        pending="Awaiting Milestone 4 — Federated learning and simulated QKD"
-      />
+      <div className="flex flex-col gap-4">
+        <section className="flex flex-col gap-2" aria-label="Session parameters">
+          <SessionControl
+            distanceKm={distanceKm}
+            pulses={pulses}
+            attack={attack}
+            pending={session.isPending}
+            onDistanceChange={setDistanceKm}
+            onPulsesChange={setPulses}
+            onAttackChange={setAttack}
+            onRun={() => session.mutate({ distanceKm, pulses, attack })}
+          />
+        </section>
+
+        <section className="flex flex-col gap-2" aria-label="Session outcome">
+          {/* Outside the conditional below, so the region is in the
+              accessibility tree before its text changes. A live region added to
+              the DOM at the same moment as its content is not reliably
+              announced. */}
+          <p role="status" aria-live="polite" className="sr-only">
+            {session.isPending
+              ? 'Running session.'
+              : result
+                ? announce(result)
+                : ''}
+          </p>
+
+          {session.isError ? <Problem error={session.error} /> : null}
+
+          {session.isPending ? (
+            <Skeleton className="h-28" />
+          ) : result ? (
+            <>
+              <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="qdt-label text-[10px]">Secure key rate</span>
+                  <QuantityValue quantity={result.keyRate} size="lg" />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="qdt-label text-[10px]">QBER</span>
+                  <QuantityValue quantity={result.qber} digits={4} />
+                </div>
+              </div>
+
+              <p className="m-0 text-[12px] leading-relaxed text-ink-2">
+                {result.interpretation}
+              </p>
+
+              <DetectorComparison session={result} />
+
+              {result.abortReason ? (
+                <p className="m-0 text-[11px] text-ink-3">
+                  <span className="qdt-label mr-1 text-[10px]">Abort reason</span>
+                  <code className="qdt-num text-[11px]">{result.abortReason}</code>
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <EmptyState
+              icon={Shield}
+              title="No session run yet"
+              body={
+                <>
+                  Choose an eavesdropper and run a session. Both abort criteria are
+                  reported: the blueprint&rsquo;s QBER threshold and this
+                  platform&rsquo;s decoy-state key-rate test. They disagree on
+                  photon-number splitting, which is the point.
+                </>
+              }
+            />
+          )}
+        </section>
+
+        <section className="flex flex-col gap-2" aria-label="Key rate against distance">
+          <SectionHeading>Key rate · distance</SectionHeading>
+          {curve.isPending ? (
+            <Skeleton className="h-44" />
+          ) : curve.isError ? (
+            <Problem error={curve.error} />
+          ) : curve.data ? (
+            <>
+              <Suspense fallback={<Skeleton className="h-44" />}>
+                <KeyRateChart curve={curve.data.data} />
+              </Suspense>
+              {curve.data.data.qberAtCutoff ? (
+                <p className="m-0 text-[11px] leading-relaxed text-ink-3">
+                  The link stops producing key between{' '}
+                  {curve.data.data.cutoffLowKm?.value} and{' '}
+                  {curve.data.data.cutoffHighKm?.value} km, where QBER is still only{' '}
+                  {asPercent(curve.data.data.qberAtCutoff)} — below the
+                  11% threshold. A QBER-only rule would keep this link open.
+                </p>
+              ) : null}
+              <CurveTable curve={curve.data.data} />
+            </>
+          ) : null}
+        </section>
+
+        <section className="flex flex-col gap-2" aria-label="Federated aggregation">
+          <SectionHeading>Federated aggregation</SectionHeading>
+          {round.isPending ? (
+            <Skeleton className="h-24" />
+          ) : round.isError ? (
+            <Problem error={round.error} />
+          ) : round.data ? (
+            <FederatedRound round={round.data.data} eve={eve} onEveChange={setEve} />
+          ) : null}
+        </section>
+      </div>
     </Panel>
   )
 }

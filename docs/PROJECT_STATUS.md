@@ -13,7 +13,7 @@
 | 0 | Environment, skills, project foundation | **Complete** |
 | 1 | Design system and frontend foundation | **Complete** |
 | 2 | Backend foundation | **Complete** |
-| 3 | Dendritic Edge AI | Complete |
+| 3 | Dendritic Edge AI | **Complete** — served over HTTP and wired to the panel |
 | 4 | Federated learning and simulated QKD | **Complete** |
 | 5 | Molecular screener | **Complete** |
 | 6 | 3D bio-digital twin | Not started |
@@ -582,9 +582,9 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 5. **npm install failed once** with `ECONNRESET` partway through, leaving the
    runtime dependencies missing. Retried in smaller batches and succeeded.
    `fetch-retries` is now set to 5 for this project.
-6. **The pharmacology panel is not wired.** Module 3's two endpoints serve real
-   recorded results, but the frontend still shows an empty state. The security
-   panel is the only one reading from the API.
+6. **Two of four panels are wired.** Security and pharmacology read from the
+   API; diagnostics and the twin still render empty states, and Module 1 has no
+   endpoints at all.
 7. **The quantum kernel does not work, and that is the finding.** It lost all
    120 paired comparisons on BACE-1. Module 3 is complete as a *benchmark*; it
    does not provide a useful screening method, and the platform should not be
@@ -624,7 +624,7 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 | Four-arm benchmark, 8 seeds × 5 sizes | Run, 333 s, 160 records |
 | Kernel concentration diagnostic | Implemented and measured |
 | `/api/screening/ranking`, `/api/screening/benchmark` | Implemented, serving recorded results |
-| Pharmacology panel | **Not wired** — still an empty state |
+| Pharmacology panel | Wired to both endpoints |
 
 ### The headline, stated plainly
 
@@ -645,7 +645,7 @@ method, and nothing in the platform should imply otherwise.
 |---|---|
 | `qdt-serve` | 497 passed, 10 skipped |
 | `qdt-train` | 304 passed |
-| Frontend (Vitest) | 18 passed |
+| Frontend (Vitest) | 43 passed |
 | `ruff check` + `format --check` | Clean, 99 files |
 | `tsc -b`, `oxlint`, `npm run build` | Clean |
 

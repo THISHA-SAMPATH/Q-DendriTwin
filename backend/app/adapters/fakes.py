@@ -34,16 +34,59 @@ def _rng_for(seed: int, *parts: str) -> random.Random:
     return random.Random(int(digest[:16], 16))  # noqa: S311 — fixtures, not cryptography
 
 
+#: Used when a fake is handed a path with no image behind it.
+DEFAULT_FAKE_SIZE = (256, 256)
+
+
 class FakeSegmenter:
     def __init__(self, seed: int) -> None:
         self._seed = seed
 
     def segment(self, image_path: Path, *, out_dir: Path) -> SegmentationResult:
+        """A deterministic ellipse, actually written to disk.
+
+        It writes the file rather than only naming one because the UI is meant
+        to be runnable without any model present: a fake that promises a mask
+        and leaves nothing there would break the overlay in exactly the mode
+        that exists to avoid needing models. The result is still labelled
+        SYNTHETIC, so nothing can mistake it for a segmentation.
+        """
+        from PIL import Image, ImageDraw
+
         rng = _rng_for(self._seed, "segment", image_path.name)
         out_dir.mkdir(parents=True, exist_ok=True)
+        mask_path = out_dir / "mask.png"
+
+        # A fake must not require a real file: callers legitimately pass a
+        # path that does not exist, which is much of the point of having one.
+        try:
+            with Image.open(image_path) as handle:
+                width, height = handle.size
+        except (FileNotFoundError, OSError):
+            width, height = DEFAULT_FAKE_SIZE
+
+        radius_x = max(4, int(width * rng.uniform(0.12, 0.22)))
+        radius_y = max(4, int(height * rng.uniform(0.12, 0.22)))
+        centre_x = int(width * rng.uniform(0.35, 0.65))
+        centre_y = int(height * rng.uniform(0.35, 0.65))
+
+        mask = Image.new("L", (width, height), 0)
+        ImageDraw.Draw(mask).ellipse(
+            [
+                centre_x - radius_x,
+                centre_y - radius_y,
+                centre_x + radius_x,
+                centre_y + radius_y,
+            ],
+            fill=255,
+        )
+        mask.save(mask_path)
+
+        import math
+
         return SegmentationResult(
-            mask_path=out_dir / "mask.png",
-            area_px=rng.randint(1_200, 14_000),
+            mask_path=mask_path,
+            area_px=int(math.pi * radius_x * radius_y),
             latency_ms=rng.uniform(80.0, 240.0),
             synthetic=True,
         )
@@ -80,6 +123,17 @@ class FakeRuleEngine:
             )
             for i in range(3)
         ]
+
+    def features_for(self, image_path: Path, mask_path: Path) -> dict[str, float]:
+        """Fixed features, so a fake run is reproducible and obviously fake."""
+        from modules.dendritic.features import FEATURE_NAMES
+
+        rng = _rng_for(self._seed, "features", image_path.name, mask_path.name)
+        return {name: round(rng.uniform(0.1, 0.9), 3) for name in FEATURE_NAMES}
+
+    def holds(self, expression: str, features: dict[str, float]) -> bool:
+        """The fake's rules are not real expressions, so none of them fires."""
+        return False
 
 
 class FakeQKD:

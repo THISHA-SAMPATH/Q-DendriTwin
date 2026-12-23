@@ -1,29 +1,184 @@
 import { FlaskConical } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 
-import { EmptyState } from '@/components/ui/EmptyState'
+import { QuantityValue } from '@/components/provenance/QuantityValue'
 import { Panel } from '@/components/ui/Panel'
+import { Problem } from '@/components/ui/Problem'
+import { SectionHeading } from '@/components/ui/SectionHeading'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { StatusPill } from '@/components/ui/StatusPill'
 
+import { BackendControl } from './BackendControl'
+import { BenchmarkTable } from './BenchmarkTable'
+import { RankingTable } from './RankingTable'
+import { useBenchmark, useRanking } from './queries'
+import type { BackendId } from './schemas'
+import { armVerdict } from './verdict'
+
+/** Split for the same reason as the security panel's chart: ECharts is larger
+ *  than the rest of the application, and this one starts below the fold. */
+const BenchmarkChart = lazy(() =>
+  import('./BenchmarkChart').then((m) => ({ default: m.BenchmarkChart })),
+)
+
+/**
+ * Module 3 — the quantum kernel benchmark.
+ *
+ * This panel reports a **negative result**, and it is built to report it
+ * plainly. The quantum kernel was beaten by every classical control at every
+ * training-set size; the headline says so, the chart shows the four arms
+ * together, and the controls are never hidden behind a toggle. A panel that
+ * showed the quantum arm alone would be a win over an opponent that was never
+ * fielded.
+ *
+ * It does not publish a run to the top rail. Both of its requests are recorded
+ * reference data fetched on mount, so publishing would overwrite the id of
+ * whatever session the user deliberately ran in the security panel.
+ *
+ * A rank here is similarity to measured actives in one assay. It is not a
+ * binding affinity and not evidence of efficacy — see
+ * docs/SCIENTIFIC_LIMITATIONS.md §4.
+ */
 export function PharmacologyPanel() {
+  const [backend, setBackend] = useState<BackendId>('quantum')
+  const benchmark = useBenchmark()
+  const ranking = useRanking(backend)
+
+  const comparison = benchmark.data?.data
+  const screening = ranking.data?.data
+  const verdict = comparison ? armVerdict(comparison) : null
+
   return (
     <Panel
       label="Molecular Screening"
-      hint="Quantum kernel vs classical controls"
+      hint="Quantum kernel vs classical controls · BACE-1"
+      actions={
+        verdict ? (
+          <StatusPill status={verdict.lostAt === verdict.sizes ? 'critical' : 'unknown'}>
+            {verdict.lostAt === verdict.sizes
+              ? 'No advantage found'
+              : 'Mixed result'}
+          </StatusPill>
+        ) : undefined
+      }
     >
-      <EmptyState
-        icon={FlaskConical}
-        title="No screening run"
-        body={
-          <>
-            Candidates are ranked on BACE-1 inhibition by a quantum kernel and
-            by three classical controls on identical folds, each with a
-            confidence interval. Measured over eight splits, the quantum kernel
-            lost every paired comparison — no advantage is claimed, and at six
-            qubits the circuits are exactly classically simulable. A ranking is
-            not efficacy.
-          </>
-        }
-        pending="Awaiting panel wiring — results are served at /api/screening"
-      />
+      <div className="flex flex-col gap-4">
+        <section className="flex flex-col gap-2" aria-label="Kernel benchmark">
+          <SectionHeading>Benchmark</SectionHeading>
+
+          {benchmark.isError ? <Problem error={benchmark.error} /> : null}
+
+          {benchmark.isPending ? (
+            <Skeleton className="h-52" />
+          ) : comparison && verdict ? (
+            <>
+              <p className="m-0 text-[12px] leading-relaxed text-ink-1">
+                The quantum kernel scored below{' '}
+                <strong className="font-semibold">every</strong> classical control
+                at {verdict.lostAt} of {verdict.sizes} training sizes. Its
+                shortfall against the best control is{' '}
+                <span className="qdt-num">{verdict.gapAtSmallest.toFixed(3)}</span>{' '}
+                AUC at <span className="qdt-num">{verdict.smallest}</span> training
+                compounds, narrowing to{' '}
+                <span className="qdt-num">{verdict.gapAtLargest.toFixed(3)}</span>{' '}
+                at <span className="qdt-num">{verdict.largest}</span> — it is
+                relatively worst where data is scarcest, which is where an
+                advantage was expected.
+              </p>
+
+              <Suspense fallback={<Skeleton className="h-52" />}>
+                <BenchmarkChart benchmark={comparison} />
+              </Suspense>
+
+              <BenchmarkTable benchmark={comparison} />
+
+              <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-t border-hairline pt-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="qdt-label text-[10px]">PCA variance kept</span>
+                  <QuantityValue
+                    quantity={comparison.pcaExplainedVariance}
+                    digits={3}
+                    showInterval={false}
+                  />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="qdt-label text-[10px]">Label agreement</span>
+                  <QuantityValue
+                    quantity={comparison.labelAgreementWithPic50}
+                    digits={3}
+                    showInterval={false}
+                  />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="qdt-label text-[10px]">Kernel shortcut error</span>
+                  <QuantityValue
+                    quantity={comparison.kernelShortcutMaxError}
+                    showInterval={false}
+                  />
+                </div>
+              </div>
+
+              <p className="m-0 text-[11px] leading-relaxed text-ink-3">
+                {comparison.note}
+              </p>
+            </>
+          ) : null}
+        </section>
+
+        <section className="flex flex-col gap-2" aria-label="Ranked candidates">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionHeading>Ranked candidates</SectionHeading>
+            <BackendControl backend={backend} onChange={setBackend} />
+          </div>
+
+          {ranking.isError ? <Problem error={ranking.error} /> : null}
+
+          {ranking.isPending ? (
+            <Skeleton className="h-40" />
+          ) : screening ? (
+            <>
+              <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="qdt-label text-[10px]">ROC AUC</span>
+                  <QuantityValue quantity={screening.rocAuc} size="lg" digits={3} />
+                </div>
+                {screening.nQubits ? (
+                  <div className="flex flex-col gap-0.5">
+                    <span className="qdt-label text-[10px]">Qubits</span>
+                    <QuantityValue
+                      quantity={screening.nQubits}
+                      showInterval={false}
+                    />
+                  </div>
+                ) : null}
+                {screening.wallClockS ? (
+                  <div className="flex flex-col gap-0.5">
+                    <span className="qdt-label text-[10px]">Wall clock</span>
+                    <QuantityValue
+                      quantity={screening.wallClockS}
+                      digits={1}
+                      showInterval={false}
+                    />
+                  </div>
+                ) : null}
+              </div>
+
+              <RankingTable screening={screening} />
+
+              <p className="m-0 text-[11px] leading-relaxed text-ink-3">
+                {screening.note}
+              </p>
+            </>
+          ) : null}
+        </section>
+
+        {!benchmark.isPending && !comparison && !benchmark.isError ? (
+          <p className="m-0 flex items-center gap-2 text-[12px] text-ink-3">
+            <FlaskConical aria-hidden className="size-3.5" />
+            No benchmark recorded.
+          </p>
+        ) : null}
+      </div>
     </Panel>
   )
 }

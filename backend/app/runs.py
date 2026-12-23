@@ -1,0 +1,55 @@
+"""Creating and recording a reproducible run.
+
+`RunMeta` is carried on every result response and its docstring claims that any
+screenshot can be traced back to the exact code, seed and adapter set that
+produced it. That claim is only true if the run is actually written down, so
+this module inserts the row rather than fabricating the envelope.
+
+Kept out of the routers deliberately: a route should ask for a run, not know how
+one is stored (CLAUDE.md §7).
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from sqlalchemy.orm import Session
+
+from app.config import APP_VERSION, Settings, git_sha
+from app.db.models import Run
+from app.schemas.common import RunMeta
+
+
+def create_run(
+    session: Session,
+    settings: Settings,
+    *,
+    model_version: str | None = None,
+    note: str | None = None,
+) -> RunMeta:
+    """Record a run and return the envelope describing it.
+
+    The row is flushed but not committed: the request's own session scope owns
+    the transaction, so a handler that fails after this point leaves no run
+    claiming to have produced a result that was never returned.
+    """
+    run = Run(
+        id=str(uuid.uuid4()),
+        git_sha=git_sha(),
+        seed=settings.seed,
+        adapters=settings.adapters.value,
+        app_version=APP_VERSION,
+        model_version=model_version,
+        note=note,
+    )
+    session.add(run)
+    session.flush()
+
+    return RunMeta(
+        run_id=run.id,
+        git_sha=run.git_sha,
+        seed=run.seed,
+        model_version=run.model_version,
+        adapters=run.adapters,
+        created_at=run.created_at,
+    )

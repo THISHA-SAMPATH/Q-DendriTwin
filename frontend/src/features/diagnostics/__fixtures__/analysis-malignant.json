@@ -1,0 +1,200 @@
+{
+  "data": {
+    "outcome": "classified",
+    "segmentation": {
+      "area_px": {
+        "value": 69526.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "area_fraction": {
+        "value": 0.25894034308869207,
+        "unit": null,
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "share of the frame marked as lesion"
+      },
+      "latency_ms": {
+        "value": 38.366400003724266,
+        "unit": "ms",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "width": {
+        "value": 449.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "height": {
+        "value": 598.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "mask_url": "/api/diagnostics/mask/3ee04c2c-5ecd-4e07-82cf-3d85f188c706",
+      "model_version": "unet-v1-busi-deduplicated-train-split",
+      "synthetic": false
+    },
+    "classification": {
+      "label": "suspicious",
+      "confidence": {
+        "value": 0.6620498517391068,
+        "unit": null,
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "this model's output for this scan; not a probability of being right"
+      },
+      "latency_ms": {
+        "value": 77.42829999915557,
+        "unit": "ms",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "synthetic": false
+    },
+    "rules": [
+      {
+        "expression": "area_fraction > 0.125 AND elongation > 0.093 AND margin_gradient < 0.282 AND posterior_ratio < 0.281",
+        "rank": 4,
+        "support": {
+          "value": null,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "no evaluation set was saved with this checkpoint, so per-rule support was never counted for it"
+        },
+        "fidelity": {
+          "value": null,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "this checkpoint records fidelity for the rule set as a whole, not per rule; see the measured figure below"
+        },
+        "fired": true
+      }
+    ],
+    "any_rule_fired": true,
+    "features": {
+      "area_fraction": 0.8638,
+      "circularity": 0.7231,
+      "contrast_glcm": 0.0694,
+      "echo_entropy": 0.8176,
+      "echo_kurtosis": 0.1117,
+      "echo_mean": 0.4311,
+      "echo_sd": 0.44,
+      "echo_skew": 0.2648,
+      "echo_uniformity": 0.1171,
+      "elongation": 0.6225,
+      "extent": 0.815,
+      "height_width_ratio": 0.5854,
+      "lesion_to_background": 0.2357,
+      "margin_definition": 0.7209,
+      "margin_gradient": 0.1792,
+      "margin_irregularity": 0.219,
+      "perimeter_roughness": 0.1787,
+      "posterior_ratio": 0.2264
+    },
+    "feature_provenance": "derived",
+    "feature_scaling": "min-max scaled to [0, 1] using this checkpoint's training statistics, so a value is a position within the training range, not a physical measurement",
+    "cohort": {
+      "n_test": {
+        "value": 129.0,
+        "unit": "scans",
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "accuracy": {
+        "value": 0.8062015503875969,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": 0.7364341085271318,
+        "ci_high": 0.875968992248062,
+        "note": "held-out accuracy of this checkpoint, not of this scan"
+      },
+      "base_rate": {
+        "value": 0.6744186046511628,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "share of held-out scans in the majority class; always calling that class scores this"
+      },
+      "roc_auc": {
+        "value": 0.8357963875205254,
+        "unit": "ROC AUC",
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "dice_mean": {
+        "value": 0.7182942977430408,
+        "unit": "Dice",
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "mean over held-out lesions; the blueprint's 0.75 target was not met"
+      },
+      "dice_median": {
+        "value": 0.8194050991501416,
+        "unit": "Dice",
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "median over held-out lesions"
+      },
+      "rule_fidelity_capped": {
+        "value": 0.4418604651162791,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "share of the model's decisions the 4-literal rules reproduce. The readable rules do not explain most of what the network does"
+      },
+      "empty_mask_rate": {
+        "value": 0.031007751937984496,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "held-out scans containing a lesion for which the segmenter found nothing"
+      },
+      "normal_false_positive_area": {
+        "value": 0.010455791766826924,
+        "unit": null,
+        "provenance": "measured",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "mean share of a normal scan marked as lesion; the model has no 'no lesion' output"
+      },
+      "source": "recorded:m3_segmentation.json+m3_busi_checkpoint.json"
+    },
+    "note": "Research demonstration, not a diagnostic device. The segmenter and classifier were trained on 389 images from one public dataset (BUSI) collected at a single centre, and have never been evaluated on another. A per-image confidence is the model's output for one scan, not a probability that the finding is correct; read it against the held-out figures reported alongside it."
+  },
+  "run": {
+    "run_id": "3ee04c2c-5ecd-4e07-82cf-3d85f188c706",
+    "git_sha": "2ef20974fcc320e3dafbcb40119cf7160873af70",
+    "seed": 20261222,
+    "model_version": null,
+    "adapters": "real",
+    "created_at": "2026-12-23T00:28:40.671989Z"
+  }
+}

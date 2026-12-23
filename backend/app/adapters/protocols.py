@@ -57,6 +57,26 @@ class ClassifierProtocol(Protocol):
 class RuleEngineProtocol(Protocol):
     def extract(self, features: dict[str, float]) -> list[DecisionRule]: ...
 
+    def features_for(self, image_path: Path, mask_path: Path) -> dict[str, float]:
+        """The radiomic features this case is described by.
+
+        On the protocol rather than only on the concrete class because a caller
+        that wants rules needs the features the rules are written over, and
+        reaching past the protocol to get them would defeat the boundary this
+        module exists to draw.
+        """
+        ...
+
+    def holds(self, expression: str, features: dict[str, float]) -> bool:
+        """Whether a rule actually fires for these features.
+
+        `extract` falls back to the highest-ranked rule when nothing fires, so
+        a caller cannot tell a reason from a default without asking. Showing a
+        rule that did not fire as the explanation for a result would be the
+        explainability equivalent of inventing data.
+        """
+        ...
+
 
 # --- Module 2: Federated learning and simulated QKD ---------------------------
 

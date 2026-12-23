@@ -319,3 +319,39 @@ Each `modules/*` package:
 Cross-module data travels as serialised artefacts on disk, never as Python
 imports. This keeps the environments genuinely independent and makes each module
 reproducible on its own in a notebook.
+
+## Module 1 over HTTP
+
+```
+multipart upload
+  → app/uploads.py        format probe, byte cap, pixel cap, generated filename
+  → UNetSegmenter         ONNX, CPU, 128×128 input
+  → route                 mask moved to <run>/mask.png            (ADR-0027)
+  → area_px == 0 ?
+      yes → 200 outcome="no_lesion_localised", classification: null
+      no  → DendriticModule.classify + features_for + holds
+  → app/performance.py    measured Milestone 3 cohort, attached to every response
+  → AnalysisData
+```
+
+Two properties are deliberate and are enforced by tests.
+
+**An empty mask is an outcome, not a fault.** `classify()` raises on an all-zero
+mask, and classifying a zero feature vector had previously produced a confident
+`not_suspicious` at 0.744. The route returns **200** with
+`outcome="no_lesion_localised"` and no classification at all, rather than a 5xx
+(which would make a lesion-free scan indistinguishable from a broken server) or
+a fabricated benign result. The note states that this is not evidence the scan
+is normal.
+
+**Rules are marked fired or not.** The rule engine falls back to its
+highest-ranked rule when none fires. `holds()` was added to
+`RuleEngineProtocol` so the route can tell the two apart and the UI can label a
+default as context rather than as the reason for a result.
+
+### Endpoints
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/api/diagnostics/analyse` | multipart `file`; 415 for a non-image, 413 for an oversized body or pixel count |
+| `GET` | `/api/diagnostics/mask/{run_id}` | UUID-validated, path confined under the runs directory, `X-Content-Type-Options: nosniff` |

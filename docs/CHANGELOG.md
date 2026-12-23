@@ -7,6 +7,64 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — Module 1 served over HTTP (diagnostics wiring)
+
+Module 1 had models, experiments and adapters but **no HTTP endpoints at all**;
+the Diagnostics panel rendered an empty state. This connects it end to end.
+
+No new dependency was installed.
+
+### Added
+
+- `backend/app/uploads.py` — upload handling that trusts nothing the client
+  sends: the filename is discarded (files are stored as `scan-<uuid4>.<ext>`),
+  the declared content type is ignored in favour of a server-side format probe,
+  and both the byte count and the decoded pixel count are capped.
+- `backend/app/performance.py` — loads the measured Milestone 3 cohort figures
+  from `m3_segmentation.json` and `m3_busi_checkpoint.json`, raising
+  `adapter_unavailable` when they are missing rather than substituting a figure.
+- `backend/app/routers/diagnostics.py` — `POST /diagnostics/analyse`
+  (multipart) and `GET /diagnostics/mask/{run_id}`.
+- `backend/app/schemas/diagnostics.py` — `AnalysisData` and its parts, with
+  `outcome` a closed set of `classified` / `no_lesion_localised`.
+- `frontend/src/features/diagnostics/` — the panel: `ScanPicker`, `ScanView`
+  (mask overlay, toggleable), `Verdict` (model output shown against the 0.5
+  decision boundary, with a warning when the call is marginal), `RuleList`
+  (each rule marked fired or not), `CohortPanel`.
+- `frontend/src/types/quantity.ts` — the shared `quantitySchema`, previously
+  duplicated across three features, plus `asPercent` and `requireValue`.
+- `apiPostFile` in `src/lib/api.ts`, for multipart uploads.
+- 29 backend route tests and 32 frontend tests, including four captured
+  fixtures covering every branch the endpoint can take.
+
+### Changed
+
+- **`Quantity.value` is now `float | None`** (ADR-0026). Per-rule support and
+  fidelity were being reported as `0.0` and `NaN` when neither had been
+  measured; both now report **not measured** with the reason. A quantity with
+  no value must carry a note saying why, enforced on both sides.
+- **`readError` now reads the API's actual error envelope.** It expected
+  `error` to be an object and `detail` to be FastAPI's `{loc, msg}`; the API
+  sends `error` as a string and `detail` as `{code, message, field}`. Every
+  API failure in the app had been degrading to a bare status line — a user who
+  picked the wrong file saw "415 Unsupported Media Type" instead of "the upload
+  is not an image this project can read."
+- `GET /diagnostics/mask/{run_id}` serves a canonical per-run filename instead
+  of guessing the adapter's (ADR-0027). The real segmenter writes
+  `<stem>_mask.png` and the fake writes `mask.png`, so the endpoint had worked
+  only under fakes.
+- `FakeSegmenter` now writes the mask file it returns, so fake mode renders an
+  overlay instead of advertising a URL that 404s.
+- `RuleEngineProtocol` gained `features_for()` and `holds()`; `_rule_holds`
+  became public `rule_holds`.
+
+### Fixed
+
+- The scan frame sized itself to the column rather than the image, so a
+  portrait ultrasound frame sat in a wide black letterbox.
+- The verdict and the "this model cannot report a normal scan" notice were
+  below the fold of a panel that scrolls inside a fixed grid row.
+
 ## [Unreleased] — Milestone 4: quantum-secured federated learning
 
 No new dependency was installed. `cryptography` 51.0.1 was already present, and
@@ -64,6 +122,41 @@ full data) -- the opposite of the premise. The mechanism is kernel
 concentration: at 6 qubits the Gram matrix has collapsed to near-identity
 (off-diagonal mean 0.022 against an identity's 0.004), while an RBF kernel on
 the *same* six features sits at 0.347.
+
+### Frontend — the pharmacology panel is wired
+
+The panel reports a negative result, and is built to report it plainly: the
+chart shows all four arms together, the controls are never behind a toggle, and
+the headline sentence is computed from the same response as the table beneath
+it, so the two cannot drift apart.
+
+- `features/pharmacology/{schemas,queries,verdict}.ts` — Zod schemas written
+  against captured responses, not against a reading of the Python.
+- `features/pharmacology/{BenchmarkChart,BenchmarkTable,RankingTable,BackendControl}.tsx`
+- `features/pharmacology/__fixtures__/` — three real API responses.
+- `components/ui/{Problem,SectionHeading}.tsx` — lifted out of `SecurityPanel`
+  so both panels share one failure renderer.
+- 25 new frontend tests (43 total).
+
+Three defects found by building it, each caught before it shipped:
+
+1. **A false claim in the headline.** The panel said the quantum kernel's worst
+   shortfall was at the smallest training set. Against the *best* control it is
+   actually at 100 compounds, not 50. A test asserting the original wording
+   failed on the real data. The panel now reports the gap at both ends of the
+   ladder — 0.159 at 50 narrowing to 0.094 at 1201 — which is what the
+   measurement supports and still contradicts the small-data premise.
+2. **The accessible name did not match the visible one.** `title` on a table
+   cell becomes that cell's accessible name, so a screen reader announced
+   ninety characters of SMILES where the screen read `BACE_45` (WCAG 2.5.3).
+   Fixed with an explicit label; the tooltip still serves mouse users.
+3. **A hit count with no yardstick.** "22/25 are known actives" reads as
+   near-perfect until you learn the candidate set is half active. The summary
+   now states what random selection would have returned (about 12), derived
+   from the enrichment the API sends rather than assumed.
+
+The chart's log x axis was also pinned to the data: ECharts had rounded it out
+to 10–10000 and squeezed the 50–1201 range into the middle.
 
 ### New modules
 

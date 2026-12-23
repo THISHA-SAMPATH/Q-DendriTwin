@@ -3,7 +3,10 @@ import { PharmacologyPanel } from '@/features/pharmacology/PharmacologyPanel'
 import { SecurityPanel } from '@/features/security/SecurityPanel'
 import { TwinPanel } from '@/features/twin/TwinPanel'
 
+import { RunProvider } from './RunProvider'
+import { useRun } from './runContext'
 import { TopRail } from './TopRail'
+import { useReady } from './useReady'
 
 /**
  * The four-panel command centre.
@@ -13,13 +16,32 @@ import { TopRail } from './TopRail'
  * because on a narrow viewport the 3D view is the thing worth the vertical
  * space.
  *
- * No panel shows a figure yet. Every one renders its empty state until the
- * backend exists, which is deliberate — see components/ui/EmptyState.tsx.
+ * Panels that are not yet wired render their empty state rather than a
+ * placeholder figure, which is deliberate — see components/ui/EmptyState.tsx.
  */
+function Rail() {
+  const { run } = useRun()
+  const ready = useReady()
+
+  // Undetermined while the first request is in flight, so the rail shows
+  // "not connected" rather than flashing a red "unreachable" on every load.
+  const reachable = ready.isPending ? null : ready.isSuccess && ready.data.ready
+
+  return <TopRail run={run} backendReachable={reachable} />
+}
+
 export function CommandCentre() {
   return (
+    <RunProvider>
+      <CommandCentreLayout />
+    </RunProvider>
+  )
+}
+
+function CommandCentreLayout() {
+  return (
     <div className="flex h-full flex-col bg-plane">
-      <TopRail />
+      <Rail />
 
       <main
         className="min-h-0 flex-1 overflow-auto p-2"

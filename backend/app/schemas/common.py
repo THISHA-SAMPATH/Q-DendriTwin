@@ -69,7 +69,19 @@ class Quantity(QDTModel):
     the test suite.
     """
 
-    value: float
+    #: `None` means the quantity was not measured for this artefact.
+    #:
+    #: This is not the same as zero, and the distinction is the whole point. The
+    #: rules shipped with the dendritic checkpoint carry a support of 0.0
+    #: because no evaluation set was saved with it -- "not measured here",
+    #: which read as a number says "covers no cases at all". Emitting a figure
+    #: for something nobody measured is the failure this type exists to stop,
+    #: so an unmeasured quantity says so and carries a note explaining why.
+    #:
+    #: The model already serialises NaN to null (`ser_json_inf_nan`), so a
+    #: consumer could always receive null here. Declaring it makes that honest
+    #: rather than a surprise, and lets the renderer handle it deliberately.
+    value: float | None
     unit: str | None = None
     provenance: Provenance
     ci_low: float | None = Field(
@@ -82,6 +94,18 @@ class Quantity(QDTModel):
     )
 
     @model_validator(mode="after")
+    def _unmeasured_says_why(self) -> Quantity:
+        """An unmeasured quantity must explain itself.
+
+        Without this a `None` is indistinguishable from a bug, and a reader
+        has no way to tell "we did not measure this" from "this is broken".
+        """
+        if self.value is None and not self.note:
+            msg = "a quantity with no value must carry a note saying why"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
     def _check_interval(self) -> Quantity:
         if (self.ci_low is None) != (self.ci_high is None):
             msg = "ci_low and ci_high must be provided together or not at all"
@@ -90,6 +114,11 @@ class Quantity(QDTModel):
             msg = f"ci_low ({self.ci_low}) must not exceed ci_high ({self.ci_high})"
             raise ValueError(msg)
         return self
+
+    @classmethod
+    def unmeasured(cls, why: str, unit: str | None = None, **kw: object) -> Quantity:
+        """A quantity nobody measured. `why` is required and is shown to the user."""
+        return cls(value=None, unit=unit, provenance=Provenance.DERIVED, note=why, **kw)  # type: ignore[arg-type]
 
     @classmethod
     def measured(cls, value: float, unit: str | None = None, **kw: object) -> Quantity:
@@ -181,6 +210,14 @@ BARE_NUMERIC_ALLOWLIST: frozenset[str] = frozenset(
         "n_train",  # how many rows a model saw; a count, like `count`
         "n_splits",  # how many repetitions a mean was taken over
         "seeds",  # plural of `seed`: reproducibility identifiers
+        # AnalysisData.features: eighteen radiomic values that share one
+        # provenance, one scaling and one unit (none). Wrapping each in a
+        # Quantity would repeat the same three labels eighteen times and make
+        # the response an order of magnitude larger to say nothing extra. The
+        # labels are carried once, explicitly, by the sibling
+        # `feature_provenance` and `feature_scaling` fields -- so this is the
+        # contract being met differently, not waived.
+        "features",
     }
 )
 

@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from app.adapters.dendritic import DendriticModule, _rule_holds
+from app.adapters.dendritic import DendriticModule, rule_holds
 from app.errors import AdapterUnavailableError
 from modules.dendritic.checkpoint import load_checkpoint, save_checkpoint
 from modules.dendritic.dnm import DendriticNeuron, DNMConfig
@@ -151,23 +151,23 @@ def test_extract_returns_rules_with_readable_expressions(trained_checkpoint: Pat
 
 def test_rule_holds_evaluates_a_conjunction() -> None:
     features = {"a": 0.8, "b": 0.2}
-    assert _rule_holds("a > 0.500 AND b < 0.500", features)
-    assert not _rule_holds("a > 0.900 AND b < 0.500", features)
-    assert not _rule_holds("a > 0.500 AND b < 0.100", features)
+    assert rule_holds("a > 0.500 AND b < 0.500", features)
+    assert not rule_holds("a > 0.900 AND b < 0.500", features)
+    assert not rule_holds("a > 0.500 AND b < 0.100", features)
 
 
 def test_rule_holds_is_false_for_an_absent_feature() -> None:
-    assert not _rule_holds("missing > 0.500", {"a": 1.0})
+    assert not rule_holds("missing > 0.500", {"a": 1.0})
 
 
 def test_rule_holds_rejects_a_malformed_clause() -> None:
     with pytest.raises(ValueError, match="unparseable"):
-        _rule_holds("a >", {"a": 1.0})
+        rule_holds("a >", {"a": 1.0})
 
 
 def test_rule_holds_rejects_an_unexpected_operator() -> None:
     with pytest.raises(ValueError, match="unexpected operator"):
-        _rule_holds("a >= 0.5", {"a": 1.0})
+        rule_holds("a >= 0.5", {"a": 1.0})
 
 
 # -- the empty-mask seam -------------------------------------------------------

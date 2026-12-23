@@ -17,10 +17,13 @@ import type { RunMeta } from '@/types/provenance'
 function Field({
   label,
   value,
+  title,
   mono = true,
 }: {
   label: string
   value: string
+  /** The full value, when `value` is an abbreviation of it. */
+  title?: string
   mono?: boolean
 }) {
   return (
@@ -31,6 +34,7 @@ function Field({
           'truncate text-[12px] text-ink-1',
           mono && 'qdt-num',
         )}
+        title={title ?? undefined}
       >
         {value}
       </span>
@@ -90,7 +94,14 @@ export function TopRail({ run = null, backendReachable = null }: TopRailProps) {
       </div>
 
       <div className="hidden min-w-0 flex-1 items-stretch gap-5 md:flex">
-        <Field label="Run" value={run?.runId ?? '—'} />
+        {/* A 36-character UUID crowds every other field off the rail and is
+            not readable anyway. Eight characters is enough to find the row,
+            and the full id stays available on hover and in the API response. */}
+        <Field
+          label="Run"
+          value={run ? run.runId.slice(0, 8) : '—'}
+          title={run?.runId}
+        />
         <Field label="Commit" value={run?.gitSha?.slice(0, 7) ?? '—'} />
         <Field label="Model" value={run?.modelVersion ?? '—'} />
         <Field label="Seed" value={run ? String(run.seed) : '—'} />

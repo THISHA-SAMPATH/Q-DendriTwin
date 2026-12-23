@@ -34,7 +34,12 @@ export function Panel({
     <section
       aria-label={label}
       className={cn(
-        'relative flex min-h-0 min-w-0 flex-col overflow-hidden',
+        // `h-full` is what keeps a panel inside its grid cell. Without it the
+        // section takes its content's height, grid stretch does not override
+        // that, and a panel with more content than its row track simply paints
+        // over the panel below -- which is exactly what the security panel did
+        // the first time one of these held real data.
+        'relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden',
         'rounded-[var(--radius-panel)] border border-hairline bg-surface-1',
         className,
       )}

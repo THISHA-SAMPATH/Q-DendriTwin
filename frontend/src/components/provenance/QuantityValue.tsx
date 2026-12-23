@@ -6,6 +6,8 @@ import {
   type Provenance,
 } from '@/types/provenance'
 
+import { NOT_MEASURED } from '@/types/quantity'
+
 import { ProvenanceBadge } from './ProvenanceBadge'
 
 /**
@@ -84,6 +86,28 @@ export function QuantityValue({
 
   const { value, unit, provenance, ciLow, ciHigh, note } = quantity
   const meta = PROVENANCE_META[provenance]
+
+  // A quantity the backend did not measure. Rendering 0, a dash, or "NaN"
+  // would all read as a figure; the note says why there is none, and the
+  // schema guarantees there is a note.
+  if (value === null) {
+    return (
+      <span
+        className={cn('inline-flex flex-wrap items-baseline gap-1.5', className)}
+        data-provenance={provenance}
+        data-testid="quantity"
+        data-unmeasured="true"
+      >
+        <span
+          className={cn('text-ink-3', SIZE_STYLE[size] === SIZE_STYLE.lg ? 'text-base' : 'text-[13px]')}
+          title={note ?? undefined}
+        >
+          {NOT_MEASURED}
+        </span>
+        {note ? <span className="sr-only">{note}</span> : null}
+      </span>
+    )
+  }
 
   const hasInterval =
     showInterval &&

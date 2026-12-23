@@ -1,0 +1,354 @@
+{
+  "data": {
+    "dataset": "BACE-1 (MoleculeNet)",
+    "n_compounds": {
+      "value": 1513.0,
+      "unit": "compounds",
+      "provenance": "derived",
+      "ci_low": null,
+      "ci_high": null,
+      "note": null
+    },
+    "n_active": {
+      "value": 691.0,
+      "unit": "compounds",
+      "provenance": "derived",
+      "ci_low": null,
+      "ci_high": null,
+      "note": null
+    },
+    "label_agreement_with_pic50": {
+      "value": 0.9887640449438202,
+      "unit": null,
+      "provenance": "derived",
+      "ci_low": null,
+      "ci_high": null,
+      "note": "17 of 1513 published labels disagree with the pIC50 threshold they encode"
+    },
+    "points": [
+      {
+        "train_size": "50",
+        "n_train": 50,
+        "arms": [
+          {
+            "arm": "quantum",
+            "mean_roc_auc": {
+              "value": 0.5882249643222606,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.035"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "rbf",
+            "mean_roc_auc": {
+              "value": 0.7018921542448395,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.053"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "tanimoto",
+            "mean_roc_auc": {
+              "value": 0.7226052398088942,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.060"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "linear",
+            "mean_roc_auc": {
+              "value": 0.7472710993074578,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.036"
+            },
+            "n_splits": 8
+          }
+        ]
+      },
+      {
+        "train_size": "100",
+        "n_train": 100,
+        "arms": [
+          {
+            "arm": "quantum",
+            "mean_roc_auc": {
+              "value": 0.6209951428145416,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.058"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "rbf",
+            "mean_roc_auc": {
+              "value": 0.7582427890340593,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.040"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "tanimoto",
+            "mean_roc_auc": {
+              "value": 0.7877899639531891,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.041"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "linear",
+            "mean_roc_auc": {
+              "value": 0.7771475205818702,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.044"
+            },
+            "n_splits": 8
+          }
+        ]
+      },
+      {
+        "train_size": "200",
+        "n_train": 200,
+        "arms": [
+          {
+            "arm": "quantum",
+            "mean_roc_auc": {
+              "value": 0.6736317914816184,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.049"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "rbf",
+            "mean_roc_auc": {
+              "value": 0.7820608388493742,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.034"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "tanimoto",
+            "mean_roc_auc": {
+              "value": 0.8050871556262738,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.036"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "linear",
+            "mean_roc_auc": {
+              "value": 0.8080770001809133,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.027"
+            },
+            "n_splits": 8
+          }
+        ]
+      },
+      {
+        "train_size": "400",
+        "n_train": 400,
+        "arms": [
+          {
+            "arm": "quantum",
+            "mean_roc_auc": {
+              "value": 0.7210431524975545,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.048"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "rbf",
+            "mean_roc_auc": {
+              "value": 0.8208717555230545,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.033"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "tanimoto",
+            "mean_roc_auc": {
+              "value": 0.8556543869367302,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.020"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "linear",
+            "mean_roc_auc": {
+              "value": 0.8523756989151456,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.019"
+            },
+            "n_splits": 8
+          }
+        ]
+      },
+      {
+        "train_size": "all",
+        "n_train": 1201,
+        "arms": [
+          {
+            "arm": "quantum",
+            "mean_roc_auc": {
+              "value": 0.7898134693617105,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.022"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "rbf",
+            "mean_roc_auc": {
+              "value": 0.8454424350365866,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.017"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "tanimoto",
+            "mean_roc_auc": {
+              "value": 0.8799809538643356,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.016"
+            },
+            "n_splits": 8
+          },
+          {
+            "arm": "linear",
+            "mean_roc_auc": {
+              "value": 0.8835219924391581,
+              "unit": "ROC AUC",
+              "provenance": "derived",
+              "ci_low": null,
+              "ci_high": null,
+              "note": "mean over 8 scaffold-grouped splits; SD 0.017"
+            },
+            "n_splits": 8
+          }
+        ]
+      }
+    ],
+    "n_qubits": {
+      "value": 6.0,
+      "unit": null,
+      "provenance": "simulated",
+      "ci_low": null,
+      "ci_high": null,
+      "note": "circuit configuration of a software simulation, not a measurement"
+    },
+    "circuit_depth": {
+      "value": 94.0,
+      "unit": "gate layers",
+      "provenance": "simulated",
+      "ci_low": null,
+      "ci_high": null,
+      "note": "circuit configuration of a software simulation, not a measurement"
+    },
+    "pca_explained_variance": {
+      "value": 0.35603573310925946,
+      "unit": null,
+      "provenance": "derived",
+      "ci_low": null,
+      "ci_high": null,
+      "note": "mean across splits; the rest of the fingerprint is discarded"
+    },
+    "kernel_shortcut_max_error": {
+      "value": 9.020562075079397e-17,
+      "unit": null,
+      "provenance": "derived",
+      "ci_low": null,
+      "ci_high": null,
+      "note": "matrix-product kernel vs pairwise circuits; machine precision"
+    },
+    "split": "scaffold-grouped random, 20% test",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "source": "recorded:m5_kernels.json",
+    "note": "No quantum advantage is claimed or observed. At six qubits the feature map is exactly classically simulable -- this platform simulates it with a dense matrix product -- so a difference between arms is a difference between two similarity functions, nothing more."
+  },
+  "run": {
+    "run_id": "a7bc0ffa-a737-4cb7-a71a-9061261429b5",
+    "git_sha": "2ef20974fcc320e3dafbcb40119cf7160873af70",
+    "seed": 20261222,
+    "model_version": "kernel-benchmark-v1",
+    "adapters": "real",
+    "created_at": "2026-12-22T23:43:07.577211Z"
+  }
+}

@@ -1,0 +1,403 @@
+{
+  "data": {
+    "target": "BACE1",
+    "backend": "tanimoto",
+    "compounds": [
+      {
+        "rank": 1,
+        "source_id": "BACE_5",
+        "smiles": "S1(=O)(=O)N(c2cc(cc3c2n(cc3CC)CC1)C(=O)N[C@H]([C@H](O)C[NH2+]Cc1cc(ccc1)C(F)(F)F)Cc1ccccc1)C",
+        "score": {
+          "value": 1.5592774094154123,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 2,
+        "source_id": "BACE_390",
+        "smiles": "O1c2ncc(cc2C([NH2+]CC(O)C2NC(=O)C=3C=CC(=O)N(CCCCc4cc(C2)ccc4)C=3)CC12CCC2)CC(C)(C)C",
+        "score": {
+          "value": 1.5190974744233505,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 3,
+        "source_id": "BACE_3",
+        "smiles": "S1(=O)(=O)N(c2cc(cc3c2n(cc3CC)CC1)C(=O)N[C@H]([C@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1ccccc1)C",
+        "score": {
+          "value": 1.455340980236209,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 4,
+        "source_id": "BACE_635",
+        "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)/C(=N\\O)/C)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1",
+        "score": {
+          "value": 1.3020533776245051,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 5,
+        "source_id": "BACE_662",
+        "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1)C(O)C",
+        "score": {
+          "value": 1.2828324400557303,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 6,
+        "source_id": "BACE_464",
+        "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CCC(C)C",
+        "score": {
+          "value": 1.2540994686838012,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 7,
+        "source_id": "BACE_352",
+        "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)C(N1CCC(NC(=O)C)(C(CC)C)C1=O)CCc1ccccc1)C(O)C[NH2+]Cc1cc(OC)ccc1",
+        "score": {
+          "value": 1.249832685231793,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 8,
+        "source_id": "BACE_23",
+        "smiles": "s1ccnc1-c1cc(ccc1)C[C@H](NC(=O)[C@H](OC)C)[C@H](O)C[NH2+][C@H]1CC2(Oc3ncc(cc13)CC(C)(C)C)CCC2",
+        "score": {
+          "value": 1.2059495332857142,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 9,
+        "source_id": "BACE_6",
+        "smiles": "S1(=O)C[C@@H](Cc2cc(OC(C(F)(F)F)C(F)(F)F)c(N)c(F)c2)[C@H](O)[C@@H]([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+        "score": {
+          "value": 1.1638729171927653,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 10,
+        "source_id": "BACE_611",
+        "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)C(N1CCC(COC)C1=O)CCc1ccccc1)C(O)C[NH2+]Cc1cc(OC)ccc1",
+        "score": {
+          "value": 1.1480775287849825,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 11,
+        "source_id": "BACE_1026",
+        "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)C(N1CCC(COC)C1=O)C)C(O)C[NH2+]Cc1cc(OC)ccc1",
+        "score": {
+          "value": 1.1433267893432113,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 0
+      },
+      {
+        "rank": 12,
+        "source_id": "BACE_307",
+        "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)/C(=N\\O)/C)C(=O)N(CCC)CCC)C(O)C[NH2+]Cc1cc(OC)ccc1",
+        "score": {
+          "value": 1.1348292191346465,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 13,
+        "source_id": "BACE_288",
+        "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)C(O)C)C(O)C[NH2+]Cc1cc(OC)ccc1",
+        "score": {
+          "value": 1.1334831621873414,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 14,
+        "source_id": "BACE_516",
+        "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CC(C)C",
+        "score": {
+          "value": 1.1313003325357376,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 15,
+        "source_id": "BACE_797",
+        "smiles": "S1(=O)(=O)N(CCCC1)c1cc(cc(c1)C(=O)N[C@H]([C@@H](O)C[NH2+]Cc1cc(OC)ccc1)Cc1cc(F)cc(F)c1)C(=O)C",
+        "score": {
+          "value": 1.1215199513379692,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 16,
+        "source_id": "BACE_290",
+        "smiles": "S1(=O)(=O)CC(Cc2cc(OC(C(F)(F)F)C(F)(F)F)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+        "score": {
+          "value": 1.1163423191094324,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 17,
+        "source_id": "BACE_518",
+        "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CC(CC)CC",
+        "score": {
+          "value": 1.115359499757352,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 18,
+        "source_id": "BACE_488",
+        "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C)C(=O)N(CCC)CCC)[C@@H](O)C[NH2+]Cc1cc(OC)ccc1",
+        "score": {
+          "value": 1.1106025529402523,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 19,
+        "source_id": "BACE_311",
+        "smiles": "S1(=O)(=O)CC(Cc2cc(O[C@@H](C(F)(F)F)C)c(N)c(F)c2)C(O)C([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+        "score": {
+          "value": 1.104980755053278,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 20,
+        "source_id": "BACE_413",
+        "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CCCC",
+        "score": {
+          "value": 1.101055211669678,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 21,
+        "source_id": "BACE_538",
+        "smiles": "Clc1cc(cc(F)c1)-c1cc2c(SC(CC23N=C(N)N(C)C3=O)(C)C)cc1",
+        "score": {
+          "value": 1.1002712171495717,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 22,
+        "source_id": "BACE_15",
+        "smiles": "S1(=O)C[C@@H](Cc2cc(O[C@H](COC)C(F)(F)F)c(N)c(F)c2)[C@H](O)[C@@H]([NH2+]Cc2cc(ccc2)C(C)(C)C)C1",
+        "score": {
+          "value": 1.097227531831164,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 23,
+        "source_id": "BACE_517",
+        "smiles": "Fc1ncccc1-c1cc(ccc1)C1(N=C(N)N(C)C1=O)c1cn(nc1)CCC(C)(C)C",
+        "score": {
+          "value": 1.0955417468151645,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 24,
+        "source_id": "BACE_734",
+        "smiles": "O1c2ncc(cc2C([NH2+]CC(O)C(NC(=O)COC)Cc2cc(ccc2)-c2nccn2C)CC12CCC2)CC(C)(C)C",
+        "score": {
+          "value": 1.0925863090772938,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      },
+      {
+        "rank": 25,
+        "source_id": "BACE_393",
+        "smiles": "Fc1cc(cc(F)c1)CC(NC(=O)c1cc(cc(c1)C(=O)N(CCC)CCC)CCO)C(O)C[NH2+]Cc1cc(OC)ccc1",
+        "score": {
+          "value": 1.0887328764400102,
+          "unit": null,
+          "provenance": "derived",
+          "ci_low": null,
+          "ci_high": null,
+          "note": "SVM decision margin"
+        },
+        "known_label": 1
+      }
+    ],
+    "roc_auc": {
+      "value": 0.8877790109754594,
+      "unit": "ROC AUC",
+      "provenance": "derived",
+      "ci_low": 0.8486531008944949,
+      "ci_high": 0.9203653708909972,
+      "note": "over the whole candidate set, not the top-K shown"
+    },
+    "enrichment_at_k": {
+      "value": 1.9576470588235295,
+      "unit": "x base rate",
+      "provenance": "derived",
+      "ci_low": null,
+      "ci_high": null,
+      "note": "hit rate in the top 25 over the base rate"
+    },
+    "n_candidates": {
+      "value": 312.0,
+      "unit": "compounds",
+      "provenance": "derived",
+      "ci_low": null,
+      "ci_high": null,
+      "note": null
+    },
+    "n_qubits": null,
+    "circuit_depth": null,
+    "pca_explained_variance": null,
+    "wall_clock_s": {
+      "value": 2.608225299998594,
+      "unit": "s",
+      "provenance": "derived",
+      "ci_low": null,
+      "ci_high": null,
+      "note": null
+    },
+    "source": "recorded:m5_screen.json",
+    "note": "A rank is similarity to compounds measured active against this target in one assay. It is not a binding affinity, not a docking score, and not evidence of efficacy. Nothing here supports selecting a compound for synthesis or testing."
+  },
+  "run": {
+    "run_id": "7be81dc3-4a1b-4ca1-a89e-e74e71e8e164",
+    "git_sha": "2ef20974fcc320e3dafbcb40119cf7160873af70",
+    "seed": 20261222,
+    "model_version": "tanimoto-kernel-v1",
+    "adapters": "real",
+    "created_at": "2026-12-22T23:43:07.563213Z"
+  }
+}
