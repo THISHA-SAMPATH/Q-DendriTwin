@@ -27,6 +27,7 @@ Protocol notes that matter:
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -228,6 +229,26 @@ def paired_differences(
 
 
 def main() -> None:
+    global SEEDS  # noqa: PLW0603 -- read in six places; see --seeds below
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--seeds",
+        type=int,
+        default=len(SEEDS),
+        help=(
+            "Number of scaffold-grouped splits. The published result used 8, "
+            "which R1 showed is too few for the exact Wilcoxon test to clear "
+            "Holm correction at any effect size. More seeds is the only fix. "
+            "A count other than the published one writes to its own file and "
+            "leaves the published artefact alone."
+        ),
+    )
+    args = parser.parse_args()
+    if args.seeds < 2:
+        parser.error("need at least 2 splits to pair anything")
+    SEEDS = tuple(range(args.seeds))
+
     started = time.perf_counter()
     compounds = load_bace(BACE)
     audit = audit_labels(compounds)
@@ -419,9 +440,25 @@ def main() -> None:
     }
     RESULTS.mkdir(exist_ok=True)
     complete = (SEEDS, TRAIN_SIZES) == _FULL_RUN
-    name = "m5_kernels.json" if complete else "m5_kernels_partial.json"
+    extended = _FULL_RUN[1] == TRAIN_SIZES and len(SEEDS) > len(_FULL_RUN[0])
+    if complete:
+        name = "m5_kernels.json"
+    elif extended:
+        #: More seeds of the same configuration is a better measurement, not a
+        #: partial one -- but it still gets its own file, because the published
+        #: numbers are quoted throughout EXPERIMENTS.md and served by the API.
+        #: Promoting it is a deliberate act, not a side effect of a long run.
+        name = f"m5_kernels_seeds{len(SEEDS)}.json"
+    else:
+        name = "m5_kernels_partial.json"
     (RESULTS / name).write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    if not complete:
+    if extended:
+        print(
+            f"\n  NOTE: {len(SEEDS)} seeds, more than the published "
+            f"{len(_FULL_RUN[0])}. Written to {name}; the published artefact "
+            f"was left alone."
+        )
+    elif not complete:
         print(
             f"\n  NOTE: this run used {len(SEEDS)} seed(s) and "
             f"{len(TRAIN_SIZES)} training size(s), not the full configuration, "

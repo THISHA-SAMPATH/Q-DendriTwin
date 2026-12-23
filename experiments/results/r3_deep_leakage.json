@@ -1,0 +1,276 @@
+{
+  "description": "ROC-AUC of a small CNN under a naive stratified split versus a duplicate-group-aware split, paired on seed. The arm R2 lacked.",
+  "provenance": "measured",
+  "model": {
+    "architecture": "3 conv blocks + flattened head",
+    "parameters": 285569,
+    "input": "64x64 greyscale",
+    "epochs": 40,
+    "augmentation": "none -- memorisation is the mechanism under test"
+  },
+  "memorisation_check": {
+    "mean_train_auc": 0.9994358246941254,
+    "memorised": true,
+    "note": "If this is not close to 1.0 the network did not memorise and the experiment has not tested what it claims to."
+  },
+  "leakage": {
+    "naive_leaked_test_rows_mean": 39.5
+  },
+  "result": {
+    "naive_auc_mean": 0.8367155777039497,
+    "naive_auc_sd": 0.032446297133293174,
+    "grouped_auc_mean": 0.8149519187526886,
+    "grouped_auc_sd": 0.03803747924974625,
+    "inflation_mean": 0.021763658951261207,
+    "inflation_sd": 0.045618440786920254,
+    "bca_lower": 0.0052625085704610915,
+    "bca_upper": 0.03722157143849367,
+    "cohens_dz": 0.4770802898090567,
+    "p_wilcoxon": 0.015460003167390823,
+    "naive_higher_in": 20,
+    "n_seeds": 30
+  },
+  "per_seed": [
+    {
+      "seed": 0,
+      "leaked_test_rows": 39,
+      "naive_test_auc": 0.8748615725359911,
+      "naive_train_auc": 0.9997110535163911,
+      "grouped_test_auc": 0.8250630782169891,
+      "grouped_train_auc": 0.9998690665316597
+    },
+    {
+      "seed": 1,
+      "leaked_test_rows": 33,
+      "naive_test_auc": 0.8460686600221484,
+      "naive_train_auc": 0.9987654104791258,
+      "grouped_test_auc": 0.8518382352941177,
+      "grouped_train_auc": 0.9999637681159421
+    },
+    {
+      "seed": 2,
+      "leaked_test_rows": 37,
+      "naive_test_auc": 0.8576965669988925,
+      "naive_train_auc": 0.9999387083216588,
+      "grouped_test_auc": 0.8139329805996474,
+      "grouped_train_auc": 0.999887803362447
+    },
+    {
+      "seed": 3,
+      "leaked_test_rows": 42,
+      "naive_test_auc": 0.8527131782945737,
+      "naive_train_auc": 0.999964976183805,
+      "grouped_test_auc": 0.8696283391405343,
+      "grouped_train_auc": 0.9868872039883673
+    },
+    {
+      "seed": 4,
+      "leaked_test_rows": 35,
+      "naive_test_auc": 0.8514673311184938,
+      "naive_train_auc": 0.9999824880919025,
+      "grouped_test_auc": 0.7831325301204819,
+      "grouped_train_auc": 0.9998198847262247
+    },
+    {
+      "seed": 5,
+      "leaked_test_rows": 42,
+      "naive_test_auc": 0.8205980066445183,
+      "naive_train_auc": 0.9999562202297563,
+      "grouped_test_auc": 0.8872215346534654,
+      "grouped_train_auc": 0.9996027908261951
+    },
+    {
+      "seed": 6,
+      "leaked_test_rows": 38,
+      "naive_test_auc": 0.7965116279069768,
+      "naive_train_auc": 0.998546511627907,
+      "grouped_test_auc": 0.7136787280701754,
+      "grouped_train_auc": 0.9905896892655367
+    },
+    {
+      "seed": 7,
+      "leaked_test_rows": 37,
+      "naive_test_auc": 0.8226744186046513,
+      "naive_train_auc": 0.9997022975623424,
+      "grouped_test_auc": 0.8268801191362621,
+      "grouped_train_auc": 1.0
+    },
+    {
+      "seed": 8,
+      "leaked_test_rows": 33,
+      "naive_test_auc": 0.843576965669989,
+      "naive_train_auc": 0.9990543569627346,
+      "grouped_test_auc": 0.7915590008613265,
+      "grouped_train_auc": 0.9993314231136581
+    },
+    {
+      "seed": 9,
+      "leaked_test_rows": 42,
+      "naive_test_auc": 0.866140642303433,
+      "naive_train_auc": 0.999964976183805,
+      "grouped_test_auc": 0.8555652426620168,
+      "grouped_train_auc": 0.9996616169503879
+    },
+    {
+      "seed": 10,
+      "leaked_test_rows": 35,
+      "naive_test_auc": 0.8817829457364341,
+      "naive_train_auc": 0.9998861725973662,
+      "grouped_test_auc": 0.8270823745973308,
+      "grouped_train_auc": 0.99990730441231
+    },
+    {
+      "seed": 11,
+      "leaked_test_rows": 34,
+      "naive_test_auc": 0.826688815060908,
+      "naive_train_auc": 0.999325791538246,
+      "grouped_test_auc": 0.7991698595146871,
+      "grouped_train_auc": 0.9971438741609601
+    },
+    {
+      "seed": 12,
+      "leaked_test_rows": 43,
+      "naive_test_auc": 0.888704318936877,
+      "naive_train_auc": 0.9992732558139534,
+      "grouped_test_auc": 0.8324468085106383,
+      "grouped_train_auc": 0.9999577245670996
+    },
+    {
+      "seed": 13,
+      "leaked_test_rows": 40,
+      "naive_test_auc": 0.8338870431893687,
+      "naive_train_auc": 0.9993783272625385,
+      "grouped_test_auc": 0.8086298683104511,
+      "grouped_train_auc": 0.9997642127325125
+    },
+    {
+      "seed": 14,
+      "leaked_test_rows": 40,
+      "naive_test_auc": 0.7682724252491694,
+      "naive_train_auc": 0.9997811011487812,
+      "grouped_test_auc": 0.7953964194373401,
+      "grouped_train_auc": 0.9997584541062802
+    },
+    {
+      "seed": 15,
+      "leaked_test_rows": 50,
+      "naive_test_auc": 0.8438538205980066,
+      "naive_train_auc": 0.9991156486410759,
+      "grouped_test_auc": 0.825254708243285,
+      "grouped_train_auc": 0.9998549908729549
+    },
+    {
+      "seed": 16,
+      "leaked_test_rows": 45,
+      "naive_test_auc": 0.8377630121816168,
+      "naive_train_auc": 0.9998161249649762,
+      "grouped_test_auc": 0.7689291101055807,
+      "grouped_train_auc": 0.9980361890060887
+    },
+    {
+      "seed": 17,
+      "leaked_test_rows": 39,
+      "naive_test_auc": 0.8560354374307863,
+      "naive_train_auc": 0.9998423928271224,
+      "grouped_test_auc": 0.8475572047000618,
+      "grouped_train_auc": 0.9996815834767642
+    },
+    {
+      "seed": 18,
+      "leaked_test_rows": 35,
+      "naive_test_auc": 0.8084163898117385,
+      "naive_train_auc": 0.9996497618380499,
+      "grouped_test_auc": 0.8245378652355396,
+      "grouped_train_auc": 0.9975206611570249
+    },
+    {
+      "seed": 19,
+      "leaked_test_rows": 46,
+      "naive_test_auc": 0.8253045404208195,
+      "naive_train_auc": 0.9997373213785374,
+      "grouped_test_auc": 0.76640826873385,
+      "grouped_train_auc": 0.9978866457411898
+    },
+    {
+      "seed": 20,
+      "leaked_test_rows": 50,
+      "naive_test_auc": 0.8648947951273531,
+      "naive_train_auc": 0.9990456010086859,
+      "grouped_test_auc": 0.7466977466977467,
+      "grouped_train_auc": 0.9989363413718515
+    },
+    {
+      "seed": 21,
+      "leaked_test_rows": 34,
+      "naive_test_auc": 0.8776301218161683,
+      "naive_train_auc": 0.9996760297001961,
+      "grouped_test_auc": 0.8126159554730984,
+      "grouped_train_auc": 0.9987627564080686
+    },
+    {
+      "seed": 22,
+      "leaked_test_rows": 39,
+      "naive_test_auc": 0.8311184939091915,
+      "naive_train_auc": 0.9996497618380499,
+      "grouped_test_auc": 0.7908549783549783,
+      "grouped_train_auc": 0.9999207355738744
+    },
+    {
+      "seed": 23,
+      "leaked_test_rows": 38,
+      "naive_test_auc": 0.8344407530454042,
+      "naive_train_auc": 0.9996760297001961,
+      "grouped_test_auc": 0.7804012345679012,
+      "grouped_train_auc": 0.9999147223359258
+    },
+    {
+      "seed": 24,
+      "leaked_test_rows": 33,
+      "naive_test_auc": 0.7555370985603544,
+      "naive_train_auc": 0.999964976183805,
+      "grouped_test_auc": 0.8010933557611438,
+      "grouped_train_auc": 0.9994413505350814
+    },
+    {
+      "seed": 25,
+      "leaked_test_rows": 40,
+      "naive_test_auc": 0.7785160575858251,
+      "naive_train_auc": 0.9985202437657608,
+      "grouped_test_auc": 0.8564946114577425,
+      "grouped_train_auc": 0.999860743629021
+    },
+    {
+      "seed": 26,
+      "leaked_test_rows": 39,
+      "naive_test_auc": 0.8455149501661129,
+      "naive_train_auc": 0.9995534463435136,
+      "grouped_test_auc": 0.8185434516523867,
+      "grouped_train_auc": 0.9997691518467852
+    },
+    {
+      "seed": 27,
+      "leaked_test_rows": 40,
+      "naive_test_auc": 0.8662790697674418,
+      "naive_train_auc": 0.9998686606892687,
+      "grouped_test_auc": 0.8359279609279608,
+      "grouped_train_auc": 0.9994340399259107
+    },
+    {
+      "seed": 28,
+      "leaked_test_rows": 45,
+      "naive_test_auc": 0.8355481727574751,
+      "naive_train_auc": 0.9999036845054637,
+      "grouped_test_auc": 0.8692034915439171,
+      "grouped_train_auc": 0.9966473743647657
+    },
+    {
+      "seed": 29,
+      "leaked_test_rows": 42,
+      "naive_test_auc": 0.8089700996677741,
+      "naive_train_auc": 0.9958234099187446,
+      "grouped_test_auc": 0.8228125000000001,
+      "grouped_train_auc": 0.999801997245179
+    }
+  ],
+  "wall_clock_s": 2262.2349353000027
+}

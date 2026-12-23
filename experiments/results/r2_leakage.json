@@ -1,0 +1,82 @@
+{
+  "description": "ROC-AUC under a naive stratified split versus a duplicate-group-aware split, paired on seed. The difference is what duplicate leakage is worth on BUSI.",
+  "provenance": "measured",
+  "dataset": {
+    "images": 638,
+    "features": 18,
+    "condition": "C (predicted masks)",
+    "duplicate_groups": 510,
+    "positive_rate": 0.32601880877742945
+  },
+  "protocol": {
+    "seeds": 50,
+    "test_fraction": 0.2,
+    "naive": "StratifiedShuffleSplit over images, groups ignored",
+    "grouped": "GroupShuffleSplit on perceptual-hash group",
+    "pairing": "same seed index; both protocols drawn from the same stream"
+  },
+  "leakage": {
+    "naive_leaked_test_rows_mean": 39.5,
+    "naive_leaked_test_rows_max": 50,
+    "grouped_leaked_test_rows_total": 0
+  },
+  "results": {
+    "logistic_regression": {
+      "naive_auc_mean": 0.8798477297895902,
+      "naive_auc_sd": 0.027164301839398473,
+      "grouped_auc_mean": 0.8813723581358509,
+      "grouped_auc_sd": 0.027885824162625757,
+      "inflation_mean": -0.0015246283462606281,
+      "inflation_sd": 0.0402119317935528,
+      "bca_lower": -0.012534429681919357,
+      "bca_upper": 0.00931830389126491,
+      "cohens_dz": -0.0379148247363006,
+      "p_wilcoxon": 0.7813934753886187,
+      "naive_higher_in": 27,
+      "n_seeds": 50
+    },
+    "mlp": {
+      "naive_auc_mean": 0.8976937984496124,
+      "naive_auc_sd": 0.02564800503898155,
+      "grouped_auc_mean": 0.8893954136265969,
+      "grouped_auc_sd": 0.027816494106022355,
+      "inflation_mean": 0.008298384823015356,
+      "inflation_sd": 0.03717991526239451,
+      "bca_lower": -0.0021322888381253694,
+      "bca_upper": 0.018472883545116187,
+      "cohens_dz": 0.22319536675783463,
+      "p_wilcoxon": 0.11848533640686121,
+      "naive_higher_in": 31,
+      "n_seeds": 50
+    },
+    "nn1_pixels": {
+      "naive_auc_mean": 0.7381395348837207,
+      "naive_auc_sd": 0.038162365874837845,
+      "grouped_auc_mean": 0.6660488724843254,
+      "grouped_auc_sd": 0.03531473571860234,
+      "inflation_mean": 0.07209066239939554,
+      "inflation_sd": 0.041161535286289574,
+      "bca_lower": 0.06064138046861819,
+      "bca_upper": 0.08353799859476044,
+      "cohens_dz": 1.7514084909123422,
+      "p_wilcoxon": 2.4868995751603507e-14,
+      "naive_higher_in": 49,
+      "n_seeds": 50
+    },
+    "nn5_pixels": {
+      "naive_auc_mean": 0.7800221483942414,
+      "naive_auc_sd": 0.038355299662908696,
+      "grouped_auc_mean": 0.7495309849408741,
+      "grouped_auc_sd": 0.04751429139956701,
+      "inflation_mean": 0.03049116345336732,
+      "inflation_sd": 0.06150655314382815,
+      "bca_lower": 0.014470494333022912,
+      "bca_upper": 0.048375199598035275,
+      "cohens_dz": 0.4957384521624253,
+      "p_wilcoxon": 0.0014846473444478647,
+      "naive_higher_in": 35,
+      "n_seeds": 50
+    }
+  },
+  "wall_clock_s": 264.9353037999972
+}

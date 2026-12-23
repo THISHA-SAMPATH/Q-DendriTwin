@@ -316,6 +316,48 @@ class TestTheSessionReport:
         assert client.get(f"/api/session/{run_id}").status_code == 200
 
 
+class TestTheTwinArrowResolvesAgainstTheOutcome:
+    """The mapping itself, with no scan involved.
+
+    The integration tests above can only exercise whichever outcome the stub
+    frame happens to produce, and the outcome that carried the bug -- a scan
+    where the segmenter localised nothing -- is the one they skip. This covers
+    all three directly, so the regression cannot hide behind a fixture.
+    """
+
+    def test_every_outcome_has_a_link_state(self) -> None:
+        import typing
+
+        from app.routers.session import TWIN_LINK
+        from app.schemas.session import ReportData
+
+        outcomes = set(typing.get_args(ReportData.model_fields["outcome"].annotation))
+        assert set(TWIN_LINK) == outcomes
+
+    def test_only_a_built_reconstruction_is_connected(self) -> None:
+        from app.routers.session import _links
+
+        for outcome in ("analysed", "no_lesion_localised"):
+            twin = _links(outcome)[0]
+            assert twin.target == "bio_digital_twin"
+            assert twin.status == "available", outcome
+            #: The present tense is the whole defect. It may only be used when
+            #: a reconstruction actually exists.
+            assert "is reconstructed from the mask" not in twin.detail
+
+        twin = _links("reconstructed")[0]
+        assert twin.status == "connected"
+        assert "is reconstructed from the mask" in twin.detail
+
+    def test_the_other_three_arrows_never_change(self) -> None:
+        from app.routers.session import _links
+
+        for outcome in ("reconstructed", "analysed", "no_lesion_localised"):
+            others = _links(outcome)[1:]
+            assert len(others) == 3
+            assert all(link.status == "not_connected" for link in others)
+
+
 class TestTheReportStatesWhichArrowsAreReal:
     """The blueprint draws a four-arrow chain. One of them exists.
 
@@ -335,10 +377,77 @@ class TestTheReportStatesWhichArrowsAreReal:
         assert ("federated_qkd", "molecular_screener") in links
         assert ("dendritic_edge_ai", "molecular_screener") in links
 
-    def test_the_only_real_arrow_is_the_one_to_the_twin(self, client) -> None:
+    def test_the_twin_arrow_is_the_only_one_that_can_ever_be_real(self, client) -> None:
+        """Three of the four arrows are `not_connected` whatever the scan did."""
         links = self._links(client)
-        connected = [key for key, link in links.items() if link["status"] == "connected"]
-        assert connected == [("dendritic_edge_ai", "bio_digital_twin")]
+        real = [key for key, link in links.items() if link["status"] != "not_connected"]
+        assert real == [("dendritic_edge_ai", "bio_digital_twin")]
+
+    def test_the_twin_arrow_describes_this_scan_not_the_platform(self, client) -> None:
+        """The status is a claim about the report in front of the reader.
+
+        It was served as a constant, so a scan in which the segmenter localised
+        nothing still read "The twin is reconstructed from the mask this
+        analysis produced" -- the report's one true claim, made false by the
+        only state in which it could be. See ADR-0043.
+        """
+        body = _analyse(client)
+        run_id = body["run"]["run_id"]
+        data = client.get(f"/api/session/{run_id}").json()["data"]
+        link = next(link for link in data["links"] if link["target"] == "bio_digital_twin")
+
+        expected = {
+            "reconstructed": "connected",
+            "analysed": "available",
+            "no_lesion_localised": "available",
+        }[data["outcome"]]
+        assert link["status"] == expected
+
+        #: Only a built reconstruction may be spoken of in the present tense.
+        if data["outcome"] != "reconstructed":
+            assert "is reconstructed from the mask" not in link["detail"]
+
+    def test_a_scan_with_no_lesion_claims_no_reconstruction(self, client) -> None:
+        body = _analyse(client)
+        if body["data"]["segmentation"]["mask_url"]:
+            pytest.skip("this frame localised something")
+
+        data = client.get(f"/api/session/{body['run']['run_id']}").json()["data"]
+        link = next(link for link in data["links"] if link["target"] == "bio_digital_twin")
+        assert link["status"] == "available"
+        detail = link["detail"].lower()
+        assert "nothing to carry" in detail
+
+        #: The empty-mask caveat belongs to the twin note, which sits directly
+        #: above this section in the report. Stating it twice in one view is
+        #: the repetition this interface is already too fond of, so the link
+        #: points at it instead of restating it.
+        assert "3.1%" not in detail
+        assert "3.1%" in data["twin"]["note"]
+
+    def test_building_the_twin_connects_the_arrow(self, client) -> None:
+        body = _analyse(client)
+        if not body["data"]["segmentation"]["mask_url"]:
+            pytest.skip("this frame localised nothing, so there is nothing to build")
+        run_id = body["run"]["run_id"]
+
+        before = client.get(f"/api/session/{run_id}").json()["data"]
+        assert before["outcome"] == "analysed"
+        before_link = next(
+            link for link in before["links"] if link["target"] == "bio_digital_twin"
+        )
+        assert before_link["status"] == "available"
+
+        twin = client.get(f"/api/twin/{run_id}").json()
+        if twin["data"]["outcome"] != "reconstructed":
+            pytest.skip("the mesh could not be built for this frame")
+
+        after = client.get(f"/api/session/{run_id}").json()["data"]
+        after_link = next(
+            link for link in after["links"] if link["target"] == "bio_digital_twin"
+        )
+        assert after_link["status"] == "connected"
+        assert "is reconstructed from the mask" in after_link["detail"]
 
     def test_the_qkd_link_says_no_scan_is_transmitted(self, client) -> None:
         detail = self._links(client)[("dendritic_edge_ai", "federated_qkd")]["detail"]

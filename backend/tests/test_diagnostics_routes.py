@@ -137,6 +137,56 @@ class TestMaskIsNotAFileServer:
         assert response.headers["x-content-type-options"] == "nosniff"
 
 
+class TestEveryFigureNamesTheModelThatProducedIt:
+    """A run that does not record its model is a run that cannot be traced.
+
+    The diagnostics route created its run row before touching the segmenter --
+    the run id is what names the directory it segments into -- and never came
+    back to fill the field in. Every analysis the platform ever served recorded
+    `model_version: null`, and the top rail reads that field, so a reader who
+    had just analysed a scan was shown `MODEL -`.
+
+    The classification was worse: it carried no model version at all, in the
+    response or anywhere else, so the platform's most consequential figure --
+    the verdict and its confidence -- was the one with nothing attached to it.
+    See ADR-0044.
+    """
+
+    def test_the_run_records_the_model_that_segmented(self, client) -> None:
+        body = _post(client, _noisy_png()).json()
+        recorded = body["run"]["model_version"]
+        assert recorded is not None
+        #: The same model the segmentation payload names, not a second answer.
+        assert recorded == body["data"]["segmentation"]["model_version"]
+
+    def test_the_verdict_names_its_own_model(self, client) -> None:
+        body = _post(client, _noisy_png()).json()
+        classification = body["data"].get("classification")
+        if classification is None:
+            pytest.skip("this frame localised nothing, so nothing was classified")
+        assert classification["model_version"]
+
+    def test_the_verdict_and_the_mask_are_not_claimed_to_share_a_model(self, client) -> None:
+        """Two models run, and conflating them would misattribute the verdict.
+
+        The rail can only show one. It shows the run's, which is the
+        segmenter's, so the classifier's has to be legible on the figure it
+        produced rather than inferred from the rail.
+        """
+        body = _post(client, _noisy_png()).json()
+        classification = body["data"].get("classification")
+        if classification is None:
+            pytest.skip("this frame localised nothing, so nothing was classified")
+
+        #: Both stubs report "unknown", so the two being distinct is a property
+        #: of the real models rather than of the contract. Asserting it under
+        #: stubs would be asserting something this run cannot know.
+        if body["run"]["adapters"] != "real":
+            pytest.skip("stub adapters report no model version to distinguish")
+
+        assert classification["model_version"] != body["run"]["model_version"]
+
+
 class TestTheResponseCannotBeMisread:
     def test_every_analysis_carries_the_measured_cohort(self, client) -> None:
         # So a per-image confidence is never the only number on screen.

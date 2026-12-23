@@ -34,6 +34,27 @@ def is_run_id(value: str) -> bool:
         return False
 
 
+def record_model_version(session: Session, run: RunMeta, model_version: str) -> RunMeta:
+    """Attach the model that produced this run's result, once it is known.
+
+    Some routes cannot name their model before they have used it. The
+    diagnostics route needs a run id to build the directory it segments into,
+    so the row exists before the segmenter is touched, and it recorded
+    `model_version=None` for every analysis the platform has ever served. The
+    top rail reads that field, so a reader who had just analysed a scan was
+    shown `MODEL -` -- the one question a provenance rail exists to answer,
+    unanswered in the state where it was asked.
+
+    Returns an updated `RunMeta`; the caller must use the return value, because
+    the envelope is a value object and is not mutated in place.
+    """
+    row = session.get(Run, run.run_id)
+    if row is not None:
+        row.model_version = model_version
+        session.flush()
+    return run.model_copy(update={"model_version": model_version})
+
+
 def create_run(
     session: Session,
     settings: Settings,

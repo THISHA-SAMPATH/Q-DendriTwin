@@ -74,15 +74,28 @@ class TwinSummary(QDTModel):
 class PipelineLink(QDTModel):
     """One arrow in the blueprint's diagram, and whether it is real.
 
-    A link is `connected` only when the source module's output for *this scan*
-    is genuinely the input to the target. Anything else is `not_connected`, and
-    `detail` says what the relationship actually is -- which is usually "none",
-    and in one case is stronger than that.
+    Three states, because two conflated them and produced a false claim. An
+    arrow can exist and carry this scan's data; it can exist and carry nothing,
+    because this particular scan gave it nothing to carry; or it can not exist.
+
+    * `connected` -- the source module's output for *this scan* is genuinely
+      the input to the target, right now, in this report.
+    * `available` -- the arrow is implemented, and nothing crossed it in this
+      session. `detail` says why not.
+    * `not_connected` -- there is no such relationship, and `detail` says what
+      the relationship actually is, which is usually "none" and in one case is
+      stronger than that.
+
+    The distinction between the first two matters more than it looks. The
+    report previously served `connected` unconditionally, so a scan in which
+    the segmenter localised nothing still read "The twin is reconstructed from
+    the mask this analysis produced" above a panel correctly reporting that no
+    mask existed. See ADR-0043.
     """
 
     source: str
     target: str
-    status: Literal["connected", "not_connected"]
+    status: Literal["connected", "available", "not_connected"]
     detail: str
 
 

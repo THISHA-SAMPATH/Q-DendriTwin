@@ -59,6 +59,11 @@ class ClassificationData(BaseModel):
     label: str
     confidence: Quantity
     latency_ms: Quantity
+    #: Which model produced this verdict. The segmentation beside it has always
+    #: named its model; this one did not, so the single most consequential
+    #: number the platform renders -- the label and its confidence -- was the
+    #: one figure with no model attached to it anywhere in the response.
+    model_version: str
     synthetic: bool
 
 

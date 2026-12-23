@@ -49,16 +49,9 @@ DIGEST_CHARS = 12
 #: Written here, once, and served -- rather than described in a document and
 #: left to drift away from the code, which is exactly what happened to the
 #: twin's entry in /api/meta between Milestone 6 and this one.
+#: The twin arrow is the only one whose state depends on the scan, so it is
+#: the only one that is not in this tuple. See TWIN_LINK_* below.
 LINKS: tuple[tuple[str, str, str, str], ...] = (
-    (
-        "dendritic_edge_ai",
-        "bio_digital_twin",
-        "connected",
-        "Real. The twin is reconstructed from the mask this analysis produced -- "
-        "the same file on disk, not a copy or a re-run. This is the only arrow "
-        "in the blueprint's diagram where one module's output for a given scan "
-        "is genuinely the next module's input.",
-    ),
     (
         "dendritic_edge_ai",
         "federated_qkd",
@@ -115,10 +108,56 @@ TWIN_NO_MASK = (
 )
 
 
-def _links() -> list[PipelineLink]:
+#: The twin arrow, in each state this analysis can actually be in.
+#:
+#: Served as a constant before, which made it a claim about the platform rather
+#: than about the scan in front of the reader -- and on a scan where the
+#: segmenter localised nothing, a false one. The report's whole purpose is to
+#: say which of the blueprint's four arrows are real, so the one arrow that IS
+#: real is the one that must never overstate itself.
+TWIN_LINK_CONNECTED = (
+    "Real. The twin is reconstructed from the mask this analysis produced -- "
+    "the same file on disk, not a copy or a re-run. This is the only arrow "
+    "in the blueprint's diagram where one module's output for a given scan "
+    "is genuinely the next module's input."
+)
+TWIN_LINK_NO_MESH = (
+    "Real, and not exercised here. This analysis produced a mask, and the twin "
+    "is reconstructed from it on demand; none was requested for this scan, so "
+    "nothing has crossed this arrow yet. It remains the only arrow in the "
+    "blueprint's diagram that can carry a given scan's data at all."
+)
+TWIN_LINK_NO_MASK = (
+    "Real, and there was nothing to carry. The segmenter localised no lesion "
+    "in this scan, so no mask exists for the twin to reconstruct from. That is "
+    "a fact about this arrow and not a finding about the scan -- the note "
+    "directly above says what an empty segmentation does and does not "
+    "establish, and it is not repeated here. This remains the only arrow in "
+    "the blueprint's diagram that can carry a given scan's data."
+)
+
+#: outcome -> (status, detail) for dendritic_edge_ai -> bio_digital_twin.
+TWIN_LINK: dict[str, tuple[str, str]] = {
+    "reconstructed": ("connected", TWIN_LINK_CONNECTED),
+    "analysed": ("available", TWIN_LINK_NO_MESH),
+    "no_lesion_localised": ("available", TWIN_LINK_NO_MASK),
+}
+
+
+def _links(outcome: str) -> list[PipelineLink]:
+    """The four arrows, with the twin's resolved against this analysis."""
+    status, detail = TWIN_LINK[outcome]
     return [
-        PipelineLink(source=source, target=target, status=status, detail=detail)  # type: ignore[arg-type]
-        for source, target, status, detail in LINKS
+        PipelineLink(
+            source="dendritic_edge_ai",
+            target="bio_digital_twin",
+            status=status,  # type: ignore[arg-type]
+            detail=detail,
+        ),
+        *(
+            PipelineLink(source=source, target=target, status=s, detail=d)  # type: ignore[arg-type]
+            for source, target, s, d in LINKS
+        ),
     ]
 
 
@@ -201,7 +240,7 @@ def report(
                 mesh_available=mesh_available,
                 note=twin_note,
             ),
-            links=_links(),
+            links=_links(outcome),
             blueprint_note=BLUEPRINT_NOTE,
             disclaimer=DISCLAIMER,
         ),

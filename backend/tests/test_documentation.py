@@ -211,3 +211,99 @@ def current_milestone() -> int:
 def test_the_milestone_board_is_readable() -> None:
     """If this fails, every other check in this file is silently weakened."""
     assert current_milestone() >= 7
+
+
+class TestEveryPreRegisteredClaimIsReconciled:
+    """Pre-registration without outcome reporting hides selective reporting.
+
+    `EXPERIMENTS.md` states that outcomes are recorded against claims "including
+    failures". For five milestones they were not: the file said no experiments
+    had been run while fifteen were written up below it, and every claim kept a
+    `—` verdict. A reader could not tell an untested claim from a failed one,
+    which is precisely the failure pre-registration exists to prevent
+    (ADR-0036).
+
+    These tests do not check that a verdict is *correct* -- nothing in a text
+    file can. They check that every registered claim has one.
+    """
+
+    #: Claim ids as they appear in the register: "| 1.2 | ... |".
+    CLAIM = re.compile(r"^\|\s*(\d+\.\d+)\s*\|", re.MULTILINE)
+    VERDICTS = ("PASS", "FAIL", "NOT TESTED", "not reconciled")
+
+    def _split(self) -> tuple[str, str]:
+        text = (DOCS / "EXPERIMENTS.md").read_text(encoding="utf-8")
+        marker = "## Outcome reconciliation"
+        assert marker in text, (
+            "EXPERIMENTS.md has no outcome reconciliation section. The register "
+            "is only half the protocol; see ADR-0036."
+        )
+        head, _, tail = text.partition(marker)
+        return head, tail
+
+    def test_the_register_is_not_empty_of_outcomes(self) -> None:
+        _, reconciliation = self._split()
+        assert self.CLAIM.search(reconciliation), "reconciliation lists no claims"
+
+    def test_every_registered_claim_has_a_verdict(self) -> None:
+        register, reconciliation = self._split()
+        registered = set(self.CLAIM.findall(register))
+        reconciled = set(self.CLAIM.findall(reconciliation))
+        assert registered, "no pre-registered claims found -- did the format change?"
+
+        missing = sorted(registered - reconciled, key=lambda c: [int(p) for p in c.split(".")])
+        assert not missing, (
+            f"{len(missing)} pre-registered claim(s) have no recorded outcome: "
+            f"{', '.join(missing)}. A claim whose result is never filled in is a "
+            f"claim that was not tested -- say so explicitly (ADR-0036)."
+        )
+
+    def test_each_reconciled_row_states_one_of_the_four_verdicts(self) -> None:
+        _, reconciliation = self._split()
+        bad = [
+            line
+            for line in reconciliation.splitlines()
+            if self.CLAIM.match(line) and not any(v in line for v in self.VERDICTS)
+        ]
+        assert not bad, (
+            "reconciliation rows without a verdict:\n"
+            + "\n".join(bad[:5])
+            + f"\nUse one of: {', '.join(self.VERDICTS)}."
+        )
+
+    def test_the_file_does_not_claim_nothing_has_run(self) -> None:
+        text = (DOCS / "EXPERIMENTS.md").read_text(encoding="utf-8")
+        assert "no experiments have been run" not in text.lower(), (
+            "EXPERIMENTS.md still says no experiments have been run. It said that "
+            "for five milestones while fifteen were being written up below it."
+        )
+
+    def test_the_stated_tally_matches_the_rows(self) -> None:
+        """The first version of the tally line was counted by hand and was wrong.
+
+        It claimed 22 registered claims with 8 PASS and 8 unreconciled; there
+        are 27, with 16 and 5. A summary that disagrees with the table above it
+        is worse than no summary, because a reader checks the summary.
+        """
+        _, reconciliation = self._split()
+        counted: dict[str, int] = dict.fromkeys(self.VERDICTS, 0)
+        for line in reconciliation.splitlines():
+            if not self.CLAIM.match(line):
+                continue
+            #: Most specific first: "not reconciled" must not be read as a row
+            #: that merely mentions a verdict word.
+            for verdict in self.VERDICTS[::-1]:
+                if verdict in line:
+                    counted[verdict] += 1
+                    break
+
+        total = sum(counted.values())
+        tally = reconciliation[reconciliation.index("### Tally") :]
+        for verdict, number in counted.items():
+            assert f"{number} {verdict}" in tally, (
+                f"tally says something other than {number} {verdict!r}; "
+                f"counted from the rows: {counted} (total {total})"
+            )
+        assert f"**{total}** registered" in tally, (
+            f"tally does not state {total} registered claims; counted {counted}"
+        )

@@ -27,7 +27,7 @@ from app.dependencies import get_adapters
 from app.errors import NotFoundError
 from app.performance import Cohort, load_cohort
 from app.records import record_analysis, record_rules, record_scan
-from app.runs import create_run, is_run_id
+from app.runs import create_run, is_run_id, record_model_version
 from app.schemas.common import Envelope, Provenance, Quantity
 from app.schemas.diagnostics import (
     AnalysisData,
@@ -208,6 +208,13 @@ def analyse(
     # path without creating the file, and advertising a URL that 404s would be
     # worse than offering none.
     found = segmentation.area_px > 0 and served_mask.is_file()
+
+    # The run row was created before the segmenter was touched, because the run
+    # id is what names the directory segmented into. Name the model now that it
+    # has actually run, so the rail can say what produced this.
+    segmenter_version = getattr(adapters.segmenter, "model_version", "unknown")
+    run = record_model_version(session, run, segmenter_version)
+
     segmentation_data = SegmentationData(
         area_px=_derived(segmentation.area_px, "px"),
         area_fraction=_derived(area_fraction, note="share of the frame marked as lesion"),
@@ -215,7 +222,7 @@ def analyse(
         width=_derived(width, "px"),
         height=_derived(height, "px"),
         mask_url=f"/api/diagnostics/mask/{run.run_id}" if found else None,
-        model_version=getattr(adapters.segmenter, "model_version", "unknown"),
+        model_version=segmenter_version,
         synthetic=segmentation.synthetic,
     )
 
@@ -298,6 +305,7 @@ def analyse(
                     note="this model's output for this scan; not a probability of being right",
                 ),
                 latency_ms=_derived(classification.latency_ms, "ms"),
+                model_version=getattr(adapters.classifier, "model_version", "unknown"),
                 synthetic=classification.synthetic,
             ),
             rules=rule_data,
