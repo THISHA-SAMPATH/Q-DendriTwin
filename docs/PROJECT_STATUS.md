@@ -1,9 +1,10 @@
 # Project Status
 
 **Last updated:** 2026-12-23
-**Current milestone:** 7 — End-to-end integration (**complete**; the
-blueprint's pipeline is deliberately not delivered — ADR-0032)
-**Next milestone:** 8 — Final quality and research audit
+**Current milestone:** 8 — Final quality and research audit (**complete**)
+**Next milestone:** none. All eight milestones are built; what remains are the
+open items listed under "Known problems" and "Next actions", several of which
+are the owner's to decide.
 
 ---
 
@@ -19,7 +20,7 @@ blueprint's pipeline is deliberately not delivered — ADR-0032)
 | 5 | Molecular screener | **Complete** |
 | 6 | 3D bio-digital twin | **Complete** — served over HTTP and wired to the panel; no stiffness overlay (ADR-0029) |
 | 7 | End-to-end integration | **Complete** — pipeline recorded, session report served; 1 of the blueprint's 4 module links is real (ADR-0032) |
-| 8 | Final quality and research audit | Not started |
+| 8 | Final quality and research audit | **Complete** — documentation claims are now tested (ADR-0033); dataset provenance recorded (ADR-0034) |
 
 ---
 
@@ -152,9 +153,10 @@ Also fixed from visual inspection: units were rendering flush against values
 
 ### Not done in Milestone 1
 
-- **Playwright not installed.** It tests end-to-end journeys and there is no
-  journey yet — no backend, no data. It would add ~400 MB of browser binaries to
-  a `C:` drive with 14.8 GB free in exchange for nothing. Arrives in Milestone 7.
+- **Playwright not installed.** There was no journey to test at Milestone 1.
+  There is now, and it was still not installed at Milestone 7 as promised — the
+  gap is recorded as open in `docs/TESTING.md` layer 8 and the ~400 MB install
+  is the user's decision.
 - **No component tests written.** The shared Vitest setup file was declined
   during this milestone, so `vite.config.ts` currently has no `setupFiles` entry.
   This needs resolving before the first test — see "Known problems".
@@ -583,9 +585,9 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 5. **npm install failed once** with `ECONNRESET` partway through, leaving the
    runtime dependencies missing. Retried in smaller batches and succeeded.
    `fetch-retries` is now set to 5 for this project.
-6. **Two of four panels are wired.** Security and pharmacology read from the
-   API; diagnostics and the twin still render empty states, and Module 1 has no
-   endpoints at all.
+6. ~~Two of four panels are wired.~~ **Resolved.** All five panels read from
+   the API as of Milestone 7: diagnostics, security, twin, pharmacology and the
+   session report.
 7. **The quantum kernel does not work, and that is the finding.** It lost all
    120 paired comparisons on BACE-1. Module 3 is complete as a *benchmark*; it
    does not provide a useful screening method, and the platform should not be
@@ -593,21 +595,34 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 8. **A partial experiment run overwrote the published result once.** Caught by
    file size, not by a check. `m5_kernels.py` now writes a shortened run to a
    separate path; no other experiment script has that guard yet.
-9. **Not yet a Git repository.**
+9. ~~Not yet a Git repository.~~ **Resolved.** `main`, 8 commits, owner-only
+   writes.
+10. **The BUSI licence is unverified at the publisher.** The copy in use is a
+    redistribution declaring CC BY 4.0; the original terms have not been read.
+    Adequate for local research, **not** adequate for redistributing anything
+    derived from it. See `docs/DATA_PROVENANCE.md`.
+11. **Playwright is still not installed**, having been promised for Milestone 7.
+    A hand-driven browser pass stands in for it and is not a regression suite.
 
 ---
 
 ## Next actions
 
-1. Owner: commit Milestones 3 and 5, and the security-panel work (commands in
-   each milestone report). Milestone 4 is committed as `c129248`.
-2. Owner: decide on the Vitest setup file, still blocking frontend component
-   tests. Oldest open item in the project.
-3. Owner: delete `D:\qdt_write_test.txt` and `E:\qdt_write_test.txt`, which
+1. Owner: commit Milestones 6, 7 and 8 (commands in each milestone report).
+   Milestone 4 is committed as `c129248`, Milestone 1 wiring as `7f127aa`.
+2. Owner: **read the BUSI licence at the publisher and record it** in
+   `docs/DATA_PROVENANCE.md`. Blocking for any redistribution, publication or
+   public repository; not blocking for local work.
+3. Owner: decide whether to install Playwright (~400 MB of browser binaries).
+   The journey it would test exists as of Milestone 7.
+4. Owner: decide on the Vitest setup file, still blocking jest-dom matchers in
+   frontend component tests. Oldest open item in the project.
+5. Owner: delete `D:\qdt_write_test.txt` and `E:\qdt_write_test.txt`, which
    could not be removed from the drive roots.
-4. Claude: Milestone 6 — the 3D bio-digital twin.
-5. Claude, deferred: a "no lesion present" path through Module 1, which the
+6. Claude, deferred: a "no lesion present" path through Module 1, which the
    normal-scan false positives make necessary before any clinical framing.
+7. Claude, deferred: re-export the dendritic checkpoint with an evaluation set
+   so per-rule support and fidelity become measurable (ADR-0026).
 
 ---
 
@@ -782,3 +797,71 @@ just below zero, so an unlucky draw occasionally yielded a positive rate and no
 abort, failing `test_a_distant_link_fails_below_the_qber_threshold` about one
 run in five. The salt is now `zlib.crc32` and the derived seeds are pinned by a
 test; eight consecutive full runs are clean.
+
+---
+
+## Milestone 8 — detail
+
+An audit of what the project says about itself against what it does.
+
+### What the audit found
+
+The defect Milestone 7 found in `/api/meta` turned out to be the smaller
+instance of a general one.
+
+1. **The README described Milestone 0.** "No application code, no models, and no
+   experimental results exist yet" — over seven built milestones. It also
+   claimed the platform was not runnable, listed two dependencies that were
+   never installed (Flower, shadcn/ui), and drew the four-module pipeline that
+   ADR-0032 had just established does not exist.
+2. **Four documents were frozen** at the milestone that wrote them.
+3. **A promise lapsed in silence:** Playwright "arrives in Milestone 7", in two
+   documents. It did not.
+4. **The dataset provenance record was empty** — no licence, no retrieval date,
+   no hash — for the only real data in the project.
+5. The two chart canvases were not `aria-hidden` while the twin's was.
+
+### Done
+
+- The README rewritten to lead with the project's actual findings, which are
+  mostly negative or below target.
+- Four stale status headers corrected; the known-problems and next-actions lists
+  brought up to date.
+- **Documentation claims are now tested** (ADR-0033) — the generalisation of the
+  Milestone 7 fix. 13 tests covering unbuilt-project claims, lapsed milestone
+  promises, uninstalled dependencies, the not-a-pipeline claim, and ADR
+  reference resolution.
+- **Dataset provenance recorded** (ADR-0034) with a reproducible manifest digest
+  and an honestly unverified licence position.
+- The Playwright gap recorded as open, with its cost, rather than deferred
+  again.
+
+### Verified
+
+| Check | Result |
+|---|---|
+| Backend, serve environment | **644 passed**, 11 skipped |
+| Backend, training environment | **358 passed**, 1 skipped |
+| Frontend | **128 passed** |
+| `ruff check` / `format --check` | clean, 119 files |
+| `tsc -b`, `oxlint`, `vite build` | clean; no `modulepreload` |
+| ADR references | 34 defined, all referenced, all resolve, contiguous |
+| Secrets / CORS / `.gitignore` | no hardcoded secrets; `.env` ignored with `.env.example` exception; CORS origin-restricted, credentials off |
+| Accessibility, populated page | one `h1`, no heading-level jumps, `lang="en"`, zero unlabelled controls, zero images without `alt`, all three tables have headers, all three canvases `aria-hidden` behind `figcaption` + table view |
+| Dataset digest | `tools/dataset_digest.py` reproduces the recorded SHA-256 |
+
+### Known problems
+
+- **The BUSI licence is unverified at the publisher**, and this is the most
+  consequential open item. Blocking for redistribution of anything derived from
+  the dataset; not blocking for local work.
+- **Playwright is still not installed.** The hand-driven browser pass that
+  stands in for it is not a regression suite — it re-runs only when someone runs
+  it.
+- **The documentation tests cannot check that a sentence is true**, only that a
+  document has not been left behind. A confidently wrong claim written today
+  would pass.
+- Everything carried from earlier milestones remains: no "no lesion" path
+  through Module 1, no finite-key analysis in Module 2, no per-rule support or
+  fidelity in the dendritic checkpoint (ADR-0026), and the blueprint's pipeline
+  deliberately not delivered (ADR-0032).

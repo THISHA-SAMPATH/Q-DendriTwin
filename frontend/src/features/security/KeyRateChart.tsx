@@ -158,13 +158,20 @@ export function KeyRateChart({ curve }: { curve: KeyRateCurve }) {
 
   return (
     <figure className="m-0">
-      <ReactECharts
-        echarts={echarts}
-        option={option}
-        style={{ height: 184, width: '100%' }}
-        opts={{ renderer: 'canvas', devicePixelRatio: 1 }}
-        notMerge
-      />
+      {/* The canvas carries no accessible content: a screen reader finds an
+          empty graphic. The figcaption below and the table view beside it carry
+          the same data, so the canvas is hidden rather than announced — the
+          same treatment the twin's WebGL surface gets, and for the same
+          reason. */}
+      <div aria-hidden="true">
+        <ReactECharts
+          echarts={echarts}
+          option={option}
+          style={{ height: 184, width: '100%' }}
+          opts={{ renderer: 'canvas', devicePixelRatio: 1 }}
+          notMerge
+        />
+      </div>
       <figcaption className="sr-only">
         Simulated secure key rate against fibre distance, on a logarithmic scale.
         {curve.cutoffLowKm && curve.cutoffHighKm

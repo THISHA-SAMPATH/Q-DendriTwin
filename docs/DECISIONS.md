@@ -1098,3 +1098,117 @@ arrangement it corrects.
 * The wording is in one place (`routers/session.LINKS`) and served, rather than
   described in a document and left to drift — which is exactly what happened to
   the twin's entry in `/api/meta` between Milestones 6 and 7.
+
+## ADR-0033 — Documentation claims are tested, not trusted
+
+**Status:** accepted · Milestone 8 (final quality and research audit)
+
+### Context
+
+Milestone 7 found `/api/meta` describing the bio-digital twin as *planned, with
+a synthetic stiffness overlay*, for an entire milestone — while the module was
+serving reconstructions and explicitly refusing to serve stiffness.
+
+Milestone 8's audit found the same failure, larger. The README — the first thing
+any reader sees — announced:
+
+> **Status: Milestone 0 of 8 — foundation.** No application code, no models, and
+> no experimental results exist yet.
+
+over a project with seven milestones built, three trained artefacts and a full
+set of recorded experiments. It also said the platform was "not yet runnable",
+that testing was "not yet applicable", listed two dependencies that were never
+installed, and drew an architecture diagram of a pipeline that ADR-0032 had
+established does not exist. Four further documents were frozen at the milestone
+that wrote them, and two promised Playwright "arrives in Milestone 7" — a
+promise that lapsed in silence.
+
+Every one of these sentences was true when written. Prose does not fail when it
+goes stale, so nothing announced the drift. In a project whose entire claim to
+credibility is that it describes itself accurately, this is not a tidiness
+problem.
+
+### Decision
+
+`backend/tests/test_documentation.py` checks the documentation the way the
+provenance contract checks response models.
+
+It asserts that:
+
+* no document claims the project is unbuilt ("no application code", "not yet a
+  Git repository", "no test suite exists yet");
+* no document promises something for a milestone that has already passed — a
+  promise may be *withdrawn*, but not left standing as a future fact;
+* every module `/api/meta` serves is named in the README;
+* the README does not present uninstalled dependencies as part of the stack;
+* the README still states the platform is not a pipeline — the claim from
+  ADR-0032 and the easiest to lose;
+* every `ADR-NNNN` cited anywhere in the code, tests or docs resolves to a real
+  heading in this file, and the numbering is contiguous.
+
+The current milestone is read from the board in `PROJECT_STATUS.md` rather than
+hard-coded, so this file does not itself become something that needs updating
+every milestone — which is the failure it exists to catch.
+
+### Consequences
+
+* These tests cannot check that a sentence is *true*. They check that a document
+  has not been left behind by the code it describes, which is the failure that
+  actually occurred, twice.
+* Wording and tone are deliberately not asserted. A test that fails because a
+  paragraph was rephrased teaches people to edit the test.
+* `CHANGELOG.md`, `DECISIONS.md` and `EXPERIMENTS.md` are exempt. They are
+  append-only records: "not yet implemented" in a Milestone 2 entry is a true
+  statement about Milestone 2, and rewriting it would falsify the record.
+* A quoted promise is treated as a citation, not a claim, so a lapse can be
+  recorded honestly by quoting it. The Playwright entry does exactly this.
+
+## ADR-0034 — The dataset digest is recorded, and the licence position is stated as unverified
+
+**Status:** accepted · Milestone 8 (final quality and research audit)
+
+### Context
+
+BUSI is the only real data in this project. Every measured figure — accuracy,
+Dice, rule fidelity, the federated AUC — comes from it. Its provenance entry in
+`DATA_PROVENANCE.md` read, five milestones after the data was downloaded and
+trained on:
+
+| Licence | **NOT YET VERIFIED.** To be read and recorded before download. |
+| Retrieved | — |
+| SHA-256 | — |
+
+Datasets live outside the repository (ADR-0003), so nothing in Git pins what a
+given machine actually holds either.
+
+Two things then emerged on inspection. The copy in use is not the publisher's
+archive but a third-party redistribution, which declares CC BY 4.0 in its own
+metadata — and whose citation block asks users to cite *the redistributor*,
+never mentioning Al-Dhabyani et al. at all. CC BY 4.0 requires attribution to
+the original authors, so that instruction is not one to follow.
+
+### Decision
+
+* A **manifest digest** is recorded: SHA-256 over every file's
+  repository-relative path and bytes, in sorted path order, produced by
+  `tools/dataset_digest.py`. The path is included deliberately — two datasets
+  holding identical images under different names are not the same dataset.
+* The **measured** contents are recorded against the published description. They
+  match exactly (437 / 210 / 133), and the 18 extra mask files are the
+  documented multi-mask cases.
+* The **licence position is stated as it actually is**: the redistribution
+  declares CC BY 4.0; the original publisher's terms have *not* been verified; a
+  search of the publication record did not surface an explicit statement. This
+  is recorded as unverified rather than resolved by assumption.
+* The project **cites the original publication**, not the redistributor.
+
+### Consequences
+
+* The position is adequate for a local research demonstration and is **not**
+  adequate for redistribution. Publishing any derived artefact — a checkpoint, a
+  figure, a paper, a public repository — requires reading the publisher's terms
+  first. This is an open item in `PROJECT_STATUS.md` with an owner, not a
+  footnote.
+* Asserting "BUSI is CC BY 4.0" from memory would have been the easy resolution
+  and would have been a fabricated provenance claim about the one dataset the
+  project's every result depends on.

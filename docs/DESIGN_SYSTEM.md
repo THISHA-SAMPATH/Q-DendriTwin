@@ -1,14 +1,15 @@
 # Design System
 
-Status: **direction agreed, tokens not yet implemented.** The design system is
-built in Milestone 1. This document records the direction and the constraints it
-has to satisfy, so Milestone 1 starts from a brief rather than a blank page.
+Status: **implemented.** The tokens, components and both themes are built and
+in use across all five panels. This document records the direction, the
+constraints it has to satisfy, and what was actually adopted.
 
-The design skills requested in the execution prompt (`frontend-design`, Anthropic's
-`Design` bundle with `design-critique` / `design-system` / `accessibility-review`)
-are offered for installation but not yet installed. Milestone 1 applies them
-before the tokens are finalised. Two of the named skills, "Impeccable" and
-"Taste", do not exist as installable packages; see `docs/PROJECT_STATUS.md`.
+The design skills named in the execution prompt were never installed: two of
+them ("Impeccable", "Taste") do not exist as installable packages, and the
+offer for the others was left unanswered. The system below was built against
+the written direction instead. `shadcn/ui` was specified in `CLAUDE.md` and not
+adopted — the component set needed proved small enough that a second component
+library was not worth the dependency.
 
 ---
 

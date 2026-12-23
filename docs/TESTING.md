@@ -1,8 +1,12 @@
 # Testing Strategy
 
-Status: **no test suite exists yet** — there is no application code to test. The
-three verification checks run during Milestone 0 are recorded in
-`docs/PROJECT_STATUS.md`.
+Status: **implemented.** 631 tests in the serve environment, 346 in the
+training environment and 128 on the front end. The two Python environments are
+deliberately split (ADR-0002) and test different halves of the project, so both
+must be run for full coverage.
+
+Playwright is still not installed; see "End-to-end" below for the current
+position, which changed in Milestone 8.
 
 ---
 
@@ -79,11 +83,32 @@ Component tests for the provenance renderer, including the assertion that a
 `Quantity` **cannot** render without its badge. Formatters, the WebSocket client,
 and state reducers.
 
-### 8. End-to-end tests (Playwright)
+### 8. End-to-end tests (Playwright) — still not installed
 
-Two specs, not twenty:
+**The original reason has expired and the decision is now open.**
 
-1. Upload a scan, see a result.
+Milestones 1 and 2 both deferred Playwright on the grounds that there was no
+end-to-end journey to test — no backend, no data, no user path. That was true
+then. Milestone 7 built the journey: upload a frame, get a classification and a
+mask, reconstruct a twin from that mask, read a session report assembled from
+the recorded rows. Both documents said Playwright "arrives in Milestone 7". It
+did not, and that lapse is recorded here rather than quietly dropped.
+
+What stands in its place today is a browser pass driven by hand at each
+milestone, against the real segmenter: real BUSI frames including one where the
+segmenter localises nothing, both themes, a 375px viewport, the console checked
+for errors, and the accessibility tree read for heading order and unlabelled
+controls. That has caught several real defects — a black viewport in the light
+theme, a report contradicting the twin above it, a panel telling a user to
+analyse the frame they had just analysed. It is not a regression suite: it
+re-runs only when someone runs it.
+
+The cost of closing the gap is roughly **400 MB of browser binaries** on a
+machine with limited space on `C:`, which `CLAUDE.md` §12 makes the user's
+decision rather than this project's. The two specs worth writing, if it is
+installed:
+
+1. Upload a scan, see a classification, a mask and a reconstructed twin.
 2. Toggle the eavesdropper, see the round abort with a stated reason.
 
 ### 9. Accessibility
@@ -188,4 +213,4 @@ that allowlist is a deliberate, reviewable decision.
   tests. Unresolved.
 - **No Hypothesis property tests.** They arrive with the first real numerical
   module (Milestone 3), where there are invariants worth generating inputs for.
-- **No Playwright.** No end-to-end journey exists yet; Milestone 7.
+- **No Playwright.** The journey did not exist at Milestone 2. It does now, and the gap is open rather than deferred — see layer 8.

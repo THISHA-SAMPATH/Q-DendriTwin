@@ -1,8 +1,9 @@
 # Architecture
 
-Status: **designed, not yet implemented.** The FastAPI application arrives in
-Milestone 2 and the frontend in Milestone 1. This document is the contract those
-milestones build against.
+Status: **implemented.** The FastAPI application and the frontend both exist
+and this document describes what runs, not what is planned. Sections that
+describe a future table or endpoint say so explicitly at the point where they do
+it.
 
 ---
 

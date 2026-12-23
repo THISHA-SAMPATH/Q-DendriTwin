@@ -7,6 +7,70 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — Milestone 8: final quality and research audit
+
+An audit of what the project says about itself against what it does. It found
+the same defect Milestone 7 found in `/api/meta`, one layer out and larger: the
+README described a project that had not been built.
+
+No new dependency was installed.
+
+### Fixed
+
+- **The README described Milestone 0.** It announced "no application code, no
+  models, and no experimental results exist yet" over seven built milestones,
+  three trained artefacts and a full set of recorded experiments; said the
+  platform was "not yet runnable" and testing "not yet applicable"; listed
+  **Flower** and **shadcn/ui**, neither of which is installed; and drew an
+  architecture diagram of the four-module pipeline that ADR-0032 had established
+  does not exist. Rewritten: it now leads with the project's actual findings,
+  which are mostly negative, and draws one real link out of four.
+- **Four documents were frozen at the milestone that wrote them** —
+  `ARCHITECTURE.md` ("designed, not yet implemented"), `TESTING.md` ("no test
+  suite exists yet"), `DESIGN_SYSTEM.md` ("tokens not yet implemented"), and
+  `PROJECT_STATUS.md` ("Not yet a Git repository", "two of four panels are
+  wired").
+- **A promise lapsed in silence.** `TESTING.md` and `FRONTEND_ARCHITECTURE.md`
+  both said Playwright "arrives in Milestone 7". Milestone 7 came and went.
+  Nothing failed, because nothing read the sentence. The gap is now recorded as
+  open, with what stands in its place and what the install costs.
+- **The dataset provenance record was empty.** BUSI is the only real data in the
+  project and every measured figure comes from it; its entry still read
+  "PLANNED, Milestone 3" with no licence, no retrieval date and no hash
+  (ADR-0034).
+- The two ECharts canvases were not `aria-hidden` while the twin's WebGL surface
+  was. All three carry a `figcaption` and a table view, so the canvas itself
+  contributes nothing but an empty graphic node; the treatment is now
+  consistent.
+
+### Added
+
+- `backend/tests/test_documentation.py` (13) — documentation claims are now
+  **tested** (ADR-0033): no document may claim the project is unbuilt, promise a
+  milestone that has passed, present uninstalled dependencies as the stack, or
+  cite an ADR that does not exist. The current milestone is read from the board
+  rather than hard-coded, so the test file is not itself a thing to update.
+- `tools/dataset_digest.py` — a manifest digest over path and bytes in sorted
+  order, reproducing the value recorded in `DATA_PROVENANCE.md`.
+- ADR-0033 and ADR-0034.
+
+### Verified, not assumed
+
+- **The licence position was checked rather than asserted.** The BUSI copy in
+  use is a third-party redistribution declaring CC BY 4.0, whose citation block
+  asks users to cite *the redistributor* and never mentions Al-Dhabyani et al.
+  The original publisher's terms were searched for and **not found**, so they
+  are recorded as unverified. Adequate for local research; not adequate for
+  redistribution.
+- The README's claim that federated updates are encrypted under a QKD-derived
+  key was checked against `modules/federated/orchestrator.py` and is **true**.
+- All 32 ADR references in code and docs resolve, and the numbering is
+  contiguous.
+- No hardcoded secrets; `.env` is gitignored with an `.env.example` exception;
+  CORS is origin-restricted with credentials off.
+
+---
+
 ## [Unreleased] — Milestone 7: the modules as one platform
 
 The four modules each worked and each was honest about its own results. What

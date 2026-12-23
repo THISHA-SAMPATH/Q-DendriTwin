@@ -22,19 +22,66 @@ Status: **no datasets downloaded.** `D:\qdt\datasets\` is empty.
 
 ---
 
-## 1. BUSI — Breast Ultrasound Images (PLANNED, Milestone 3)
+## 1. BUSI — Breast Ultrasound Images (RETRIEVED, used from Milestone 3)
 
 | Field | Value |
 |---|---|
 | Full name | Breast Ultrasound Images Dataset |
-| Citation | Al-Dhabyani W., Gomaa M., Khaled H., Fahmy A. "Dataset of breast ultrasound images." *Data in Brief*, 2020. |
-| Content | 780 images with pixel-level segmentation masks: 437 benign, 210 malignant, 133 normal |
+| Original citation | Al-Dhabyani W., Gomaa M., Khaled H., Fahmy A. "Dataset of breast ultrasound images." *Data in Brief* 28:104863, 2020. doi:10.1016/j.dib.2019.104863 |
+| Content as published | 780 images with pixel-level masks: 437 benign, 210 malignant, 133 normal |
+| Content as retrieved | **Verified on disk:** 437 / 210 / 133 = 780 images, matching the publication, plus 798 mask files |
 | Modality | 2D B-mode ultrasound. **No elastography.** **No 3D volumes.** |
-| Source | To be retrieved from the authoritative publication / repository link |
-| Licence | **NOT YET VERIFIED.** To be read and recorded before download. |
-| Retrieved | — |
-| Size | ~200 MB (estimate, to be confirmed) |
-| SHA-256 | — |
+| Copy used | A third-party Hugging Face redistribution ("Pan-Organ Net: BUSI Breast Ultrasound Dataset"), **not** the original publisher's archive |
+| Licence as declared by that copy | `cc-by-4.0`, in the redistribution's own README front-matter |
+| Licence as verified at source | **NOT VERIFIED.** See the caveat below. |
+| Retrieved | Milestone 3; stored outside the repository at `D:/qdt/datasets/busi_raw` (ADR-0003) |
+| Size on disk | 266,185,470 bytes across 1,578 PNG files (254 MiB) |
+| Manifest SHA-256 | `d8214583073f425497730a7b97dcfaa04579483293efee95cd692255d9ce6201` |
+
+The manifest digest is over every PNG's repository-relative path and bytes, in
+sorted path order — a single value that changes if any file is added, removed or
+altered. Recompute it with `tools/dataset_digest.py`.
+
+### The licence position, stated exactly
+
+This matters more than a row in a table, so it is spelled out rather than
+summarised.
+
+* The copy of BUSI actually used here was obtained as a **redistribution**, and
+  that redistribution declares **CC BY 4.0**.
+* **The original publisher's licence terms have not been independently
+  verified.** A search of the publication record did not surface an explicit
+  licence statement for the dataset; the article is in *Data in Brief* and the
+  original archive was hosted on Mendeley Data. Confirming the terms means
+  reading the publisher's dataset page, and that has not been done.
+* The redistribution's own citation block asks users to cite **the
+  redistributor** and does not mention Al-Dhabyani et al. at all. CC BY 4.0
+  requires attribution to the original authors, so that instruction is not one
+  to follow: **this project cites the original publication**, above and in the
+  README.
+
+**Consequence.** This is adequate for a local research demonstration and is
+*not* adequate for redistribution. Before any derived artefact — a trained
+checkpoint, a figure, a paper, a public repository — is published, the original
+licence must be read at the publisher and recorded here, and the terms it sets
+for derivative works complied with. Recorded as an open item in
+`PROJECT_STATUS.md` rather than left implicit.
+
+### Measured against the published description
+
+The retrieved copy matches the publication's class counts exactly. Two
+discrepancies in the mask files are real and were handled rather than ignored:
+
+| Class | Images | Mask files | Extra masks |
+|---|---|---|---|
+| benign | 437 | 454 | 17 |
+| malignant | 210 | 211 | 1 |
+| normal | 133 | 133 | 0 |
+
+The 18 extra files are the documented multi-mask cases, where one scan carries
+several mask files that must be unioned into one. They are unioned in
+preprocessing; a pipeline that took only the first mask would silently train
+against a partial lesion.
 
 ### Known data-quality issues to handle
 

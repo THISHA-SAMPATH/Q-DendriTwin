@@ -38,10 +38,14 @@ The result is the same files with no fragile codegen step against a brand-new
 Tailwind 4 / TypeScript 7 toolchain, and it honours "avoid duplicate or competing
 component libraries" because there is exactly one.
 
-**Playwright is not installed yet.** It is an end-to-end tool and there is no
-end to test — no backend, no data, no user journey. Installing it now would add
-roughly 400 MB of browser binaries to a machine with 14.8 GB free on `C:` in
-exchange for nothing. It arrives in Milestone 7 with the journey it tests.
+**Playwright is not installed.** At Milestone 1 there was no end to test — no
+backend, no data, no user journey — and installing 400 MB of browser binaries
+for nothing was not worth the disk on a machine with 14.8 GB free on `C:`.
+
+That reason expired at Milestone 7, which built the journey. Playwright was not
+installed then either, and `docs/TESTING.md` layer 8 records the position
+honestly rather than deferring it again: the gap is open, a hand-driven browser
+pass stands in its place, and the install is the user's call.
 
 ---
 
