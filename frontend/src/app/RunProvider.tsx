@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
 import type { RunMeta } from '@/types/provenance'
 
-import { RunContext } from './runContext'
+import { RunContext, type ScanState } from './runContext'
 
 /**
  * Holds the most recent run, for the top rail.
@@ -20,7 +20,14 @@ import { RunContext } from './runContext'
  */
 export function RunProvider({ children }: { children: ReactNode }) {
   const [run, setRun] = useState<RunMeta | null>(null)
+  const [scan, setScan] = useState<ScanState>({ status: 'none' })
+
   const publishRun = useCallback((next: RunMeta) => setRun(next), [])
-  const value = useMemo(() => ({ run, publishRun }), [run, publishRun])
+  const publishScan = useCallback((next: ScanState) => setScan(next), [])
+
+  const value = useMemo(
+    () => ({ run, publishRun, scan, publishScan }),
+    [run, publishRun, scan, publishScan],
+  )
   return <RunContext.Provider value={value}>{children}</RunContext.Provider>
 }

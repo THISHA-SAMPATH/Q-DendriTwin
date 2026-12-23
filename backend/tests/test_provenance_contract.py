@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import types
 import typing
+from collections.abc import Iterable, Iterator
 from typing import Any
 
 import pytest
@@ -70,6 +71,45 @@ def test_no_bare_numeric_fields(model: type[BaseModel]) -> None:
     )
 
 
+def _api_routes(routes: Iterable[Any]) -> Iterator[APIRoute]:
+    """Every APIRoute, however deeply the FastAPI version nests included routers.
+
+    FastAPI 0.168 keeps an included router as a single `_IncludedRouter` entry
+    in `app.routes`, holding the real routes on `original_router`, instead of
+    flattening them into the parent. A flat scan therefore finds nothing at all
+    -- which is how this test came to pass vacuously for four routers, while
+    claiming to be the thing that stops the contract test from silently losing
+    coverage. Both shapes are followed so that neither a downgrade nor a further
+    change to how routers nest reintroduces the hole.
+    """
+    for route in routes:
+        if isinstance(route, APIRoute):
+            yield route
+        nested = getattr(route, "routes", None) or getattr(
+            getattr(route, "original_router", None), "routes", None
+        )
+        if nested:
+            yield from _api_routes(nested)
+
+
+def _payload_models(model: Any) -> set[type[BaseModel]]:
+    """The models whose fields the contract cares about, behind any Envelope.
+
+    A route declares `Envelope[AnalysisData]`, and the envelope itself carries no
+    quantities -- only `data` and `run` do. What must be registered is the
+    payload, so the envelope is unwrapped rather than listed.
+    """
+    if not (isinstance(model, type) and issubclass(model, BaseModel)):
+        return set()
+    if "data" not in model.model_fields:
+        return {model}
+    return {
+        leaf
+        for leaf in _unwrap(model.model_fields["data"].annotation)
+        if isinstance(leaf, type) and issubclass(leaf, BaseModel)
+    }
+
+
 def test_registry_covers_all_response_models() -> None:
     """A new response model must be added to RESPONSE_MODELS.
 
@@ -79,11 +119,18 @@ def test_registry_covers_all_response_models() -> None:
     app = create_app()
 
     declared: set[type] = set()
-    for route in app.routes:
-        if isinstance(route, APIRoute) and route.response_model is not None:
-            model = route.response_model
-            if isinstance(model, type) and issubclass(model, BaseModel):
-                declared.add(model)
+    for route in _api_routes(app.routes):
+        if route.response_model is not None:
+            declared |= _payload_models(route.response_model)
+
+    # The guard needs a guard. If route discovery breaks again -- a FastAPI
+    # upgrade that nests routers differently, a refactor of create_app -- this
+    # test would go back to passing while inspecting nothing.
+    assert len(declared) >= len(RESPONSE_MODELS), (
+        f"Only {len(declared)} response payloads were discovered from the route "
+        f"table but {len(RESPONSE_MODELS)} are registered. Route discovery is "
+        "broken, so this test is not checking anything."
+    )
 
     # Health and readiness carry no quantities and are exempt by name.
     exempt = {"HealthResponse", "ReadinessResponse"}

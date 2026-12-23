@@ -29,16 +29,15 @@ export default defineConfig({
     // 3D and charting libraries load only on the routes that need them.
     target: 'es2022',
     sourcemap: true,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined
-          if (/[\\/](three|@react-three)[\\/]/.test(id)) return 'three'
-          if (/[\\/]echarts/.test(id)) return 'charts'
-          return undefined
-        },
-      },
-    },
+    // No manualChunks. A manual chunk is emitted as a `modulepreload` link in
+    // index.html, so grouping a library there makes it download on first paint
+    // even when the only module importing it is lazily loaded. That cost this
+    // project a 544 kB echarts preload once, and a 253 kB (gzipped) three.js
+    // preload a second time -- the `three` group outlived the echarts one and
+    // did the same thing to the twin viewer. Letting the dynamic imports in
+    // TwinPanel and SecurityPanel create the splits keeps both off the initial
+    // load entirely; `npm run build` prints the chunk list, and `dist/index.html`
+    // should carry no modulepreload beyond the runtime.
   },
   test: {
     environment: 'jsdom',

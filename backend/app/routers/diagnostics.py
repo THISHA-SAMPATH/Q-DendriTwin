@@ -25,7 +25,7 @@ from app.db.session import get_session
 from app.dependencies import get_adapters
 from app.errors import NotFoundError
 from app.performance import Cohort, load_cohort
-from app.runs import create_run
+from app.runs import create_run, is_run_id
 from app.schemas.common import Envelope, Provenance, Quantity
 from app.schemas.diagnostics import (
     AnalysisData,
@@ -287,10 +287,7 @@ def analyse(
 @router.get("/mask/{run_id}", response_class=FileResponse)
 def mask(run_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     """The mask PNG produced by a given run."""
-    # `run_id` reaches the filesystem, so it is checked against the shape a run
-    # id actually has rather than trusted. Without this, "../.." walks out of
-    # the run directory and serves arbitrary files.
-    if not _is_run_id(run_id):
+    if not is_run_id(run_id):
         msg = f"{run_id!r} is not a run id."
         raise NotFoundError(msg)
 
@@ -312,13 +309,3 @@ def mask(run_id: str, settings: Settings = Depends(get_settings)) -> FileRespons
             "Cache-Control": "private, max-age=3600",
         },
     )
-
-
-def _is_run_id(value: str) -> bool:
-    """A run id is a UUID4 hex string with dashes, and nothing else."""
-    import uuid
-
-    try:
-        return str(uuid.UUID(value)) == value
-    except (ValueError, AttributeError, TypeError):
-        return False

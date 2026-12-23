@@ -7,6 +7,91 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — Module 4, the 3D bio-digital twin
+
+The Twin panel rendered an empty state and Module 4 had no code at all. This
+builds the reconstruction, the endpoints and the viewport, keyed on a
+diagnostics run so Module 1 feeds Module 4 rather than the two being separate
+demonstrations.
+
+No new dependency was installed. `three`, `@react-three/fiber` and
+`@react-three/drei` were already present from Milestone 1; the backend meshing
+is pure NumPy and Pillow, because the serve environment has neither scipy nor
+scikit-image (ADR-0002).
+
+### Added
+
+- `backend/app/mesh/` — mask to renderable solid, in four parts:
+  `labels.py` (4-connected components by scanline union-find), `outline.py`
+  (Moore-neighbour boundary tracing with Jacob's stopping criterion, then
+  Ramer-Douglas-Peucker simplification), `solid.py` (ear clipping, extrusion,
+  flat normals, per-vertex boundary curvature) and `build.py` (the budget loop).
+- `backend/app/routers/twin.py` — `GET /twin/{run_id}` and
+  `GET /twin/{run_id}/mesh`, the second cached beside the mask it was built
+  from.
+- `backend/app/schemas/twin.py` — `TwinData` and its parts.
+- `frontend/src/features/twin/` — the panel: `TwinViewer` (lazily loaded),
+  `CurvatureLegend`, `TwinStats`, plus `geometry.ts`, `ramp.ts`, `schemas.ts`
+  and `queries.ts`.
+- `frontend/src/design/useTheme.ts` — the active theme as a value that
+  re-renders. CSS follows `data-theme` on its own; a WebGL scene has already
+  baked its colours into vertex buffers by the time the attribute flips.
+- `backend/tests/test_mesh.py` (42) and `backend/tests/test_twin_routes.py`
+  (29); `schemas.test.ts`, `ramp.test.ts` and `geometry.test.ts` on the front
+  end (43).
+
+### Changed
+
+- `RunContext` gained `scan`, a three-state value (`none` / `no_mask` /
+  `ready`) rather than a run id. This is the seam between Module 1 and Module 4.
+  Two states were not enough: the twin told a user who had just analysed a frame
+  to go and analyse a frame, which is what it looks like when the segmenter
+  finds nothing — as it does on `malignant (10)` of BUSI.
+- `is_run_id` moved from `routers/diagnostics.py` into `app/runs.py`. Both
+  routers join a run id onto a filesystem path and both must reject one that is
+  not a run id.
+- The curvature of a slab's flat faces is the region's mean rather than the
+  per-vertex boundary figure, so the ear clipper's fan is no longer drawn across
+  the top face as though it were structure (ADR-0029).
+
+### Fixed
+
+- **`test_registry_covers_all_response_models` had been covering nothing.** It
+  scans `app.routes` for `APIRoute`; FastAPI 0.168 keeps an included router as a
+  single `_IncludedRouter` holding its routes on `original_router`, so the scan
+  found zero routes and the assertion passed vacuously — for four routers, while
+  being the test that exists to stop the provenance contract from silently
+  losing coverage. It now follows both shapes and fails if it discovers fewer
+  payloads than are registered.
+- **Three.js was downloaded on first paint.** `vite.config.ts` still carried a
+  `manualChunks` group for `three`, directly above the comment explaining why
+  that same pattern had been removed for ECharts: a manual chunk is emitted as a
+  `modulepreload` link, so the library loaded before anyone had analysed a scan.
+  `manualChunks` is gone; `dist/index.html` now carries no `modulepreload` at
+  all and the 946 kB Three.js chunk loads with the viewer.
+- The light report theme showed a black rectangle where the viewport is. An
+  opaque WebGL context clears to black whatever the stylesheet says; the context
+  is now transparent and the colour ramp turns with the surface — dim to bright
+  on dark, pale to deep on light.
+- Camera framing ignored the viewport's aspect ratio, leaving the lesion a
+  sixth of the height of a 1000×220 panel with black either side. It now fits
+  the enclosing sphere against both fields of view, which also means a rotated
+  lesion no longer overflows.
+- `trace` returned its start pixel twice, giving a ring with a zero-length edge
+  that the ear clipper cannot cut and the shoelace formula counts as a vertex.
+
+### Not done, deliberately
+
+- **No stiffness or biomechanical overlay.** The blueprint asks for one; B-mode
+  ultrasound carries no elastography, so there is nothing to compute it from and
+  producing a plausible-looking one would be fabricated data. The response says
+  so in a field a test asserts on. See ADR-0029.
+- The viewport cannot be rotated from the keyboard: OrbitControls is a pointer
+  interaction. The figcaption and the figures beneath carry the same content, so
+  the geometry is never the only way to read a result.
+
+---
+
 ## [Unreleased] — Module 1 served over HTTP (diagnostics wiring)
 
 Module 1 had models, experiments and adapters but **no HTTP endpoints at all**;

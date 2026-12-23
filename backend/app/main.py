@@ -26,6 +26,7 @@ from app.routers import diagnostics as diagnostics_router
 from app.routers import meta as meta_router
 from app.routers import screening as screening_router
 from app.routers import security as security_router
+from app.routers import twin as twin_router
 from app.schemas.diagnostics import AnalysisData
 from app.schemas.meta import MetaResponse
 from app.schemas.screening import BenchmarkData, ScreeningData
@@ -34,6 +35,7 @@ from app.schemas.security import (
     KeyRateCurveData,
     QKDSessionData,
 )
+from app.schemas.twin import TwinData
 
 log = logging.getLogger(__name__)
 
@@ -142,6 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(security_router.router, prefix="/api")
     app.include_router(screening_router.router, prefix="/api")
     app.include_router(diagnostics_router.router, prefix="/api")
+    app.include_router(twin_router.router, prefix="/api")
 
     return app
 
@@ -157,6 +160,7 @@ RESPONSE_MODELS: tuple[type, ...] = (
     ScreeningData,
     BenchmarkData,
     AnalysisData,
+    TwinData,
 )
 
 app = create_app()

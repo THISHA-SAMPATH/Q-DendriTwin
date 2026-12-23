@@ -355,3 +355,60 @@ default as context rather than as the reason for a result.
 |---|---|---|
 | `POST` | `/api/diagnostics/analyse` | multipart `file`; 415 for a non-image, 413 for an oversized body or pixel count |
 | `GET` | `/api/diagnostics/mask/{run_id}` | UUID-validated, path confined under the runs directory, `X-Content-Type-Options: nosniff` |
+
+## Module 4 over HTTP
+
+The twin is keyed on a **diagnostics run**, not on an upload of its own. That is
+the integration the platform exists for: Module 1 segments a frame and writes a
+mask into the run directory; Module 4 reconstructs from that exact artefact. A
+twin accepting its own upload would be a fifth demonstration, and nothing would
+tie the geometry on screen to the verdict beside it.
+
+```
+POST /diagnostics/analyse
+   └─ runs/<scan-run>/{scan-<uuid>.png, mask.png}
+                                │
+GET /twin/<scan-run>            │
+   └─ load_mask ────────────────┘            (the real artefact, not a copy)
+        ├─ labels.components     4-connected regions, largest first
+        ├─ outline.trace         Moore-neighbour, Jacob's stopping criterion
+        ├─ outline.simplify      Ramer-Douglas-Peucker at tolerance t
+        │     └─ budget loop: raise t until 4n-4 triangles fit max_triangles
+        ├─ solid.ear_clip        triangulate each outline
+        ├─ solid.extrude         slab, flat normals, boundary curvature
+        └─ _normalise            pixels → centred world units, y up
+   └─ Envelope[TwinData]         (ILLUSTRATIVE depth, DERIVED everything else)
+   └─ runs/<scan-run>/twin-mesh.json   cached for the buffer fetch
+
+GET /twin/<scan-run>/mesh
+   └─ the cached buffers, built on demand if absent
+```
+
+| Endpoint | Returns | In `RESPONSE_MODELS` |
+|---|---|---|
+| `GET /api/twin/{run_id}` | `Envelope[TwinData]` | yes |
+| `GET /api/twin/{run_id}/mesh` | vertex buffers, plain JSON | no — ADR-0028 |
+
+Both paths validate `run_id` with `app.runs.is_run_id` before it reaches the
+filesystem, and both resolve the candidate path and check it is inside
+`runs_dir`. A run id is the only user-controlled part of either route.
+
+### Why the meshing is hand-written
+
+The serve environment carries NumPy and Pillow and nothing else (ADR-0002), so
+`scipy.ndimage.label`, `skimage.measure.find_contours` and
+`skimage.measure.approximate_polygon` are all unavailable, and installing
+scikit-image for three functions would cost more than the module. Connected
+components are a scanline union-find over the set pixels only; the rest is a few
+hundred lines of NumPy. Measured on BUSI masks: 30–430 ms per scan, ear clipping
+dominating.
+
+### The triangle budget is the backend's job
+
+The frontend caps the scene at `Settings.max_triangles` (8,000, ADR-0001), so
+the backend has to honour it. The simplification tolerance is not a constant: it
+is raised until the predicted triangle count fits, and the value that worked is
+served to the client in pixels. Triangles are predicted from the outlines —
+exactly `4n - 4` for an extruded ring of n vertices, two caps of `n - 2` plus n
+quad walls — so the budget is checked before the quadratic ear clipper runs, not
+after.

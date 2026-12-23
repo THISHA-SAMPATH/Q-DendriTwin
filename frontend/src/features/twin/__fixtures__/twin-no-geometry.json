@@ -1,0 +1,103 @@
+{
+  "data": {
+    "outcome": "no_geometry",
+    "frame": {
+      "width": {
+        "value": 128.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "height": {
+        "value": 128.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "scale_px_per_unit": {
+        "value": 128.0,
+        "unit": "px/unit",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      }
+    },
+    "geometry": null,
+    "regions": {
+      "found": {
+        "value": 0.0,
+        "unit": "regions",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "rendered": {
+        "value": 0.0,
+        "unit": "regions",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "dropped": {
+        "value": 0.0,
+        "unit": "regions",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "found in the mask but below the size floor, or past the render cap"
+      },
+      "rendered_area": {
+        "value": 0.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "dropped_area": {
+        "value": 0.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "frame_coverage": {
+        "value": 0.0,
+        "unit": null,
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "share of the frame this geometry occupies; the viewport zooms to fill, so size on screen is not scale"
+      },
+      "min_region_px": {
+        "value": 25.0,
+        "unit": "px",
+        "provenance": "illustrative",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "the size floor itself is a rendering choice, not a measurement"
+      }
+    },
+    "curvature": null,
+    "mesh_url": null,
+    "source_run_id": "a1690be0-8b06-4bed-b9a4-54949423cf53",
+    "stiffness": "None is served. The blueprint asks for a biomechanical overlay, and B-mode ultrasound carries no elastography, so there is no measurement from which to compute one. A plausible-looking stiffness field would be fabricated data (CLAUDE.md section 4). The surface is instead coloured by boundary curvature, which is derived from the traced outline of the real mask.",
+    "note": "No geometry was built. Either the segmenter localised nothing in this scan, or every region it did find was smaller than 25 px and was dropped as speckle. An empty twin is not evidence that the scan is normal: see the diagnostic result for what the models actually concluded. Illustrative geometry, not anatomy. This is one 2D segmentation mask, extruded to a slab; it is not a volumetric reconstruction, not a measurement of a lesion's shape in three dimensions, and not clinically validated. The mask itself came from a segmenter whose held-out mean Dice is reported with the diagnostic result, so the outline this surface follows is itself approximate."
+  },
+  "run": {
+    "run_id": "3b476dc5-8c96-4c9e-aa89-8a7909830e01",
+    "git_sha": "7f127aaf95dba43fd1469633bf79c6c6ecbccc50",
+    "seed": 20261222,
+    "model_version": null,
+    "adapters": "fake",
+    "created_at": "2026-12-23T03:37:09.080292Z"
+  }
+}

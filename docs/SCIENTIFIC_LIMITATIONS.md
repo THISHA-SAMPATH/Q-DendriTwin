@@ -355,3 +355,80 @@ confines the resolved path under the runs directory.
 This is input hygiene for a research demonstration on one laptop. It is not an
 assessment of the service as deployable software, and no such assessment has
 been made.
+
+## Module 4 served over HTTP — what the twin does and does not claim
+
+The twin reconstructs geometry from the lesion mask a diagnostics run produced.
+Everything below is a limitation of that geometry, in addition to every
+limitation of the mask it is built from (§2), which it inherits in full.
+
+### The third dimension is invented
+
+A B-mode frame is one plane through the tissue. It constrains a lesion's extent
+in two directions and carries **no information whatsoever** about the third. The
+slab's thickness is therefore a drawing choice: 0.5 × the region's equivalent
+diameter, `2·sqrt(area/π)`, in pixels. It is labelled `illustrative`, the rule
+is served in the response, and the panel states it above the viewport rather
+than below it.
+
+This is not a volumetric reconstruction. It is not a measurement of a lesion's
+shape in three dimensions. Nothing about the depth of the object on screen
+corresponds to anything in the patient.
+
+### The surface is not the mask
+
+The outline is simplified so the mesh fits the 8,000-triangle budget (ADR-0001).
+The tolerance actually used is served with every reconstruction and is a bound:
+no vertex of the rendered surface lies further than that many pixels from the
+traced mask boundary. On BUSI lesions it is 0.5 px and the resulting solid's
+volume is within 1–6% of area × thickness, the deficit being the boundary that
+simplification shaved off.
+
+Holes in a mask are not traced. A hole in a B-mode segmentation usually means
+the segmenter was unsure, not that there is a void, so the twin does not draw
+one and claim it means something.
+
+### Size on screen is not scale
+
+The camera zooms to fill the viewport, because lesions range from under 1% to
+around 35% of a frame's area and a fixed camera either loses the small ones or
+crops the large ones. A region covering 0.6% of a scan and one covering 26%
+therefore look alike. The frame outline is drawn for context but falls outside
+the view for a small lesion, so the panel reports **share of frame** as a
+figure. That figure, not the picture, is what distinguishes them.
+
+### No stiffness or biomechanical overlay exists
+
+B-mode carries no elastography, so there is no measurement from which to compute
+one, and none is served. See ADR-0029. The blueprint asks for this and the
+project is not delivering it, deliberately, because the only way to deliver it
+would be to fabricate it.
+
+What the surface *is* coloured by is boundary curvature — the turning angle per
+pixel of the traced outline, in radians per pixel. That is derived from the real
+mask. It is a property of the segmentation's margin, which is an approximation
+of the lesion's margin, not of the lesion's margin itself.
+
+### An empty twin is not a normal scan
+
+Three distinct outcomes reach the panel and are shown differently:
+
+| What happened | What the twin shows |
+|---|---|
+| No scan analysed | the idle empty state |
+| Analysed; segmenter localised nothing | "Nothing localised to reconstruct", with the 3.1% held-out empty-mask rate |
+| Analysed; every region below the 25 px floor | "Nothing to render", with the measurements |
+
+None of the three is evidence that a scan is free of disease. On held-out scans
+that **did** contain a lesion, the segmenter returned an empty mask 3.1% of the
+time. On a BUSI *normal* scan — no lesion present — it paints a region anyway:
+`normal (1)` yields a slab covering 0.87% of the frame, which the panel renders
+and labels, beside a classification of `suspicious` at 0.519.
+
+### Fragmentation is counted, not hidden
+
+A U-Net mask is not guaranteed to be one blob. Regions below 25 px are treated
+as speckle and not meshed, at most 8 regions are drawn, and the response reports
+how many were found, how many were drawn, and the mask area that was found but
+not rendered. Rendering only the largest piece silently would present a
+fragmented segmentation as one clean finding.

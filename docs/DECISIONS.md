@@ -857,3 +857,91 @@ ellipse mask, still labelled `synthetic`, so fake mode works end to end.
 * Adapters choose their own filenames; the HTTP contract does not depend on it.
 * Fake mode renders a mask overlay, which is the mode that exists so the UI can
   run without model artefacts.
+
+## ADR-0028 — Vertex buffers are served outside the provenance contract
+
+**Status:** accepted · Milestone 6 (3D bio-digital twin)
+
+### Context
+
+ADR-0004 requires every number crossing the API boundary to be wrapped in a
+`Quantity` carrying a provenance label, enforced by a contract test that walks
+each registered response model. A mesh is tens of thousands of floats. Wrapping
+each one is absurd; shipping them as bare floats inside a registered response
+model fails the build, correctly.
+
+### Decision
+
+Twin geometry is served by two endpoints. `GET /twin/{run_id}` returns an
+`Envelope[TwinData]` — counts, tolerance, extrusion depth, what was dropped —
+and is registered in `RESPONSE_MODELS` like every other payload.
+`GET /twin/{run_id}/mesh` returns the buffers as a plain JSON document with no
+`response_model`, and so is outside the contract.
+
+The split is justified by what the contract is *for*. It exists so that no
+reader can mistake where a number came from. A reader never reads a vertex
+coordinate; they read the object it draws, and the provenance of that object —
+`illustrative`, with the extrusion depth labelled and its rule spelled out —
+is declared in the envelope, which is where a reader will actually see it.
+
+### Consequences
+
+* The buffers are validated by shape instead: the client schema rejects an index
+  that points past the end of the positions, a normal or curvature value missing
+  for a vertex, and indices that do not come in threes. None of those is a type
+  error, and WebGL raises on none of them — it draws nothing, or a spike to the
+  origin, and reports only that an attribute is out of range.
+* A future endpoint could use "it is just a buffer" to smuggle unlabelled
+  figures past the contract. The rule to apply is the one above: if a reader
+  would read the number, it is a quantity.
+
+### Rejected alternatives
+
+* **Allowlist the array fields.** `BARE_NUMERIC_ALLOWLIST` is for a field whose
+  label is carried by a sibling, as `features` is. A geometry buffer is not that
+  — it is not a measurement at all.
+* **Inline the buffers in the envelope.** Every reconstruction would then
+  download the full mesh, including the scans that have no geometry to show.
+
+## ADR-0029 — No stiffness field is served, and the response says why
+
+**Status:** accepted · Milestone 6 (3D bio-digital twin)
+
+### Context
+
+The blueprint specifies "simulated biomechanical overlays" for Module 4, and the
+architecture sketched `GET /twin/{scan_id}/stiffness → StiffnessField
+(SYNTHETIC)`.
+
+B-mode ultrasound carries no elastography. There is no measurement in the input
+from which tissue stiffness could be computed, estimated, or even bounded. Any
+field produced would be a plausible-looking picture with nothing behind it,
+drawn over a lesion outline, in a clinical-looking interface. Labelling it
+`synthetic` would not fix that: a reader sees a stiffness map on a lesion long
+before they read a badge, and CLAUDE.md §4 forbids fabricating results.
+
+### Decision
+
+No stiffness endpoint and no stiffness field. `TwinData.stiffness` is a
+sentence saying that none is served and why, carried in the response rather than
+left in a document nobody opens, and asserted by a test so it cannot quietly be
+replaced with a number.
+
+The surface is coloured by **boundary curvature** instead — the turning angle
+per pixel of the traced outline. That is `derived`, not synthetic: it is
+computed from the real segmentation mask, and margin irregularity is a genuine
+feature of a lesion and one the dendritic rules are written over.
+
+This is a deliberate, recorded deviation from the blueprint, not an omission.
+
+### Consequences
+
+* Module 4 does not deliver the blueprint's overlay. `PROJECT_STATUS.md` and
+  `SCIENTIFIC_LIMITATIONS.md` say so plainly rather than counting it as done.
+* If elastography data is ever available, a stiffness field becomes a real
+  feature with a real provenance. Nothing here blocks that.
+* Curvature varies across the *sides* of the slab only; the flat faces take the
+  region's mean. A face has no boundary, so interpolating boundary values across
+  one draws the ear clipper's fan — a picture of the triangulation presented as
+  though it were structure in the tissue. That was visible on screen before it
+  was fixed.

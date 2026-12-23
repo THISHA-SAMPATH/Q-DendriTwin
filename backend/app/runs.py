@@ -20,6 +20,20 @@ from app.db.models import Run
 from app.schemas.common import RunMeta
 
 
+def is_run_id(value: str) -> bool:
+    """Whether `value` is a run id: a UUID4 in canonical hyphenated form.
+
+    Run ids reach the filesystem -- every router that serves an artefact from
+    a run directory joins one onto a path -- so they are checked against the
+    shape a run id actually has rather than trusted. Without this, "../.."
+    walks out of the runs directory.
+    """
+    try:
+        return str(uuid.UUID(value)) == value
+    except (ValueError, AttributeError, TypeError):
+        return False
+
+
 def create_run(
     session: Session,
     settings: Settings,

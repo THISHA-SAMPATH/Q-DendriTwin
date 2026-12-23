@@ -60,7 +60,7 @@ function announce(analysis: Analysis): string {
 
 export function DiagnosticsPanel() {
   const analyse = useAnalyse()
-  const { publishRun } = useRun()
+  const { publishRun, publishScan } = useRun()
   const [objectUrl, setObjectUrl] = useState<string | null>(null)
   const urlRef = useRef<string | null>(null)
 
@@ -70,6 +70,20 @@ export function DiagnosticsPanel() {
   useEffect(() => {
     if (run) publishRun(run)
   }, [run, publishRun])
+
+  // The twin reconstructs from this run's mask, so a run id is published only
+  // when a mask actually exists. An analysis that localised nothing wrote no
+  // mask, and offering its run id would have the twin ask for a file that is
+  // not there — but "found nothing" is still a different state from "nothing
+  // analysed", and the twin says so.
+  useEffect(() => {
+    if (!run || !analysis) return
+    publishScan(
+      analysis.segmentation.maskUrl
+        ? { status: 'ready', runId: run.runId }
+        : { status: 'no_mask' },
+    )
+  }, [run, analysis, publishScan])
 
   // The object URL is the only resource this panel owns; released when it is
   // replaced and when the panel goes away, so repeated analyses do not leak a
@@ -81,6 +95,9 @@ export function DiagnosticsPanel() {
   }, [])
 
   const pick = (file: File) => {
+    // Retire the previous twin before the new analysis starts, so the viewport
+    // cannot keep showing the last scan's lesion beside the new scan's verdict.
+    publishScan({ status: 'none' })
     if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     const next = URL.createObjectURL(file)
     urlRef.current = next

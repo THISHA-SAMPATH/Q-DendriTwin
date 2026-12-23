@@ -1,0 +1,170 @@
+{
+  "data": {
+    "outcome": "reconstructed",
+    "frame": {
+      "width": {
+        "value": 128.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "height": {
+        "value": 128.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "scale_px_per_unit": {
+        "value": 128.0,
+        "unit": "px/unit",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      }
+    },
+    "geometry": {
+      "triangles": {
+        "value": 104.0,
+        "unit": "triangles",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "vertices": {
+        "value": 162.0,
+        "unit": "vertices",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "tolerance": {
+        "value": 0.5,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "largest distance between this surface and the traced mask boundary"
+      },
+      "thickness": {
+        "value": 17.974552413802897,
+        "unit": "px",
+        "provenance": "illustrative",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "invented depth; a B-mode frame measures nothing in this axis"
+      },
+      "thickness_rule": "0.5 x the region's equivalent diameter (2*sqrt(area/pi)), in pixels. This is a drawing choice and nothing more: a single B-mode frame fixes a lesion's extent in two dimensions and carries no information at all about the third.",
+      "build_ms": {
+        "value": 22.6,
+        "unit": "ms",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "budget_attempts": {
+        "value": 1.0,
+        "unit": null,
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "tolerances tried before the mesh fitted the 8,000-triangle budget"
+      }
+    },
+    "regions": {
+      "found": {
+        "value": 1.0,
+        "unit": "regions",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "rendered": {
+        "value": 1.0,
+        "unit": "regions",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "dropped": {
+        "value": 0.0,
+        "unit": "regions",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "found in the mask but below the size floor, or past the render cap"
+      },
+      "rendered_area": {
+        "value": 1015.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "dropped_area": {
+        "value": 0.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "frame_coverage": {
+        "value": 0.06195068359375,
+        "unit": null,
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "share of the frame this geometry occupies; the viewport zooms to fill, so size on screen is not scale"
+      },
+      "min_region_px": {
+        "value": 25.0,
+        "unit": "px",
+        "provenance": "illustrative",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "the size floor itself is a rendering choice, not a measurement"
+      }
+    },
+    "curvature": {
+      "mean": {
+        "value": 0.16930970549583435,
+        "unit": "rad/px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "mean turning angle per pixel of outline, averaged over regions"
+      },
+      "reference": {
+        "value": 0.46007558703422546,
+        "unit": "rad/px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "upper end of the colour ramp: the 95th percentile"
+      }
+    },
+    "mesh_url": "/api/twin/a1690be0-8b06-4bed-b9a4-54949423cf53/mesh",
+    "source_run_id": "a1690be0-8b06-4bed-b9a4-54949423cf53",
+    "stiffness": "None is served. The blueprint asks for a biomechanical overlay, and B-mode ultrasound carries no elastography, so there is no measurement from which to compute one. A plausible-looking stiffness field would be fabricated data (CLAUDE.md section 4). The surface is instead coloured by boundary curvature, which is derived from the traced outline of the real mask.",
+    "note": "Illustrative geometry, not anatomy. This is one 2D segmentation mask, extruded to a slab; it is not a volumetric reconstruction, not a measurement of a lesion's shape in three dimensions, and not clinically validated. The mask itself came from a segmenter whose held-out mean Dice is reported with the diagnostic result, so the outline this surface follows is itself approximate."
+  },
+  "run": {
+    "run_id": "3d9f4f6e-3332-4856-a3b2-6d025aecb833",
+    "git_sha": "7f127aaf95dba43fd1469633bf79c6c6ecbccc50",
+    "seed": 20261222,
+    "model_version": null,
+    "adapters": "fake",
+    "created_at": "2026-12-23T03:37:09.018754Z"
+  }
+}

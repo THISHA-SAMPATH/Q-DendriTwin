@@ -1,8 +1,9 @@
 # Project Status
 
 **Last updated:** 2026-12-23
-**Current milestone:** 5 — Hybrid quantum molecular screener (**complete**)
-**Next milestone:** 6 — 3D bio-digital twin
+**Current milestone:** 6 — 3D bio-digital twin (**complete**, with one
+deliberate omission: no stiffness overlay — ADR-0029)
+**Next milestone:** 7 — End-to-end integration
 
 ---
 
@@ -16,7 +17,7 @@
 | 3 | Dendritic Edge AI | **Complete** — served over HTTP and wired to the panel |
 | 4 | Federated learning and simulated QKD | **Complete** |
 | 5 | Molecular screener | **Complete** |
-| 6 | 3D bio-digital twin | Not started |
+| 6 | 3D bio-digital twin | **Complete** — served over HTTP and wired to the panel; no stiffness overlay (ADR-0029) |
 | 7 | End-to-end integration | Not started |
 | 8 | Final quality and research audit | Not started |
 
@@ -497,7 +498,7 @@ Refactoring UI principles applied directly.
 | `frontend/src/app/DesignReference.tsx` | `/design` gallery |
 | `frontend/src/features/diagnostics/DiagnosticsPanel.tsx` | M3 placeholder, empty state |
 | `frontend/src/features/security/SecurityPanel.tsx` | M4, wired to the API |
-| `frontend/src/features/twin/TwinPanel.tsx` | M6 placeholder, empty state |
+| `frontend/src/features/twin/` | M6 — panel, viewer, legend, stats, schemas |
 | `frontend/src/features/pharmacology/PharmacologyPanel.tsx` | M5 placeholder, empty state |
 | `frontend/src/App.tsx` | Modified — providers, routing |
 | `frontend/src/main.tsx` | Modified — entry point |
@@ -655,3 +656,57 @@ method, and nothing in the platform should imply otherwise.
 
 `qdt-train` grew 989 MB → 1.3 GB (rdkit, pennylane, pennylane-lightning,
 scikit-learn). BACE-1 adds 3.9 MB at `D:\qdt\datasets\bace_raw`.
+
+---
+
+## Milestone 6 — detail
+
+Module 4 had no code at all and the Twin panel rendered an empty state. This
+milestone built the reconstruction, two endpoints and the viewport, keyed on a
+diagnostics run so Module 1 feeds Module 4.
+
+### Done
+
+- **Mask-to-solid reconstruction** in pure NumPy and Pillow: connected
+  components, Moore-neighbour boundary tracing, Ramer-Douglas-Peucker
+  simplification, ear clipping, extrusion with flat normals and per-vertex
+  boundary curvature. Honours the 8,000-triangle budget by raising the
+  tolerance until the predicted count fits, and reports the tolerance used.
+- **Two endpoints**, `GET /twin/{run_id}` and `GET /twin/{run_id}/mesh`, the
+  second outside the provenance contract by ADR-0028 and validated by shape
+  instead.
+- **The viewport**, lazily loaded, `frameloop="demand"`, antialiasing off and
+  DPR capped at 1 per ADR-0001, with aspect-aware camera framing that fits the
+  enclosing sphere so a rotated lesion does not overflow.
+- **The Module 1 → Module 4 seam** as a three-state value, so "the segmenter
+  found nothing" and "nothing analysed" are different states on screen.
+
+### Verified
+
+| Check | Result |
+|---|---|
+| Backend, serve environment | **599 passed**, 10 skipped |
+| Backend, training environment | **346 passed** |
+| Frontend | **118 passed** (10 files) |
+| `ruff check` / `ruff format --check` | clean, 112 files |
+| `tsc -b`, `oxlint`, `vite build` | clean |
+| `dist/index.html` | **no `modulepreload`** — Three.js is off first paint |
+| Browser, real segmenter | malignant, benign, normal, empty-mask, light and dark themes, mobile 375 (no overflow), zero console errors |
+
+Geometry invariants are asserted rather than eyeballed: signed volume against
+area × thickness (0.85–1.02 on every real BUSI mask tested), triangle areas
+against polygon area, stored normals against winding, and simplified vertices
+against the tolerance the API reports.
+
+### Known problems
+
+- **No stiffness or biomechanical overlay**, deliberately — see ADR-0029 and
+  `SCIENTIFIC_LIMITATIONS.md`. The blueprint asks for one and this is a recorded
+  deviation, not an oversight.
+- **The viewport cannot be rotated from the keyboard.** OrbitControls is a
+  pointer interaction. The figcaption and `TwinStats` carry the same content.
+- **Reconstruction takes 30–430 ms** on BUSI masks, ear clipping dominating. A
+  pathological mask with eight large regions would be slower; the triangle
+  budget bounds it but does not make it fast.
+- **Three QKD tests failed once** during a full run earlier in the project and
+  have not reproduced since. Still unexplained; unrelated to this milestone.

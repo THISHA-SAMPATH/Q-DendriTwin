@@ -324,3 +324,91 @@ change to the image.
 The uploaded scan is drawn from a local object URL, revoked when it is replaced
 and when the panel unmounts; only the mask comes from the API, because only the
 mask is something the model produced.
+
+## Twin panel
+
+Module 1's risk was a number meaning more than it should. This panel's risk is a
+**picture** meaning more than it should: a shaded object rotating on a dark
+background looks like a scan of a body, and it is one 2D segmentation mask
+extruded into a slab. The layout is the answer to that.
+
+| Piece | What it is for |
+|---|---|
+| `TwinPanel` | states, caveat placement, the three empty states |
+| `TwinViewer` | the canvas — **lazily loaded**, see below |
+| `CurvatureLegend` | names both ends of the sequential ramp, and where it varies |
+| `TwinStats` | the figures, and the canvas's table view |
+| `geometry.ts` | buffers → `BufferGeometry`, camera framing (imports `three`) |
+| `ramp.ts` | the colour ramp — **deliberately free of `three`** |
+
+### The caveat sits above the viewport
+
+The panel scrolls inside a fixed grid row, so anything below the canvas is
+below the fold. "The depth of this object is invented" is therefore the first
+thing in the panel after the header — the same reasoning that moved the "cannot
+report a normal scan" notice up in the diagnostics panel.
+
+### Three.js must not reach the entry chunk
+
+`TwinViewer` is lazily loaded because Three.js and the R3F reconciler are around
+946 kB, and a session that never analyses a scan should not pay for them on
+first paint. Two things have broken that, both found by reading
+`dist/index.html` rather than the chunk list:
+
+1. `vite.config.ts` carried a `manualChunks` group for `three`. A manual chunk
+   is emitted as a `modulepreload` link, so the library downloaded on first
+   paint regardless of the lazy import. (The same trap had already cost a
+   544 kB ECharts preload; that entry was removed and this one was not.)
+2. `CurvatureLegend` renders on first paint and imported the colour helpers,
+   which imported `three` for one `THREE.Color`. That alone put Three.js in the
+   entry chunk's static imports.
+
+Hence `ramp.ts`: pure arithmetic, no Three.js, shared by the legend and the
+mesh so the two cannot drift. **The check is that `dist/index.html` carries no
+`modulepreload` beyond the runtime**, not that the chunk list looks split.
+
+### Canvas does not follow CSS
+
+`useTheme` (in `src/design/`) reports the active theme as a value that
+re-renders, by observing `data-theme` on the document element. CSS follows that
+attribute on its own; a WebGL scene has already baked its colours into vertex
+buffers and materials by the time it flips. Without this the dark theme's
+palette stayed on a white page, inside an opaque context that cleared to black —
+a black rectangle in the middle of the one theme meant to be printed.
+
+The ramp turns with the surface: dim to bright on dark, pale to deep on light.
+Flipping only the background would put the signal, the most irregular margin, in
+the colour closest to it.
+
+### Accessibility of a canvas
+
+The canvas is `aria-hidden` inside a `<figure>` whose `<figcaption>` describes
+the reconstruction in words, and `TwinStats` lists every figure the geometry
+embodies. A WebGL canvas otherwise announces as an empty graphic, and an
+`aria-label` long enough to be useful would be a paragraph read as an element
+name.
+
+Stated rather than papered over: the view cannot be rotated from the keyboard,
+because OrbitControls is a pointer interaction. The caption and the figures
+carry the same content, which is why the geometry is never the only way to read
+a result.
+
+### The Module 1 → Module 4 seam
+
+`RunContext.scan` is a three-state value, not a run id:
+
+```ts
+type ScanState =
+  | { status: 'none' }
+  | { status: 'no_mask' }
+  | { status: 'ready'; runId: string }
+```
+
+Two states were not enough. The middle one — a scan analysed whose segmenter
+localised nothing — is not rare (3.1% of held-out scans that did contain a
+lesion, and `malignant (10)` of BUSI), and collapsing it into "no scan" made the
+twin tell a user who had just analysed a frame to go and analyse a frame.
+
+It is kept apart from `RunContext.run`, which is last-write-wins across every
+module. Reusing `run` would break the moment the twin published its own run: the
+twin would then ask the backend to reconstruct from itself and get a 404.
