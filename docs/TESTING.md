@@ -84,7 +84,7 @@ Component tests for the provenance renderer, including the assertion that a
 `Quantity` **cannot** render without its badge. Formatters, the WebSocket client,
 and state reducers.
 
-### 8. End-to-end tests (Playwright) — **installed, 5 tests**
+### 8. End-to-end tests (Playwright) — **installed, 9 tests**
 
 Installed in Milestone 8, two milestones after it was promised. Milestones 1 and
 2 deferred it on the grounds that there was no end-to-end journey to test, which
@@ -125,8 +125,29 @@ in an invalidation. Four consecutive clean runs since.
 The dataset lives outside the repository (ADR-0003), so a clone without BUSI
 skips these tests with a message naming the path rather than failing.
 
-Still unwritten: the eavesdropper journey (toggle the attack, watch the round
-abort with a stated reason).
+`frontend/e2e/eavesdropper.spec.ts` covers Module 2, and needs no scan: the
+blueprint draws an arrow from the imaging modules to this one and no such arrow
+is implemented (ADR-0032). Four attacks, each asserting a different thing:
+
+| Attack | What must happen |
+|---|---|
+| **None**, 10 km | A key is established, and no abort reason is shown. The control. |
+| **Intercept-resend** | Aborted, and the QBER panel is what fires. The case the blueprint describes correctly. |
+| **Photon-number split** | Aborted as *QBER blind*, with the page stating that the QBER rule would have accepted the session. |
+| **Beam-splitter** | A key is established and **no** rule fires. Indistinguishable from loss. |
+
+The honest-channel case is not padding. Without it, "an attack causes an abort"
+would also pass on an interface that aborted unconditionally, and the
+beam-splitter case is what stops the suite from rewarding a panel that flags
+every attack it is shown — a detection it cannot actually make.
+
+The PNS case asserts on *which rule fired*, not on the abort. This is the one
+clearly positive result the project has, and it contradicts the blueprint: the
+blueprint says eavesdropping is caught because it elevates QBER above 11%, and
+for photon-number splitting that is false. Eve keeps one photon from a
+multi-photon pulse and introduces no errors, so QBER does not move. A test that
+checked only for an abort would pass while the interface repeated the
+blueprint's claim.
 
 ### 9. Accessibility
 

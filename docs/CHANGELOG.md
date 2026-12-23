@@ -55,11 +55,18 @@ One dependency was installed, at the user's decision: **Playwright** (Chromium o
 ### Added
 
 - **Playwright, and the end-to-end layer promised for Milestone 7** —
-  `frontend/e2e/journey.spec.ts`, 5 tests driving the real browser against the
-  real API with the trained models. Two scans: one the segmenter localises, and
+  `frontend/e2e/`, 9 tests driving the real browser against the real API with
+  the trained models. Two scans: one the segmenter localises, and
   one it does not, because the second is where an interface is tempted to round
   an absence down to a reassurance. A third test guards ADR-0032 — no compound,
-  rank or SMILES string may appear in a scan's report. `npm run test:e2e`.
+  rank or SMILES string may appear in a scan's report.
+
+  The eavesdropper journey covers four attacks and asserts on *which rule
+  fires*, not on the abort: photon-number splitting must be reported as having
+  fooled the blueprint's QBER rule, a beam-splitter tap must fire no rule at
+  all, and an honest channel must establish a key. A suite that only checked
+  "an attack aborts the session" would pass while the interface repeated the
+  blueprint's false claim about QBER. `npm run test:e2e`.
 - `backend/tests/test_documentation.py` (13) — documentation claims are now
   **tested** (ADR-0033): no document may claim the project is unbuilt, promise a
   milestone that has passed, present uninstalled dependencies as the stack, or

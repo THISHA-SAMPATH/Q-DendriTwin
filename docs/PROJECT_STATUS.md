@@ -602,16 +602,18 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
     Adequate for local research, **not** adequate for redistributing anything
     derived from it. See `docs/DATA_PROVENANCE.md`.
 11. ~~**Playwright is still not installed.**~~ **Resolved in Milestone 8.**
-    Installed two milestones after it was promised; 5 end-to-end tests, Chromium
+    Installed two milestones after it was promised; 9 end-to-end tests, Chromium
     only, 1,016 MB on `C:`. It found a real defect on its first run (ADR-0035).
-    The eavesdropper journey is still unwritten.
+    Both journeys are covered: diagnostics through to the session report, and
+    the eavesdropper across four attacks.
 
 ---
 
 ## Next actions
 
-1. Owner: commit Milestones 6, 7 and 8 (commands in each milestone report).
-   Milestone 4 is committed as `c129248`, Milestone 1 wiring as `7f127aa`.
+1. Owner: commit the Milestone 8 end-to-end work (Playwright, `frontend/e2e/`,
+   ADR-0035). Everything before it is committed: `c129248` (m4), `7f127aa` (m1
+   wiring), `804ebba` (m6 twin), `0dc9d70` (m7), `b13a84d` (m8 audit).
 2. Owner: **read the BUSI licence at the publisher and record it** in
    `docs/DATA_PROVENANCE.md`. Blocking for any redistribution, publication or
    public repository; not blocking for local work.
@@ -858,9 +860,9 @@ instance of a general one.
   consequential open item. Blocking for redistribution of anything derived from
   the dataset; not blocking for local work.
 - ~~**Playwright is still not installed.**~~ **Resolved.** Installed in
-  Milestone 8; 5 end-to-end tests run with `npm run test:e2e`. It cost 1,016 MB
-  on `C:` and found a real defect on its first run (ADR-0035). The eavesdropper
-  journey is still unwritten.
+  Milestone 8; 9 end-to-end tests run with `npm run test:e2e` — the diagnostics
+  journey and the eavesdropper journey. It cost 1,016 MB on `C:` and found a
+  real defect on its first run (ADR-0035).
 - **The documentation tests cannot check that a sentence is true**, only that a
   document has not been left behind. A confidently wrong claim written today
   would pass.

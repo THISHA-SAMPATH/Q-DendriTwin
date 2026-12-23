@@ -181,7 +181,7 @@ cd frontend ; npm run test:e2e
 ```
 
 Current: **644 passing** in the serve environment, **358** in the training
-environment, **128** unit on the front end, **5** end-to-end. Strategy and
+environment, **128** unit on the front end, **9** end-to-end. Strategy and
 layers are in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Documentation
