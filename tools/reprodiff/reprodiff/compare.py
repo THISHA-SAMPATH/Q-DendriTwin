@@ -53,10 +53,7 @@ class Difference:
         if self.kind == LENGTH:
             return f"{where}: {self.expected} entries -> {self.actual}"
         if self.kind == TYPE:
-            return (
-                f"{where}: {type(self.expected).__name__} -> "
-                f"{type(self.actual).__name__}"
-            )
+            return f"{where}: {type(self.expected).__name__} -> {type(self.actual).__name__}"
         return f"{where}: {self.expected!r} -> {self.actual!r}"
 
 
@@ -127,9 +124,7 @@ class Comparer:
         if expected != actual:
             yield Difference(path, CHANGED, expected, actual)
 
-    def _walk_mapping(
-        self, expected: dict, actual: dict, path: str
-    ) -> Iterator[Difference]:
+    def _walk_mapping(self, expected: dict, actual: dict, path: str) -> Iterator[Difference]:
         for key in sorted(set(expected) | set(actual)):
             if self.ignores(path, str(key)):
                 continue
@@ -141,9 +136,7 @@ class Comparer:
             else:
                 yield from self._walk(expected[key], actual[key], here)
 
-    def _walk_sequence(
-        self, expected: list, actual: list, path: str
-    ) -> Iterator[Difference]:
+    def _walk_sequence(self, expected: list, actual: list, path: str) -> Iterator[Difference]:
         if len(expected) != len(actual):
             yield Difference(path, LENGTH, len(expected), len(actual))
             return

@@ -27,5 +27,9 @@ ignore = ["ANN401"]
 # PLR2004: thresholds and tolerances are written inline, where they are read.
 "experiments/*" = ["E402", "ANN201", "ANN202", "ANN001", "S101", "PLR2004"]
 
+# The tool's own tests. S101: pytest asserts. PLR2004: tolerances and
+# expected figures belong inline, next to what they assert about.
+"tools/reprodiff/tests/*" = ["S101", "PLR2004", "ANN001", "ANN201"]
+
 [lint.isort]
-known-first-party = ["app", "modules"]
+known-first-party = ["app", "modules", "reprodiff"]

@@ -24,15 +24,11 @@ class TestAgreement:
         # change in the result and must not be reported as one.
         assert comparer.compare({"d": 0.5777}, {"d": 0.5777 + 1e-15}) == []
 
-    def test_an_integer_and_the_same_value_as_a_float_agree(
-        self, comparer: Comparer
-    ) -> None:
+    def test_an_integer_and_the_same_value_as_a_float_agree(self, comparer: Comparer) -> None:
         # JSON round-trips lose the distinction; the number is what is claimed.
         assert comparer.compare({"n": 1875}, {"n": 1875.0}) == []
 
-    def test_two_runs_that_both_produced_no_number_agree(
-        self, comparer: Comparer
-    ) -> None:
+    def test_two_runs_that_both_produced_no_number_agree(self, comparer: Comparer) -> None:
         nan = float("nan")
         assert comparer.compare({"d": nan}, {"d": nan}) == []
 
@@ -43,9 +39,7 @@ class TestDisagreement:
         assert difference.kind == CHANGED
         assert difference.path == "dice"
 
-    def test_a_change_just_outside_tolerance_is_caught(
-        self, comparer: Comparer
-    ) -> None:
+    def test_a_change_just_outside_tolerance_is_caught(self, comparer: Comparer) -> None:
         # The guarantee the tolerance makes: 1e-9 relative, and no more.
         assert comparer.compare({"d": 1.0}, {"d": 1.0 + 1e-8}) != []
 
@@ -63,16 +57,12 @@ class TestDisagreement:
         (difference,) = comparer.compare({"a": 1}, {"a": 1, "b": 2})
         assert (difference.kind, difference.path) == (ADDED, "b")
 
-    def test_a_shorter_list_is_caught_before_its_entries(
-        self, comparer: Comparer
-    ) -> None:
+    def test_a_shorter_list_is_caught_before_its_entries(self, comparer: Comparer) -> None:
         (difference,) = comparer.compare({"xs": [1, 2, 3]}, {"xs": [1, 2]})
         assert difference.kind == LENGTH
         assert (difference.expected, difference.actual) == (3, 2)
 
-    def test_a_field_that_changed_kind_is_reported_as_such(
-        self, comparer: Comparer
-    ) -> None:
+    def test_a_field_that_changed_kind_is_reported_as_such(self, comparer: Comparer) -> None:
         (difference,) = comparer.compare({"d": "0.5"}, {"d": None})
         assert difference.kind == TYPE
 
@@ -104,17 +94,13 @@ class TestNesting:
         (difference,) = comparer.compare(expected, actual)
         assert difference.path == "by_device.toshiba.dice"
 
-    def test_a_difference_inside_a_list_carries_its_index(
-        self, comparer: Comparer
-    ) -> None:
+    def test_a_difference_inside_a_list_carries_its_index(self, comparer: Comparer) -> None:
         expected = {"strata": [{"rate": 0.063}, {"rate": 0.308}]}
         actual = {"strata": [{"rate": 0.063}, {"rate": 0.309}]}
         (difference,) = comparer.compare(expected, actual)
         assert difference.path == "strata[1].rate"
 
-    def test_every_difference_is_reported_not_just_the_first(
-        self, comparer: Comparer
-    ) -> None:
+    def test_every_difference_is_reported_not_just_the_first(self, comparer: Comparer) -> None:
         expected = {"a": 1, "b": 2, "c": 3}
         actual = {"a": 9, "b": 9, "c": 9}
         assert len(comparer.compare(expected, actual)) == 3

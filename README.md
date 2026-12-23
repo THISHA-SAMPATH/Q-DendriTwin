@@ -263,14 +263,26 @@ them. This does:
 cd C:\Users\Admin\Downloads\Q-DendriTwin ; .\scripts\reproduce.ps1
 ```
 
-It re-runs each experiment and **diffs the fresh output against the committed
-result field by field**, to a relative tolerance of 1e-9, ignoring only timing.
-Committed results are saved first and restored afterwards whatever happens, so
-an interrupted run cannot leave the repository holding numbers that disagree
-with its own documentation.
+This runs both halves of the question. **`verify`** re-runs each experiment and
+diffs the fresh output against the committed result field by field, to a
+relative tolerance of 1e-9, ignoring only timing. **`cite`** checks that every
+figure quoted in this README and in `docs/` resolves to a named path in a
+committed result file — so a number cannot go stale in the prose while the
+tests keep passing. Committed results are saved first and restored afterwards
+whatever happens, so an interrupted run cannot leave the repository holding
+numbers that disagree with its own documentation.
+
+What is checked is declared in [`reprodiff.toml`](reprodiff.toml), and the tool
+itself is [`tools/reprodiff`](tools/reprodiff/README.md) — no dependencies, 101
+tests of its own, and a **Non-goals** section that says plainly what passing
+does and does not establish. For the citations alone, which takes a second:
+
+```powershell
+cd C:\Users\Admin\Downloads\Q-DendriTwin ; .\scripts\reproduce.ps1 -CiteOnly
+```
 
 The default tier takes about three minutes and covers every claim in ADR-0043
-to ADR-0048. `-Full` adds the long studies (the 32-seed kernel sweep ~22 min,
+to ADR-0050. `-Full` adds the long studies (the 32-seed kernel sweep ~22 min,
 deep leakage ~38 min). `-Train` additionally retrains the segmentation model
 (~18 min on CPU) — off by default because it overwrites the checkpoint the
 application serves.
@@ -282,7 +294,7 @@ application serves.
 | [`PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | What is actually built, right now |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, module boundaries, API contracts |
 | [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) | Measured hardware, environments, constraints |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (50 ADRs) |
+| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (51 ADRs) |
 | [`SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) | What this project does not prove |
 | [`DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) | Datasets, licences, preprocessing |
 | [`EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Pre-registered claims and recorded outcomes |

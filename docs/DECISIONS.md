@@ -2411,3 +2411,76 @@ one search is low. Continuing to hunt there is not a plan.
 * The process lesson from ADR-0037 is now recorded for the third time. It is
   no longer a lapse; it is a standing requirement: **search before measuring,
   not before presenting.**
+
+---
+
+## ADR-0051 — The verifier becomes a tool, and gains the half that was missing
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+
+ADR-0050 concluded that this project's research contribution is retired and
+that its remaining candidate is its verification machinery. A candidate that
+lives as a 120-line script with the project's own paths baked into it is not a
+candidate. It was also only half the check.
+
+### What was missing
+
+`scripts/verify_results.py` compared a regenerated result against the committed
+one. That answers "does the code still produce this file?" It does not answer
+"is the number in the README the number the code produced?", and the second is
+the question a reader actually has. A figure is typed into prose once and then
+outlives several revisions of the experiment behind it. This project twice
+published a claim it had to retract (ADR-0049, ADR-0050) and a re-run check
+would have caught neither.
+
+### Decision
+
+`tools/reprodiff`: a dependency-free package, Python 3.11 standard library
+only, with two commands.
+
+* `verify` — re-run each declared experiment, diff the fresh result against the
+  committed one.
+* `cite` — resolve each declared citation (`document`, `source`, `path`,
+  `display`) and require the rendered text to be present in the document.
+
+What is checked is declared in `reprodiff.toml` at the project root, not in
+code: the tool knows nothing about Q-DendriTwin, and a reader can see what is
+verified without reading Python. `scripts/reproduce.ps1` is now a thin wrapper
+and `scripts/verify_results.py` is deleted.
+
+### Two things the tests found that the script got wrong
+
+1. **A non-writing experiment passed.** If an experiment silently stopped
+   writing one of its outputs, the committed file was still sitting there and
+   was compared against itself — a pass, in exactly the case the tool exists to
+   catch. Outputs are now deleted after being stashed, so the fresh result must
+   be a file the experiment actually wrote.
+2. **Negative list indices were refused.** The bounds check allowed them and
+   the path grammar did not, so `dice_ci[-1]` — the natural way to cite a
+   confidence interval's upper bound — failed. Fixed in the grammar.
+
+### State
+
+101 tests. The restore is the safety-critical part, not the comparison: a
+broken restore corrupts the thing being checked, so `TestPreserved` covers
+overwrite, delete, exception mid-run, files that did not exist, and name
+collisions between experiments. Verified end to end on this project: 5 of 5
+experiments reproduce, 13 of 13 cited figures hold, and the negative control
+(falsifying one README figure) is caught with exit 1.
+
+### Consequences
+
+* **The honest claim is bounded**, and `tools/reprodiff/README.md` bounds it in
+  a Non-goals section: this is not tamper-evidence, it does not verify the
+  environment, it does not find figures in prose by itself, and it cannot tell
+  you how many figures are undeclared and therefore unchecked. It is the cheap
+  version of what [nonrepudiable experimental
+  results](https://arxiv.org/pdf/2605.08586) calls for, not a substitute.
+* 13 citations are declared. Every other figure in the documentation is
+  unchecked, and the tool cannot say how many that is — a real limitation, not
+  a to-do that can be quietly closed.
+* The package is self-contained and can be lifted into its own repository
+  without touching this one.

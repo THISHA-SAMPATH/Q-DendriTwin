@@ -1,0 +1,146 @@
+# What this project claims, and where each claim comes from.
+#
+#   reprodiff verify --tag fast     re-run experiments, diff against committed
+#   reprodiff cite                  check figures quoted in documents
+#   reprodiff check --tag fast      both
+#
+# The tool is in tools/reprodiff. It has no dependencies beyond Python 3.11.
+
+[reprodiff]
+# Tight enough that a real change in an experiment's output cannot pass,
+# loose enough to absorb a different BLAS or core count.
+tolerance = 1e-9
+
+# Properties of the machine, not of the result.
+ignore = [
+    "wall_clock_s",
+    "runtime_seconds",
+    "train_minutes",
+    "created_at",
+    "latency_ms",
+    "latency_ms_single_scan",
+    "file_size_kb",
+]
+
+# ---------------------------------------------------------------------------
+# Experiments. `fast` runs in about three minutes and covers ADR-0043..0050.
+# ---------------------------------------------------------------------------
+
+[[experiment]]
+name = "m4_keyrate"
+command = ["D:/qdt/envs/qdt-serve/Scripts/python.exe", "experiments/m4_keyrate.py"]
+produces = "experiments/results/m4_keyrate.json"
+tags = ["fast"]
+estimated_minutes = 0.1
+
+[[experiment]]
+name = "m4_eve_detection"
+command = ["D:/qdt/envs/qdt-serve/Scripts/python.exe", "experiments/m4_eve_detection.py"]
+produces = "experiments/results/m4_eve_detection.json"
+tags = ["fast"]
+estimated_minutes = 0.1
+
+[[experiment]]
+name = "r4_dataset_overlap"
+command = ["D:/qdt/envs/qdt-train/Scripts/python.exe", "experiments/r4_dataset_overlap.py"]
+produces = "experiments/results/r4_dataset_overlap.json"
+tags = ["fast"]
+estimated_minutes = 0.5
+
+[[experiment]]
+name = "r5_external_validation"
+command = ["D:/qdt/envs/qdt-train/Scripts/python.exe", "experiments/r5_external_validation.py"]
+produces = "experiments/results/r5_external_validation.json"
+tags = ["fast"]
+estimated_minutes = 0.5
+
+[[experiment]]
+name = "r6_failure_analysis"
+command = ["D:/qdt/envs/qdt-train/Scripts/python.exe", "experiments/r6_failure_analysis.py"]
+produces = "experiments/results/r6_failure_analysis.json"
+tags = ["fast"]
+estimated_minutes = 0.6
+
+# ---------------------------------------------------------------------------
+# Citations. Every figure quoted in a document, bound to the field it came
+# from. A number here that stops matching means either the prose is stale or
+# the experiment changed -- both of which a reader would otherwise never see.
+# ---------------------------------------------------------------------------
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/r5_external_validation.json"
+path = "overall.dice_mean"
+display = "{:.3f}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/r5_external_validation.json"
+path = "overall.dice_ci[0]"
+display = "{:.3f}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/r5_external_validation.json"
+path = "overall.dice_ci[-1]"
+display = "{:.3f}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/r5_external_validation.json"
+path = "empty_prediction_rate"
+display = "{:.1%}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/r5_external_validation.json"
+path = "empty_prediction_rate_busi"
+display = "{:.1%}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/r5_external_validation.json"
+path = "n_images"
+display = "{:,}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/m3_segmentation.json"
+path = "test.dice_mean"
+display = "{:.3f}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/r2_leakage.json"
+path = "results.nn1_pixels.inflation_mean"
+display = "{:+.4f}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/r3_deep_leakage.json"
+path = "result.inflation_mean"
+display = "{:+.4f}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/m3_busi_splits.json"
+path = "duplicate_report.redundant_images"
+display = "{}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/m3_busi_splits.json"
+path = "duplicate_report.naive_split_would_leak"
+display = "{}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/r5_external_validation.json"
+path = "overall.dice_mean"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/r6_failure_analysis.json"
+path = "counts.busbra_images"
+display = "{:,}"
