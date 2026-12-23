@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import zlib
 from pathlib import Path
 
 from app.adapters.protocols import AggregationResult, QKDSessionResult
@@ -40,6 +41,23 @@ class SimulatedQKD:
 
     def __init__(self, *, seed: int = 20261222) -> None:
         self._seed = seed
+
+    def _seed_for(self, distance_km: float, attack: str | None) -> int:
+        """A seed that depends only on the request, and on nothing else.
+
+        `zlib.crc32`, not `hash()`. Python salts string hashing per process
+        unless PYTHONHASHSEED is set, so `hash(str(attack))` produced a
+        different seed every time the API restarted -- which made the
+        reproducibility this method exists to provide, and which the route
+        docstring promises, false across restarts.
+
+        It also made `test_a_distant_link_fails_below_the_qber_threshold` fail
+        roughly one run in five: at 200 km the GLLP rate sits just below zero,
+        so a different draw occasionally produced a positive rate and no abort.
+        That looked like flakiness in the physics and was flakiness in the seed.
+        """
+        salt = zlib.crc32((attack or "none").encode("utf-8"))
+        return (self._seed + int(distance_km * 100) + salt % 9973) % (2**32)
 
     def exchange(
         self, *, distance_km: float, pulses: int, attack: str | None
@@ -71,7 +89,7 @@ class SimulatedQKD:
             config,
             eavesdropper=attackers[attack],
             pulses=pulses,
-            seed=(self._seed + int(distance_km * 100) + hash(str(attack)) % 9973) % (2**32),
+            seed=self._seed_for(distance_km, attack),
         )
 
         if result.missed_by_qber_rule:

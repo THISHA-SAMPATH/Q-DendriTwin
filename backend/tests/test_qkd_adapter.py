@@ -149,3 +149,45 @@ class TestFedAvgStrategy:
         )
         with pytest.raises(AdapterUnavailableError, match="no rounds"):
             FedAvgStrategy(tmp_path).aggregate(round_id="0", eve=False)
+
+
+class TestTheSeedDependsOnlyOnTheRequest:
+    """`/api/security/qkd/session` promises that identical requests replay
+    identically. It did not, across restarts.
+
+    The seed mixed in `hash(str(attack))`, and Python salts string hashing per
+    process unless PYTHONHASHSEED is set. Re-opening a recorded run after the
+    API restarted therefore showed fresh noise rather than the same figures,
+    and `test_a_distant_link_fails_below_the_qber_threshold` failed about one
+    run in five: at 200 km the GLLP rate sits just below zero, so a different
+    draw occasionally produced a positive rate and no abort.
+    """
+
+    def test_the_seed_is_pinned(self) -> None:
+        """Pinned constants, so a per-process salt cannot creep back in.
+
+        With `hash()` these values differ between interpreter processes, which
+        makes this test fail almost every run rather than one in five.
+        """
+        from app.adapters.qkd import SimulatedQKD
+
+        adapter = SimulatedQKD()
+        assert adapter._seed_for(200.0, None) == 20289056
+        assert adapter._seed_for(50.0, "pns") == 20273513
+        assert adapter._seed_for(50.0, "beam_splitter") == 20272745
+
+    def test_different_attacks_get_different_seeds(self) -> None:
+        from app.adapters.qkd import SimulatedQKD
+
+        adapter = SimulatedQKD()
+        seeds = {
+            adapter._seed_for(50.0, attack)
+            for attack in (None, "intercept_resend", "pns", "beam_splitter")
+        }
+        assert len(seeds) == 4
+
+    def test_distance_changes_the_seed(self) -> None:
+        from app.adapters.qkd import SimulatedQKD
+
+        adapter = SimulatedQKD()
+        assert adapter._seed_for(50.0, "pns") != adapter._seed_for(51.0, "pns")

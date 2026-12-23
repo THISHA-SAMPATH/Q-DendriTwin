@@ -140,9 +140,7 @@ def split_data(payload: dict[str, np.ndarray]):
     third split would only shrink the training data for nothing.
     """
     labels = payload["label_class"].tolist()
-    groups, report = group_near_duplicates(
-        payload["hashes"].tolist(), labels, threshold=6
-    )
+    groups, report = group_near_duplicates(payload["hashes"].tolist(), labels, threshold=6)
     train, val, test = grouped_stratified_split(
         groups, labels, fractions=(0.7, 0.1, 0.2), seed=SEED
     )
@@ -276,18 +274,21 @@ def main() -> None:
     x_test, y_test = x[test_index], y[test_index]
     evaluate = evaluator(x_test, y_test)
 
-    print(f"\ntrain {x_train.shape[0]} / test {x_test.shape[0]}, "
-          f"base rate {y_test.mean():.3f}, {x.shape[1]} features")
-    print(f"near-duplicate grouping: {duplicate_report.n_records} scans -> "
-          f"{duplicate_report.n_groups} groups "
-          f"({duplicate_report.exact_duplicate_pairs} exact pairs, "
-          f"{duplicate_report.near_duplicate_pairs} near pairs)")
+    print(
+        f"\ntrain {x_train.shape[0]} / test {x_test.shape[0]}, "
+        f"base rate {y_test.mean():.3f}, {x.shape[1]} features"
+    )
+    print(
+        f"near-duplicate grouping: {duplicate_report.n_records} scans -> "
+        f"{duplicate_report.n_groups} groups "
+        f"({duplicate_report.exact_duplicate_pairs} exact pairs, "
+        f"{duplicate_report.near_duplicate_pairs} near pairs)"
+    )
 
     skewed = dirichlet_partition(y_train, n_clients=3, alpha=0.5, seed=SEED)
     balanced = iid_partition(y_train, n_clients=3, seed=SEED)
     print(f"non-IID: {skewed.describe()}")
-    print(f"   spread {skewed.positive_rate_spread:.3f}, "
-          f"imbalance {skewed.size_imbalance:.2f}")
+    print(f"   spread {skewed.positive_rate_spread:.3f}, imbalance {skewed.size_imbalance:.2f}")
     print(f"IID    : {balanced.describe()}")
 
     def logistic(seed: int, epochs: int = LOCAL_EPOCHS):
@@ -297,16 +298,21 @@ def main() -> None:
         return FederatedDendritic(x.shape[1], epochs=epochs, seed=SEED + seed)
 
     conditions: dict[str, dict] = {}
-    print(f"\n{'condition':52} {'mean+/-sd(seeds)':>16}   "
-          f"{'seed0 AUC [95% CI over the test set]':<36}")
+    print(
+        f"\n{'condition':52} {'mean+/-sd(seeds)':>16}   "
+        f"{'seed0 AUC [95% CI over the test set]':<36}"
+    )
     print("-" * 110)
 
     def record(key: str, label: str, scores: list[float], model=None) -> None:
         entry = describe(label, scores)
         if model is not None:
             interval = bootstrap_interval(
-                y_test, model.predict_proba(x_test), metric="roc_auc",
-                n_resamples=2000, seed=SEED,
+                y_test,
+                model.predict_proba(x_test),
+                metric="roc_auc",
+                n_resamples=2000,
+                seed=SEED,
             )
             entry["test_interval"] = {
                 "point": interval.point,
@@ -328,42 +334,66 @@ def main() -> None:
         print(line)
 
     scores, model = centralised(logistic, x_train, y_train, evaluate, N_SEEDS)
-    record("central_logistic",
-           f"centralised logistic, pooled, {CENTRAL_EPOCHS} epochs (ceiling)",
-           scores, model)
+    record(
+        "central_logistic",
+        f"centralised logistic, pooled, {CENTRAL_EPOCHS} epochs (ceiling)",
+        scores,
+        model,
+    )
     scores, model = centralised(dendritic, x_train, y_train, evaluate, N_SEEDS)
-    record("central_dendritic",
-           f"centralised dendritic, pooled, {CENTRAL_EPOCHS} epochs (ceiling)",
-           scores, model)
+    record(
+        "central_dendritic",
+        f"centralised dendritic, pooled, {CENTRAL_EPOCHS} epochs (ceiling)",
+        scores,
+        model,
+    )
 
-    finals, _, _, models = federated(logistic, balanced, x_train, y_train, evaluate,
-                                     align=False, seeds=N_SEEDS)
+    finals, _, _, models = federated(
+        logistic, balanced, x_train, y_train, evaluate, align=False, seeds=N_SEEDS
+    )
     record("fedavg_logistic_iid", "FedAvg logistic, IID", finals, models[0])
 
-    finals, _, honest_runs, models = federated(logistic, skewed, x_train, y_train, evaluate,
-                                               align=False, seeds=N_SEEDS)
-    record("fedavg_logistic_noniid", "FedAvg logistic, non-IID (alpha=0.5)",
-           finals, models[0])
+    finals, _, honest_runs, models = federated(
+        logistic, skewed, x_train, y_train, evaluate, align=False, seeds=N_SEEDS
+    )
+    record("fedavg_logistic_noniid", "FedAvg logistic, non-IID (alpha=0.5)", finals, models[0])
 
-    finals, _, _, models = federated(dendritic, balanced, x_train, y_train, evaluate,
-                                     align=False, seeds=N_SEEDS)
+    finals, _, _, models = federated(
+        dendritic, balanced, x_train, y_train, evaluate, align=False, seeds=N_SEEDS
+    )
     record("fedavg_dendritic_iid", "FedAvg dendritic, IID", finals, models[0])
 
-    finals, _, _, models = federated(dendritic, skewed, x_train, y_train, evaluate,
-                                     align=False, seeds=N_SEEDS)
+    finals, _, _, models = federated(
+        dendritic, skewed, x_train, y_train, evaluate, align=False, seeds=N_SEEDS
+    )
     record("fedavg_dendritic_noniid", "FedAvg dendritic, non-IID", finals, models[0])
 
-    finals, _, _, models = federated(dendritic, skewed, x_train, y_train, evaluate,
-                                     align=True, seeds=N_SEEDS)
-    record("fedavg_dendritic_aligned", "FedAvg dendritic, non-IID, branch-aligned",
-           finals, models[0])
+    finals, _, _, models = federated(
+        dendritic, skewed, x_train, y_train, evaluate, align=True, seeds=N_SEEDS
+    )
+    record(
+        "fedavg_dendritic_aligned",
+        "FedAvg dendritic, non-IID, branch-aligned",
+        finals,
+        models[0],
+    )
 
     finals, _, attacked_runs, models = federated(
-        logistic, skewed, x_train, y_train, evaluate,
-        align=False, attacked=("hospital-B",), seeds=N_SEEDS,
+        logistic,
+        skewed,
+        x_train,
+        y_train,
+        evaluate,
+        align=False,
+        attacked=("hospital-B",),
+        seeds=N_SEEDS,
     )
-    record("fedavg_logistic_attacked", "FedAvg logistic, non-IID, hospital-B under PNS",
-           finals, models[0])
+    record(
+        "fedavg_logistic_attacked",
+        "FedAvg logistic, non-IID, hospital-B under PNS",
+        finals,
+        models[0],
+    )
 
     # Local-only: what a hospital gets by not federating at all.
     local_scores = []
@@ -371,17 +401,20 @@ def main() -> None:
         model = logistic(0, epochs=CENTRAL_EPOCHS)
         model.fit_local(x_train[shard.indices], y_train[shard.indices])
         local_scores.append(evaluate(model))
-    record("local_only_logistic", "local-only logistic (no federation, per hospital)",
-           local_scores)
+    record(
+        "local_only_logistic", "local-only logistic (no federation, per hospital)", local_scores
+    )
 
     divergence = branch_divergence(skewed, x_train, y_train, SEED)
     print("\nbranch divergence between independently trained clients:")
-    print(f"  mean cosine similarity as given   : "
-          f"{divergence['mean_similarity_as_given']:+.4f}")
-    print(f"  mean cosine similarity best-matched: "
-          f"{divergence['mean_similarity_best_matched']:+.4f}")
-    print(f"  alignment changes anything          : "
-          f"{divergence['alignment_changes_anything']}")
+    print(
+        f"  mean cosine similarity as given   : {divergence['mean_similarity_as_given']:+.4f}"
+    )
+    print(
+        f"  mean cosine similarity best-matched: "
+        f"{divergence['mean_similarity_best_matched']:+.4f}"
+    )
+    print(f"  alignment changes anything          : {divergence['alignment_changes_anything']}")
 
     elapsed = time.perf_counter() - started
 
@@ -404,12 +437,10 @@ def main() -> None:
         - conditions["fedavg_logistic_attacked"]["mean"]
     )
     federation_cost = (
-        conditions["central_logistic"]["mean"]
-        - conditions["fedavg_logistic_noniid"]["mean"]
+        conditions["central_logistic"]["mean"] - conditions["fedavg_logistic_noniid"]["mean"]
     )
     dendritic_damage = (
-        conditions["central_dendritic"]["mean"]
-        - conditions["fedavg_dendritic_noniid"]["mean"]
+        conditions["central_dendritic"]["mean"] - conditions["fedavg_dendritic_noniid"]["mean"]
     )
     alignment_gain = (
         conditions["fedavg_dendritic_aligned"]["mean"]

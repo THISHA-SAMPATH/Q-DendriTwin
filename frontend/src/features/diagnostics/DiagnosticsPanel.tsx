@@ -81,7 +81,7 @@ export function DiagnosticsPanel() {
     publishScan(
       analysis.segmentation.maskUrl
         ? { status: 'ready', runId: run.runId }
-        : { status: 'no_mask' },
+        : { status: 'no_mask', runId: run.runId },
     )
   }, [run, analysis, publishScan])
 

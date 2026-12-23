@@ -45,22 +45,26 @@ def test_settings_are_cached(settings: Settings) -> None:
 
 def test_real_adapters_refuse_at_call_time_not_build_time(tmp_path: Path) -> None:
     """Building succeeds so implemented modules are reachable; calling an
-    unimplemented one raises. No silent substitution either way (ADR-0011)."""
+    unimplemented one raises. No silent substitution either way (ADR-0011).
+
+    Every adapter-backed module is now implemented, so the refusal is exercised
+    against the `Unavailable` stub directly. The alternative -- dropping the
+    test once the last real adapter landed -- would retire the guarantee at
+    exactly the moment a future unimplemented module starts relying on it.
+    """
     from app.adapters.registry import Unavailable, build_adapters
 
     config = Settings(_env_file=None, data_root=tmp_path, adapters=AdapterSet.REAL)
     adapters = build_adapters(config)
 
-    # Module 3 is implemented as of Milestone 5, so the 3D bio-digital twin
-    # (mesher) is the only module still unimplemented.
-    assert isinstance(adapters.mesher, Unavailable)
     assert not isinstance(adapters.screener, Unavailable)
+    assert not isinstance(adapters.segmenter, Unavailable)
 
+    stub = Unavailable("future_module")
     with pytest.raises(AdapterUnavailableError) as exc:
-        adapters.mesher.build(tmp_path / "m.png", out_dir=tmp_path, max_triangles=10)
+        stub.build(tmp_path / "m.png", out_dir=tmp_path, max_triangles=10)
 
-    assert "no real implementation of 'mesher'" in str(exc.value)
-    assert "Milestone 6" in str(exc.value)
+    assert "no real implementation of 'future_module'" in str(exc.value)
     assert exc.value.status_code == 503
 
 

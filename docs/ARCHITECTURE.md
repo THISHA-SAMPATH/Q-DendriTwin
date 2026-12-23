@@ -412,3 +412,68 @@ served to the client in pixels. Triangles are predicted from the outlines —
 exactly `4n - 4` for an extruded ring of n vertices, two caps of `n - 2` plus n
 quad walls — so the budget is checked before the quadratic ear clipper runs, not
 after.
+
+## Integration — what makes this a platform
+
+Four modules reached through four endpoints are four demonstrations. Three
+things make them one system, and all three arrived in Milestone 7.
+
+### 1. The pipeline is recorded
+
+```
+POST /diagnostics/analyse
+  ├─ store_image      → StoredImage (digest, media type, dimensions)
+  ├─ record_scan      → scans row, deduplicated by SHA-256
+  │                     (before any model runs: a failure is attributable
+  │                      to a frame rather than to nothing at all)
+  ├─ segment / classify / extract
+  ├─ record_analysis  → analyses row (label, confidence, latency, mask_path)
+  └─ record_rules     → rules rows
+
+GET /twin/{run_id}
+  └─ attach_mesh      → analyses.mesh_path
+
+GET /session/{run_id}
+  └─ reads those rows. No model, no checkpoint, no image.
+```
+
+`app/records.py` holds the writes, out of the routers for the same reason
+`runs.py` is: a route should record an analysis, not know how one is stored.
+
+`analyses.dice` stays null for an upload — there is no reference mask for a
+frame a user supplies, and writing the checkpoint's held-out figure into a
+per-scan row would turn a cohort statistic into a measurement of this case.
+
+### 2. The report is a record, not a second opinion
+
+`GET /session/{run_id}` recomputes nothing. If a figure is not in a row it is
+not in the report, shown as not recorded rather than regenerated on the spot. A
+test monkeypatches `build_twin` to raise and asserts the endpoint still returns
+200 — the property is cheap to lose and invisible when lost.
+
+A run analysed before this milestone has no rows, so its report is a 404 rather
+than an empty document.
+
+### 3. The links are stated
+
+The blueprint draws a four-arrow chain. One arrow exists. `routers/session.LINKS`
+holds each one with its real status and the reason, served on every report and
+drawn in the UI beneath the four panels whose arrangement implies the chain.
+
+This is served rather than documented because a document drifts: `/api/meta`
+described the twin as planned, with a stiffness overlay it refuses to serve, for
+the whole of Milestone 6 (ADR-0030). A claim that ships with the response and is
+asserted by a test cannot drift silently.
+
+| Endpoint | Returns | In `RESPONSE_MODELS` |
+|---|---|---|
+| `GET /api/session/{run_id}` | `Envelope[ReportData]` | yes |
+
+### Module status has two sources, and exactly two
+
+`REAL_AVAILABLE` answers "does a real adapter exist". `NON_ADAPTER_MODULES`
+answers "is this implemented without one, and why" — Module 4 is, because
+reconstruction has no heavy dependency to isolate, which is the only reason the
+adapter layer exists (ADR-0002, ADR-0030). A module appears in exactly one, a
+contract test enforces it, and a probe in neither raises rather than reading as
+"planned".

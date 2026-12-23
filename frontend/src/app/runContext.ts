@@ -20,11 +20,22 @@ import type { RunMeta } from '@/types/provenance'
  *
  * The middle state is not rare. On `malignant (10)` of BUSI the real segmenter
  * localises nothing at all, and the held-out empty-mask rate is 3.1%.
+ *
+ * `no_mask` carries the run id as well, even though Module 4 has nothing to
+ * reconstruct from it. The session report still exists for that run, and it is
+ * the case where its wording matters most -- an empty segmentation is not
+ * evidence that a scan is free of disease, and a panel that could not fetch the
+ * report would leave the reader with silence instead of that sentence.
  */
 export type ScanState =
   | { status: 'none' }
-  | { status: 'no_mask' }
+  | { status: 'no_mask'; runId: string }
   | { status: 'ready'; runId: string }
+
+/** The run id of whatever was analysed, whether or not it produced a mask. */
+export function analysedRunId(scan: ScanState): string | null {
+  return scan.status === 'none' ? null : scan.runId
+}
 
 export interface RunContextValue {
   run: RunMeta | null

@@ -432,3 +432,63 @@ as speckle and not meshed, at most 8 regions are drawn, and the response reports
 how many were found, how many were drawn, and the mask area that was found but
 not rendered. Rendering only the largest piece silently would present a
 fragmented segmentation as one clean finding.
+
+## The platform as a whole — what the modules do and do not say to each other
+
+Each module's own limitations are above. This section is about the limitation
+that belongs to none of them individually and is the easiest to miss: **the
+platform is not the pipeline the blueprint draws.**
+
+### One of the four links exists
+
+| Link | Status | What is actually true |
+|---|---|---|
+| Dendritic AI → Bio-digital twin | **Connected** | The twin is reconstructed from the mask that analysis produced — the same file on disk. |
+| Dendritic AI → Federated / QKD | Not connected | The BB84 simulation reads no scan. No gradient from an uploaded frame has ever been transmitted. The federated round is served from a recorded run (ADR-0020). |
+| Federated / QKD → Molecular screening | Not connected | The benchmark is a recorded comparison over a fixed compound set. It consumes nothing the simulation produces. |
+| Dendritic AI → Molecular screening | Not connected, and not merely unbuilt | See below. |
+
+### The screener and the scans are about different diseases
+
+The molecular screener targets **BACE-1**, a β-secretase studied in
+**Alzheimer's disease**. The scans are **breast ultrasound**. There is no
+therapeutic relationship between the two.
+
+This is worth stating plainly because the interface asserts otherwise without a
+word of code: four panels sit side by side, a frame goes in at one end and
+ranked compounds come out at the other. A reader forms the impression from the
+arrangement, not from a claim anyone wrote.
+
+**No compound this platform ranks is a candidate treatment for anything a scan
+shows.** The session report therefore carries no compound at all — not a SMILES
+string, not a score, not a rank — because stating the mismatch in prose while
+rendering a ranking beside a lesion verdict would assert in layout what the
+prose denies.
+
+### What the session report is, and is not
+
+`GET /api/session/{run_id}` is a record of what the platform wrote down for one
+scan. It runs no model and recomputes nothing: a figure that was not recorded is
+reported as not recorded.
+
+It is **not** a clinical report, a second opinion, or a summary of evidence. It
+contains no interpretation that the diagnostics panel does not already carry,
+and inherits every limitation of the segmenter and classifier that produced the
+figures in it (§2), including that the classifier has no "no lesion" output and
+cannot report a scan as normal.
+
+`analyses.dice` is deliberately null for an uploaded frame. There is no
+radiologist mask for a scan a user supplies, so there is no agreement score for
+it; the Dice the API reports is the checkpoint's held-out mean and belongs to
+the cohort, not to this case.
+
+### Deduplication is by content, and only for scans
+
+Two uploads of the same bytes are one scan. This keeps the leakage story honest
+— the same BUSI frame submitted twice under different names must not read as two
+independent cases — but it defends against nothing subtler. A re-encoded,
+cropped, or resized copy of the same image has a different digest and will be
+recorded as a different scan.
+
+Analyses are not deduplicated, deliberately: re-analysing one scan under a
+different seed or adapter set is a different result and is recorded as one.

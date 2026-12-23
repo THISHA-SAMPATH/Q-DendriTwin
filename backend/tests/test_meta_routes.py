@@ -132,7 +132,11 @@ def test_every_implemented_module_accounts_for_its_artefacts() -> None:
     file to load.
     """
     from app.adapters.registry import REAL_AVAILABLE
-    from app.routers.meta import ARTEFACT_FREE_MODULES, REQUIRED_ARTEFACTS
+    from app.routers.meta import (
+        ARTEFACT_FREE_MODULES,
+        NON_ADAPTER_MODULES,
+        REQUIRED_ARTEFACTS,
+    )
 
     for name, available in REAL_AVAILABLE.items():
         if not available:
@@ -145,3 +149,12 @@ def test_every_implemented_module_accounts_for_its_artefacts() -> None:
 
     for name, reason in ARTEFACT_FREE_MODULES.items():
         assert reason.strip(), f"{name} must say why it needs no artefact"
+
+    # A module is adapter-backed or deliberately not; never both, never neither.
+    # /api/meta reported the twin as unimplemented for all of Milestone 6
+    # because its probe sat in a map that answered the wrong question.
+    overlap = set(REAL_AVAILABLE) & set(NON_ADAPTER_MODULES)
+    assert not overlap, f"{sorted(overlap)} claim both an adapter and no adapter"
+
+    for name, reason in NON_ADAPTER_MODULES.items():
+        assert reason.strip(), f"{name} must say why it has no adapter"

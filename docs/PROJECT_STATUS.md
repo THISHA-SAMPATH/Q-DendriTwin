@@ -1,9 +1,9 @@
 # Project Status
 
 **Last updated:** 2026-12-23
-**Current milestone:** 6 — 3D bio-digital twin (**complete**, with one
-deliberate omission: no stiffness overlay — ADR-0029)
-**Next milestone:** 7 — End-to-end integration
+**Current milestone:** 7 — End-to-end integration (**complete**; the
+blueprint's pipeline is deliberately not delivered — ADR-0032)
+**Next milestone:** 8 — Final quality and research audit
 
 ---
 
@@ -18,7 +18,7 @@ deliberate omission: no stiffness overlay — ADR-0029)
 | 4 | Federated learning and simulated QKD | **Complete** |
 | 5 | Molecular screener | **Complete** |
 | 6 | 3D bio-digital twin | **Complete** — served over HTTP and wired to the panel; no stiffness overlay (ADR-0029) |
-| 7 | End-to-end integration | Not started |
+| 7 | End-to-end integration | **Complete** — pipeline recorded, session report served; 1 of the blueprint's 4 module links is real (ADR-0032) |
 | 8 | Final quality and research audit | Not started |
 
 ---
@@ -709,4 +709,76 @@ against the tolerance the API reports.
   pathological mask with eight large regions would be slower; the triangle
   budget bounds it but does not make it fast.
 - **Three QKD tests failed once** during a full run earlier in the project and
-  have not reproduced since. Still unexplained; unrelated to this milestone.
+  did not reproduce for the rest of Milestone 6. *Diagnosed and fixed in
+  Milestone 7: a per-process hash salt in the adapter's seed — see below.*
+
+---
+
+## Milestone 7 — detail
+
+The four modules each worked. What was missing was everything between them.
+
+### What the audit found
+
+Three defects, none of which any module's own tests could have caught:
+
+1. **The database was never written to.** `scans`, `analyses` and `rules` were
+   designed in Milestone 2, documented in `ARCHITECTURE.md` §6 and unit-tested
+   in `test_db.py`. No endpoint had ever inserted a row. `scans.sha256` is
+   unique and the model promised that re-uploading the same bytes returns the
+   existing scan; nothing implemented it. `analyses.mesh_path` was never set, so
+   nothing connected a reconstruction to its scan.
+2. **`/api/meta` described the twin as planned, with a synthetic stiffness
+   overlay, for the whole of Milestone 6** — while it was serving
+   reconstructions and explicitly refusing to serve stiffness. An adapter slot
+   declared before Module 4 existed stayed empty, and `REAL_AVAILABLE` therefore
+   read `False`. A test asserted the same falsehood.
+3. **The interface asserted a pipeline nobody had claimed in code.** Four panels
+   side by side, a frame going in at one end and ranked BACE-1 compounds coming
+   out at the other — beside a breast-lesion verdict.
+
+### Done
+
+- **The pipeline records itself** (ADR-0031): scans deduplicated by digest and
+  written before any model runs, analyses and rules recorded, the mesh linked
+  back to its analysis.
+- **`GET /api/session/{run_id}`** — a report assembled from those rows and
+  nothing else, asserted by a test that makes `build_twin` raise.
+- **Module links served as data** (ADR-0032), with the severed ones drawn rather
+  than omitted, and the BACE-1 / breast-ultrasound mismatch named in the
+  response. The report carries no compound at all.
+- **The dead mesher adapter removed** and `NON_ADAPTER_MODULES` added, with an
+  unknown probe now raising instead of reading as "planned" (ADR-0030).
+
+### Verified
+
+| Check | Result |
+|---|---|
+| Backend, serve environment | **631 passed**, 11 skipped (8 consecutive clean runs) |
+| Backend, training environment | **346 passed** |
+| Frontend | **128 passed** (11 files) |
+| `ruff check` / `ruff format --check` | clean |
+| `tsc -b`, `oxlint`, `vite build` | clean |
+| Browser, real segmenter | `malignant (1)` through to a reconstructed report; `malignant (10)` (segmenter localises nothing) through to a no-mask report; both themes; mobile 375 with no overflow; zero console errors |
+| Report accessibility | h2 → h3, semantic list, every link status stated in text, no unlabelled controls |
+
+### Known problems
+
+- **The blueprint's pipeline is not delivered**, deliberately. Three of its four
+  arrows describe relationships that do not exist. This is recorded, served and
+  drawn rather than quietly left unbuilt — but it is a deviation from the
+  blueprint and should be read as one.
+- **A run analysed before this milestone has no rows**, so its report is a 404.
+  The panel says why.
+- **Deduplication is by exact bytes.** A re-encoded, cropped or resized copy of
+  the same frame is recorded as a different scan.
+### The intermittent QKD failure is explained and fixed
+
+Carried as "unexplained" since Milestone 4. The adapter derived its seed with
+`hash(str(attack))`, and Python salts string hashing per process, so every
+restart produced different figures for the same request — contradicting the
+reproducibility the route docstring promises. At 200 km the GLLP key rate sits
+just below zero, so an unlucky draw occasionally yielded a positive rate and no
+abort, failing `test_a_distant_link_fails_below_the_qber_threshold` about one
+run in five. The salt is now `zlib.crc32` and the derived seeds are pinned by a
+test; eight consecutive full runs are clean.

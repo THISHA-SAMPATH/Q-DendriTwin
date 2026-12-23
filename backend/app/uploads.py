@@ -24,8 +24,10 @@ the exposure that matters for this application.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
@@ -51,6 +53,23 @@ class UploadTooLargeError(QDTError):
     """The request body exceeded the configured cap."""
 
     status_code = 413
+
+
+@dataclass(frozen=True, slots=True)
+class StoredImage:
+    """An accepted upload, with everything the `scans` row needs.
+
+    The facts here are the ones the decoder established, not the ones the
+    client asserted: `media_type` comes from the format Pillow actually found,
+    and the dimensions from the header it actually parsed.
+    """
+
+    path: Path
+    sha256: str
+    media_type: str
+    width: int
+    height: int
+    byte_size: int
 
 
 def _read_capped(source: BinaryIO, limit: int) -> bytes:
@@ -82,12 +101,16 @@ def store_image(
     out_dir: Path,
     max_bytes: int,
     max_pixels: int,
-) -> Path:
+) -> StoredImage:
     """Validate an uploaded image and write it under a generated name.
 
-    Returns the stored path. Raises `UnsupportedMediaError` if the bytes are
-    not an image this project accepts, and `UploadTooLargeError` if they are
-    too many.
+    Raises `UnsupportedMediaError` if the bytes are not an image this project
+    accepts, and `UploadTooLargeError` if they are too many.
+
+    The digest is taken over the bytes as received, before anything is written.
+    It is what lets `scans` deduplicate by content rather than by filename --
+    which matters for the leakage story, because the same BUSI frame uploaded
+    under two names must not look like two independent cases.
     """
     from PIL import Image, UnidentifiedImageError
 
@@ -145,4 +168,11 @@ def store_image(
         "stored an upload",
         extra={"format": image_format, "width": width, "height": height},
     )
-    return stored
+    return StoredImage(
+        path=stored,
+        sha256=hashlib.sha256(raw).hexdigest(),
+        media_type=f"image/{image_format.lower()}",
+        width=width,
+        height=height,
+        byte_size=len(raw),
+    )

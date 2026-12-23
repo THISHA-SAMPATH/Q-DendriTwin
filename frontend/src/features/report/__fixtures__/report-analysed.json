@@ -1,0 +1,97 @@
+{
+  "data": {
+    "outcome": "analysed",
+    "scan": {
+      "digest": "98662486eb0c",
+      "media_type": "image/png",
+      "width": {
+        "value": 448.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "height": {
+        "value": 326.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "source_dataset": null,
+      "uploaded_at": "2026-12-23T04:30:58.474510"
+    },
+    "diagnostics": {
+      "label": "normal",
+      "confidence": {
+        "value": 0.8308409319438397,
+        "unit": null,
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "latency_ms": {
+        "value": 12.207900014393676,
+        "unit": "ms",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "mask_available": true,
+      "rules_recorded": {
+        "value": 3.0,
+        "unit": "rules",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "adapters": "fake"
+    },
+    "twin": {
+      "built": false,
+      "mesh_available": false,
+      "note": "No reconstruction has been requested for this scan. The twin is built on demand, so its absence here says nothing about the scan."
+    },
+    "links": [
+      {
+        "source": "dendritic_edge_ai",
+        "target": "bio_digital_twin",
+        "status": "connected",
+        "detail": "Real. The twin is reconstructed from the mask this analysis produced -- the same file on disk, not a copy or a re-run. This is the only arrow in the blueprint's diagram where one module's output for a given scan is genuinely the next module's input."
+      },
+      {
+        "source": "dendritic_edge_ai",
+        "target": "federated_qkd",
+        "status": "not_connected",
+        "detail": "No relationship. The BB84 simulation and the federated round are a study of a protocol under channel parameters and attack models; neither reads a scan, and the federated result is served from a recorded run (ADR-0020). Uploading a frame does not cause a key exchange, and no gradient from this scan has ever been transmitted."
+      },
+      {
+        "source": "federated_qkd",
+        "target": "molecular_screener",
+        "status": "not_connected",
+        "detail": "No relationship. The screening benchmark is a recorded comparison of quantum and classical kernels on a fixed compound set; it neither consumes nor produces anything the federated simulation touches."
+      },
+      {
+        "source": "dendritic_edge_ai",
+        "target": "molecular_screener",
+        "status": "not_connected",
+        "detail": "No relationship, and the gap is larger than an unimplemented wire. The screener targets BACE-1, a beta-secretase studied in Alzheimer's disease; the scans are breast ultrasound. There is no therapeutic relationship between the two, so no ranking this platform produces is a candidate treatment for anything a scan shows. Presenting compounds beside a lesion verdict would assert exactly that, which is why this report carries no compound at all."
+      }
+    ],
+    "blueprint_note": "The blueprint draws the platform as a chain: ultrasound, then dendritic AI, then federated learning and quantum-secured exchange, then molecular screening, then the twin. One of those four arrows is real. The modules are each implemented and each honest about its own results, but they are not a pipeline, and this report states which arrow is which rather than letting four panels side by side imply the diagram.",
+    "disclaimer": "Q-DendriTwin is a research demonstration. It is not a medical device, nothing in it is clinically validated, and no output is a diagnosis. The quantum key distribution is a software simulation and provides no real cryptographic security."
+  },
+  "run": {
+    "run_id": "aa513c85-27b0-4db4-b97a-e7df479c668f",
+    "git_sha": "804ebbaa0abada02183eb22548c00358138174af",
+    "seed": 20261222,
+    "model_version": null,
+    "adapters": "fake",
+    "created_at": "2026-12-23T04:30:58.545366Z"
+  }
+}

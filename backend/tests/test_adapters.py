@@ -9,7 +9,6 @@ import pytest
 from app.adapters import fakes
 from app.adapters.protocols import (
     ClassifierProtocol,
-    MesherProtocol,
     QKDProtocol,
     ScreenerProtocol,
     SegmenterProtocol,
@@ -24,7 +23,6 @@ def test_fakes_satisfy_their_protocols() -> None:
     assert isinstance(fakes.FakeClassifier(1), ClassifierProtocol)
     assert isinstance(fakes.FakeQKD(1), QKDProtocol)
     assert isinstance(fakes.FakeScreener(1), ScreenerProtocol)
-    assert isinstance(fakes.FakeMesher(1), MesherProtocol)
 
 
 def test_output_is_deterministic_for_a_seed(tmp_path: Path) -> None:
@@ -45,11 +43,22 @@ def test_everything_a_fake_produces_is_marked_synthetic(tmp_path: Path) -> None:
     assert fakes.FakeScreener(1).screen(target="t", backend="rbf", top_k=3).synthetic
 
 
-def test_mesh_is_always_pseudo_volume(tmp_path: Path) -> None:
-    """ADR-0010: a 2D slice does not establish 3D anatomy."""
-    result = fakes.FakeMesher(1).build(Path("m.png"), out_dir=tmp_path, max_triangles=8000)
-    assert result.pseudo_volume is True
-    assert result.triangles <= 8000
+def test_there_is_no_mesher_adapter() -> None:
+    """Module 4 is implemented without one, deliberately (ADR-0030).
+
+    A `FakeMesher` returning a `.glb` path it never wrote and a random triangle
+    count outlived the real implementation by a whole milestone, while
+    `/api/meta` reported the twin as unimplemented because the adapter slot was
+    still empty. Asserted so the slot is not quietly reintroduced: if a mesher
+    adapter ever becomes genuinely useful, this test is the place to say why.
+    """
+    from app.adapters import protocols, registry
+
+    assert not hasattr(protocols, "MesherProtocol")
+    assert not hasattr(protocols, "MeshResult")
+    assert not hasattr(fakes, "FakeMesher")
+    assert "mesher" not in registry.REAL_AVAILABLE
+    assert not hasattr(registry.Adapters, "mesher")
 
 
 def test_intercept_resend_raises_qber() -> None:

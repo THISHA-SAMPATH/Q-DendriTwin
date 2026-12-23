@@ -412,3 +412,50 @@ twin tell a user who had just analysed a frame to go and analyse a frame.
 It is kept apart from `RunContext.run`, which is last-write-wins across every
 module. Reusing `run` would break the moment the twin published its own run: the
 twin would then ask the backend to reconstruct from itself and get a 404.
+
+## Session report panel
+
+The other panels report what a module computed. This one reports what the
+*platform* recorded, read back out of the database — so a figure that was never
+written down is shown as not recorded rather than recomputed.
+
+### It sits under the grid, not in it
+
+The report is a full-width row beneath the four module panels rather than a
+fifth tile among them, and that placement is the point of the component.
+
+Four panels side by side assert a pipeline without a word of code: a frame goes
+in at one end and ranked compounds come out at the other. Only one of the
+blueprint's four arrows exists. The report sits under the arrangement it has to
+correct, where a reader reaches it after forming that impression rather than
+before.
+
+### Severed links are drawn
+
+`PipelineDiagram` renders all four arrows, including the three that do not
+exist. Rendering only the real one would be accurate and useless — a reader who
+has seen the blueprint would assume the rest were merely undrawn.
+
+Status is never colour alone: a severed link is dashed, captioned "No link", and
+states its reason in text. The row is a `<li>` in a real list, so the structure
+survives a screen reader and the light report theme.
+
+### The seam, again
+
+`RunContext.scan`'s `no_mask` state carries its run id as well as `ready` does.
+The report exists for a run whose segmenter localised nothing, and that is the
+case where its wording matters most — "an empty segmentation is not evidence
+that a scan is free of disease" is the sentence a reader needs there, and a
+panel that could not fetch the report would leave them with silence instead.
+`analysedRunId(scan)` is the accessor; only `none` has no run.
+
+### Reconstructing is a write
+
+`useTwin` invalidates `['report', runId]` once a reconstruction lands. The twin
+is what sets `analyses.mesh_path`, and the report is assembled from that row.
+
+Without the invalidation the report sat on its own `staleTime: Infinity` entry,
+fetched moments earlier while the twin was still building, and told the reader
+that no reconstruction had been requested — directly beneath the reconstruction.
+That was on screen before it was fixed, and no test caught it: both queries were
+individually correct.

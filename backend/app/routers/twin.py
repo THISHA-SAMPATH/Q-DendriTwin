@@ -36,6 +36,7 @@ from app.db.session import get_session
 from app.errors import NotFoundError
 from app.mesh import Twin, build_twin
 from app.mesh.build import MIN_REGION_PX, THICKNESS_FACTOR
+from app.records import analysis_for_run, attach_mesh
 from app.routers.diagnostics import MASK_NAME
 from app.runs import create_run, is_run_id
 from app.schemas.common import Envelope, Provenance, Quantity
@@ -197,7 +198,17 @@ def reconstruct(
             run=run,
         )
 
-    _write_mesh(twin, mask_path.parent / MESH_NAME)
+    mesh_path = mask_path.parent / MESH_NAME
+    _write_mesh(twin, mesh_path)
+
+    # The chain the session report walks. `analyses.mesh_path` has existed since
+    # Milestone 2 and nothing ever set it, so until now no row in the database
+    # connected a reconstruction to the scan it was built from. A twin built
+    # before analyses were recorded at all has no row to attach to, which is
+    # why this is conditional rather than an assertion.
+    analysis = analysis_for_run(session, run_id)
+    if analysis is not None:
+        attach_mesh(session, analysis, mesh_path)
 
     return Envelope(
         data=TwinData(

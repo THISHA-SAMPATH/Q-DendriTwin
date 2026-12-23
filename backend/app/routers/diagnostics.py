@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import math
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse
@@ -25,6 +26,7 @@ from app.db.session import get_session
 from app.dependencies import get_adapters
 from app.errors import NotFoundError
 from app.performance import Cohort, load_cohort
+from app.records import record_analysis, record_rules, record_scan
 from app.runs import create_run, is_run_id
 from app.schemas.common import Envelope, Provenance, Quantity
 from app.schemas.diagnostics import (
@@ -180,13 +182,17 @@ def analyse(
         max_bytes=settings.max_upload_bytes,
         max_pixels=settings.max_image_pixels,
     )
+    # Written down before any model runs. If inference fails, the scan is still
+    # on record and the failure is attributable to a frame rather than to
+    # nothing at all.
+    scan = record_scan(session, stored)
 
-    segmentation = adapters.segmenter.segment(stored, out_dir=run_dir)
+    # `record_scan` deduplicates by digest, so an identical upload reuses the
+    # earlier file and this run's copy is gone. Segment what is actually there.
+    image_path = Path(scan.path)
+    segmentation = adapters.segmenter.segment(image_path, out_dir=run_dir)
 
-    from PIL import Image
-
-    with Image.open(stored) as handle:
-        width, height = handle.size
+    width, height = scan.width, scan.height
     pixels = float(width * height)
     area_fraction = segmentation.area_px / pixels if pixels > 0 else 0.0
 
@@ -219,6 +225,14 @@ def analyse(
         # classify is the result, not a fault. Returning 5xx here would make a
         # normal-looking scan indistinguishable from a broken server.
         log.info("no lesion localised", extra={"run_id": run.run_id})
+        record_analysis(
+            session,
+            scan=scan,
+            run_id=run.run_id,
+            adapters=settings.adapters.value,
+            label=None,
+            latency_ms=segmentation.latency_ms,
+        )
         return Envelope(
             data=AnalysisData(
                 outcome="no_lesion_localised",
@@ -235,8 +249,8 @@ def analyse(
             run=run,
         )
 
-    classification = adapters.classifier.classify(stored, served_mask)
-    features = adapters.rules.features_for(stored, served_mask)
+    classification = adapters.classifier.classify(image_path, served_mask)
+    features = adapters.rules.features_for(image_path, served_mask)
     rules = adapters.rules.extract(features)
 
     rule_data = [
@@ -250,6 +264,28 @@ def analyse(
         for rule in rules
     ]
     any_fired = any(rule.fired for rule in rule_data)
+
+    analysis = record_analysis(
+        session,
+        scan=scan,
+        run_id=run.run_id,
+        adapters=settings.adapters.value,
+        label=classification.label,
+        confidence=classification.confidence,
+        latency_ms=classification.latency_ms,
+        mask_path=served_mask,
+    )
+    record_rules(
+        session,
+        analysis,
+        [
+            # None, not the figure in the checkpoint: this checkpoint carries
+            # neither per rule, and a stored zero would read as "covers nothing"
+            # rather than "never counted" (ADR-0026).
+            (rule.expression, data.support.value, data.fidelity.value, rule.rank)
+            for rule, data in zip(rules, rule_data, strict=True)
+        ],
+    )
 
     return Envelope(
         data=AnalysisData(

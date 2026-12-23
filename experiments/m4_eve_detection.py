@@ -135,14 +135,21 @@ def main() -> None:
     }
 
     print("\n--- the blueprint's benchmark, tested ---")
-    print(f"  intercept-resend aborts under the QBER rule: "
-          f"{summary['intercept_resend_full']['abort_rate_qber_rule']:.0%}  (claim holds)")
-    print(f"  PNS aborts under the QBER rule:              "
-          f"{pns['abort_rate_qber_rule']:.0%}  (claim FAILS)")
-    print(f"  PNS aborts under the key-rate criterion:     "
-          f"{pns['abort_rate_key_rate_criterion']:.0%}")
-    print(f"  PNS mean QBER {pns['qber_mean']:.4f} vs honest "
-          f"{summary['none']['qber_mean']:.4f}")
+    print(
+        f"  intercept-resend aborts under the QBER rule: "
+        f"{summary['intercept_resend_full']['abort_rate_qber_rule']:.0%}  (claim holds)"
+    )
+    print(
+        f"  PNS aborts under the QBER rule:              "
+        f"{pns['abort_rate_qber_rule']:.0%}  (claim FAILS)"
+    )
+    print(
+        f"  PNS aborts under the key-rate criterion:     "
+        f"{pns['abort_rate_key_rate_criterion']:.0%}"
+    )
+    print(
+        f"  PNS mean QBER {pns['qber_mean']:.4f} vs honest {summary['none']['qber_mean']:.4f}"
+    )
 
     payload = {
         "description": "Attack detection rates for two abort criteria",

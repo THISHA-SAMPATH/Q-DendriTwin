@@ -19,7 +19,6 @@ from typing import Any, NoReturn
 from app.adapters import fakes
 from app.adapters.protocols import (
     ClassifierProtocol,
-    MesherProtocol,
     QKDProtocol,
     RuleEngineProtocol,
     ScreenerProtocol,
@@ -29,9 +28,17 @@ from app.adapters.protocols import (
 from app.config import AdapterSet, Settings
 from app.errors import AdapterUnavailableError
 
-#: Which modules have a real implementation, and the milestone that delivers
-#: each. Served through /api/meta so the interface states the truth from one
-#: source rather than from hard-coded strings that drift.
+#: Which **adapter-backed** modules have a real implementation, and the
+#: milestone that delivers each. Served through /api/meta so the interface
+#: states the truth from one source rather than from hard-coded strings that
+#: drift.
+#:
+#: Not every implemented module is adapter-backed. Module 4 is not: it has no
+#: heavy dependency to isolate, so it is called directly and is recorded in
+#: `routers/meta.NON_ADAPTER_MODULES` instead (ADR-0030). A module must appear
+#: in exactly one of the two, and a contract test enforces it -- otherwise a
+#: module that was genuinely forgotten looks the same as one deliberately kept
+#: out of the adapter layer.
 REAL_AVAILABLE: dict[str, bool] = {
     "segmenter": True,  # Milestone 3 — U-Net, served from its ONNX export
     "classifier": True,  # Milestone 3 — dendritic model over radiomic features
@@ -39,7 +46,6 @@ REAL_AVAILABLE: dict[str, bool] = {
     "qkd": True,  # Milestone 4 — decoy-state BB84 simulation + GLLP rate
     "strategy": True,  # Milestone 4 — FedAvg; serves the recorded run (ADR-0020)
     "screener": True,  # Milestone 5 — quantum/classical kernels; recorded run
-    "mesher": False,  # Milestone 6
 }
 
 MODULE_MILESTONE: dict[str, int] = {
@@ -49,7 +55,6 @@ MODULE_MILESTONE: dict[str, int] = {
     "qkd": 4,
     "strategy": 4,
     "screener": 5,
-    "mesher": 6,
 }
 
 
@@ -90,7 +95,6 @@ class Adapters:
     qkd: QKDProtocol
     strategy: StrategyProtocol
     screener: ScreenerProtocol
-    mesher: MesherProtocol
 
     @property
     def is_fake(self) -> bool:
@@ -114,7 +118,6 @@ def build_adapters(settings: Settings) -> Adapters:
             qkd=fakes.FakeQKD(seed),
             strategy=fakes.FakeStrategy(seed),
             screener=fakes.FakeScreener(seed),
-            mesher=fakes.FakeMesher(seed),
         )
 
     from app.adapters.dendritic import DendriticModule
@@ -134,5 +137,4 @@ def build_adapters(settings: Settings) -> Adapters:
         qkd=SimulatedQKD(seed=settings.seed),
         strategy=FedAvgStrategy(REPO_ROOT / "experiments" / "results"),
         screener=RecordedScreener(REPO_ROOT / "experiments" / "results"),
-        mesher=Unavailable("mesher"),
     )

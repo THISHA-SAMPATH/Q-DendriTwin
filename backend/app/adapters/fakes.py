@@ -20,7 +20,6 @@ from app.adapters.protocols import (
     AggregationResult,
     ClassificationResult,
     DecisionRule,
-    MeshResult,
     QKDSessionResult,
     ScoredCompound,
     ScreeningResult,
@@ -236,19 +235,4 @@ class FakeScreener:
             source="synthetic:fake-adapter",
             pca_explained_variance=None,
             enrichment_at_k=None,
-        )
-
-
-class FakeMesher:
-    def __init__(self, seed: int) -> None:
-        self._seed = seed
-
-    def build(self, mask_path: Path, *, out_dir: Path, max_triangles: int) -> MeshResult:
-        rng = _rng_for(self._seed, "mesh", mask_path.name)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        return MeshResult(
-            mesh_path=out_dir / "twin.glb",
-            triangles=rng.randint(max_triangles // 3, max_triangles),
-            bbox=(rng.uniform(5, 25), rng.uniform(5, 25), rng.uniform(5, 25)),
-            pseudo_volume=True,
         )

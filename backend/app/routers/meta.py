@@ -53,6 +53,26 @@ ARTEFACT_FREE_MODULES: dict[str, str] = {
     ),
 }
 
+#: Modules that are implemented but are **not** reached through an adapter,
+#: with the reason. The adapter layer exists to isolate heavy or conflicting
+#: scientific dependencies (ADR-0002); a module with none has nothing to
+#: isolate, and wrapping it anyway would be indirection that hides which
+#: figures are real.
+#:
+#: Kept beside `REAL_AVAILABLE` rather than inside it because that map answers
+#: "does a real adapter exist", and for these the honest answer is that there
+#: is no adapter at all. A contract test asserts every module named in
+#: `_MODULES` appears in exactly one of the two.
+NON_ADAPTER_MODULES: dict[str, str] = {
+    "mesher": (
+        "reconstruction is a pure function of a segmentation mask -- connected "
+        "components, boundary tracing, simplification, triangulation -- in pure "
+        "NumPy and Pillow, with no heavy dependency to isolate and no weights to "
+        "load (ADR-0030). The mask it reads is produced by the segmenter, whose "
+        "own artefact is checked by /ready."
+    ),
+}
+
 DISCLAIMER = (
     "Q-DendriTwin is a research demonstration. It is not a medical device, "
     "nothing in it is clinically validated, and no output is a diagnosis. The "
@@ -120,10 +140,39 @@ _MODULES: list[tuple[str, str, int, str]] = [
         "bio_digital_twin",
         "mesher",
         6,
-        "Pseudo-volume geometry and synthetic stiffness. A 2D slice does not establish "
-        "3D anatomy (ADR-0010).",
+        "Reconstructed from the mask a diagnostics run produced -- the one arrow in "
+        "the blueprint's pipeline that is real. A 2D slice does not establish 3D "
+        "anatomy (ADR-0010): the extruded depth is a drawing choice (ILLUSTRATIVE) "
+        "and the surface differs from the mask by the simplification tolerance the "
+        "response reports. No stiffness or biomechanical overlay is served and none "
+        "is planned: B-mode ultrasound carries no elastography, so there is nothing "
+        "to compute one from, and a plausible-looking field would be fabricated "
+        "(ADR-0029). The surface is coloured by boundary curvature instead, which is "
+        "DERIVED from the traced mask. Served at /api/twin/{run_id} and "
+        "/api/twin/{run_id}/mesh.",
     ),
 ]
+
+
+def _is_implemented(probe: str) -> bool:
+    """Whether a module is genuinely implemented, adapter-backed or not.
+
+    `REAL_AVAILABLE` answers the question for the adapter layer.
+    `NON_ADAPTER_MODULES` answers it for a module that deliberately has no
+    adapter. A probe in neither is a programming error, not a missing feature,
+    so this raises rather than quietly reporting the module as planned -- which
+    is how /api/meta came to describe the twin as unimplemented, with a
+    stiffness overlay it does not serve, for the whole of Milestone 6.
+    """
+    if probe in NON_ADAPTER_MODULES:
+        return True
+    if probe in REAL_AVAILABLE:
+        return REAL_AVAILABLE[probe]
+    msg = (
+        f"module probe {probe!r} is in neither REAL_AVAILABLE nor "
+        f"NON_ADAPTER_MODULES; /api/meta cannot state its status"
+    )
+    raise KeyError(msg)
 
 
 @router.get("/health", response_model=HealthResponse, summary="Liveness")
@@ -224,10 +273,10 @@ def meta(settings: Settings = Depends(get_settings)) -> MetaResponse:
         ModuleStatus(
             name=name,
             claim_status=(
-                ClaimStatus.IMPLEMENTED if REAL_AVAILABLE[probe] else ClaimStatus.PLANNED
+                ClaimStatus.IMPLEMENTED if _is_implemented(probe) else ClaimStatus.PLANNED
             ),
             milestone=milestone,
-            real_available=REAL_AVAILABLE[probe],
+            real_available=_is_implemented(probe),
             note=note,
         )
         for name, probe, milestone, note in _MODULES

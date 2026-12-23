@@ -7,6 +7,90 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — Milestone 7: the modules as one platform
+
+The four modules each worked and each was honest about its own results. What
+was missing was everything between them: a database none of them wrote to, a
+self-description that had drifted, and an interface whose layout asserted a
+pipeline that does not exist.
+
+No new dependency was installed, and no schema change was needed.
+
+### Added
+
+- `backend/app/records.py` — the pipeline writes itself down. `scans`,
+  `analyses` and `rules` were designed in Milestone 2, documented, unit-tested,
+  and **never written to by the application**; every endpoint created a `runs`
+  row and put its real output on disk, so the database recorded that something
+  had happened and nothing about what (ADR-0031).
+- `GET /api/session/{run_id}` — the session report, assembled entirely from
+  those rows. It runs no model, loads no checkpoint and opens no image; a test
+  monkeypatches `build_twin` to raise and asserts the report still returns 200.
+- **Module links as data** (ADR-0032). The blueprint draws a four-arrow chain
+  and exactly one arrow exists. Each is served with its real status and the
+  reason, and drawn in the UI beneath the four panels whose arrangement implies
+  the chain. The severed ones are drawn too — rendering only the real link would
+  be accurate and useless, since a reader who has seen the blueprint would
+  assume the rest were merely undrawn.
+- `frontend/src/features/report/` — the panel, `PipelineDiagram`, schemas and
+  query, with fixtures captured from the real API.
+- `backend/tests/test_integration.py` (28) and
+  `frontend/src/features/report/schemas.test.ts` (10).
+
+### Changed
+
+- Scans are deduplicated by SHA-256. `scans.sha256` has been unique since
+  Milestone 2 and the model's docstring has always promised this; nothing
+  implemented it. It matters beyond disk use — the same BUSI frame uploaded
+  twice under different names must not read as two independent cases. Analyses
+  are deliberately *not* deduplicated.
+- `store_image` returns a `StoredImage` carrying the digest, media type and
+  dimensions the decoder established, rather than a bare path.
+- `RunContext`'s `no_mask` state now carries its run id. The session report
+  exists for a run whose segmenter found nothing, and that is the case where its
+  wording matters most.
+- `analyses.mesh_path` is set when a twin is built, so a reconstruction is
+  linked to the scan it came from.
+
+### Fixed
+
+- **`/api/meta` described the bio-digital twin as planned, with a synthetic
+  stiffness overlay, for the whole of Milestone 6** — while the module was
+  serving reconstructions and explicitly refusing to serve stiffness
+  (ADR-0029). The cause was an empty adapter slot: `MesherProtocol` was declared
+  before Module 4 existed, returning a `.glb` path and a bounding box that the
+  real implementation could not use, so the router called `app.mesh` directly
+  and `REAL_AVAILABLE["mesher"]` stayed `False`. A test in `test_config.py`
+  asserted the same falsehood.
+- The dead mesher adapter is removed and `NON_ADAPTER_MODULES` records each
+  implemented module that deliberately has no adapter, with the reason
+  (ADR-0030). An unknown probe now raises instead of reading as "planned", which
+  is how the drift went unnoticed.
+- The session report claimed no reconstruction had been requested, directly
+  beneath the reconstruction. It sat on its own `staleTime: Infinity` cache
+  entry fetched while the twin was still building; the twin query now
+  invalidates it. Found on screen, not in a test.
+- **QKD sessions did not replay identically across restarts**, though the route
+  docstring promised they would. The seed mixed in `hash(str(attack))`, and
+  Python salts string hashing per process, so re-opening a recorded run after
+  the API restarted showed fresh noise. `zlib.crc32` now supplies the salt and
+  the derived seeds are pinned by a test. This was also the cause of the
+  intermittent failure carried since Milestone 4: at 200 km the GLLP rate sits
+  just below zero, so a different draw occasionally produced a positive rate and
+  no abort — roughly one run in five. Eight consecutive full runs are now
+  clean.
+
+### Not done, deliberately
+
+- **The blueprint's pipeline is not delivered**, and the platform says so rather
+  than implying it. Three of its four arrows describe relationships that do not
+  exist, one of them between a β-secretase studied in Alzheimer's disease and a
+  breast ultrasound. The session report carries no compound at all.
+- Alembic is still not introduced. No schema change was needed; the first real
+  migration remains its trigger.
+
+---
+
 ## [Unreleased] — Module 4, the 3D bio-digital twin
 
 The Twin panel rendered an empty state and Module 4 had no code at all. This

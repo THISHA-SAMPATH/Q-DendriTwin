@@ -27,8 +27,10 @@ def main() -> None:
     RESULTS.mkdir(parents=True, exist_ok=True)
     rows = []
 
-    print(f"{'km':>5} {'eta':>10} {'Q_mu':>10} {'QBER':>7} {'Y1^L':>10} "
-          f"{'e1^U':>7} {'R/pulse':>11} {'secure':>7}")
+    print(
+        f"{'km':>5} {'eta':>10} {'Q_mu':>10} {'QBER':>7} {'Y1^L':>10} "
+        f"{'e1^U':>7} {'R/pulse':>11} {'secure':>7}"
+    )
     for distance in DISTANCES:
         config = ChannelConfig(distance_km=float(distance))
         estimate, rate = analytic_rate(config)
@@ -64,8 +66,10 @@ def main() -> None:
         config = ChannelConfig(distance_km=float(distance))
         mu, rate = optimal_signal_intensity(config)
         optima.append({"distance_km": distance, "optimal_mu": mu, "key_rate_per_pulse": rate})
-        print(f"  {distance:3d} km: mu = {mu:.3f}  (R = {rate:.3e}, "
-              f"multiphoton share {multiphoton_fraction(mu):.3f})")
+        print(
+            f"  {distance:3d} km: mu = {mu:.3f}  (R = {rate:.3e}, "
+            f"multiphoton share {multiphoton_fraction(mu):.3f})"
+        )
 
     payload = {
         "description": "GLLP key rate vs distance, two-decoy BB84 (mu=0.5, nu=0.1, vacuum)",

@@ -945,3 +945,156 @@ This is a deliberate, recorded deviation from the blueprint, not an omission.
   one draws the ear clipper's fan — a picture of the triangulation presented as
   though it were structure in the tissue. That was visible on screen before it
   was fixed.
+
+## ADR-0030 — Module 4 has no adapter, and the registry says which modules do not
+
+**Status:** accepted · Milestone 7 (end-to-end integration)
+
+### Context
+
+Every scientific module is reached through an adapter protocol (ADR-0002,
+ADR-0011). The reason is dependency isolation: the serve environment carries
+neither torch nor rdkit nor pennylane, so a protocol plus a real implementation
+loaded elsewhere is what lets the API start at all.
+
+A `MesherProtocol` was declared with the others, before Module 4 existed. It
+returned a `MeshResult` holding a `.glb` path, a triangle count and a bounding
+box, and `FakeMesher` produced one with a random triangle count and a path to a
+file it never wrote.
+
+Milestone 6 implemented the mesher in pure NumPy and Pillow, inside the serve
+environment, returning regions, per-vertex curvature, a simplification
+tolerance and a build time — none of which `MeshResult` could carry. The router
+called `app.mesh.build_twin` directly, and the adapter slot stayed empty.
+
+The cost of leaving it was not cosmetic. `REAL_AVAILABLE["mesher"]` was still
+`False`, so `/api/meta` reported the bio-digital twin as **planned, with a
+synthetic stiffness overlay**, for the whole of Milestone 6 — while the module
+was serving reconstructions and explicitly refusing to serve stiffness
+(ADR-0029). A test in `test_config.py` asserted the same falsehood.
+
+### Decision
+
+Module 4 has no adapter, and the project says so in a place that is checked.
+
+* `MesherProtocol`, `MeshResult` and `FakeMesher` are deleted. A protocol that
+  isolates nothing is indirection, and one whose return type cannot carry the
+  module's actual output forces the router to either discard figures or bypass
+  it — which is what happened.
+* `routers/meta.NON_ADAPTER_MODULES` records each implemented module that has
+  no adapter, with the reason. `/api/meta` consults it alongside
+  `REAL_AVAILABLE`.
+* An unknown probe raises rather than reading as "planned". Silently reporting
+  PLANNED is precisely how the twin came to be described as unimplemented while
+  it was serving requests.
+* A contract test asserts every module appears in exactly one of the two maps.
+
+### Consequences
+
+* The rule for a new module is now explicit: an adapter when it needs a
+  dependency the serve environment does not have, and an entry in
+  `NON_ADAPTER_MODULES` with a reason when it does not.
+* `Unavailable` keeps its test even though every adapter-backed module is now
+  implemented. Retiring it at the moment the last real adapter landed would
+  withdraw the guarantee just before the next unimplemented module needs it.
+
+## ADR-0031 — The pipeline is recorded, and the report is read back rather than recomputed
+
+**Status:** accepted · Milestone 7 (end-to-end integration)
+
+### Context
+
+`scans`, `analyses` and `rules` were designed in Milestone 2, documented in
+`ARCHITECTURE.md` section 6, unit-tested in `test_db.py` — and never written to
+by the application. Every endpoint created a `runs` row and put its real output
+on disk, so the database recorded that something had happened and nothing about
+what. `scans.sha256` is unique and the model's docstring promised that
+re-uploading the same bytes returns the existing scan; nothing implemented it.
+`analyses.mesh_path` existed and was never set, so no row connected a
+reconstruction to the scan it came from.
+
+A platform whose four modules share a database none of them writes to is four
+demonstrations with a schema attached.
+
+### Decision
+
+The pipeline writes itself down, and `GET /session/{run_id}` reads it back.
+
+* `app/records.py` holds the writes, out of the routers for the same reason
+  `runs.py` is: a route should record an analysis, not know how one is stored.
+* The scan is recorded **before** any model runs, so a failure is attributable
+  to a frame rather than to nothing at all.
+* Scans are deduplicated by digest. This is not primarily about disk: the same
+  BUSI frame uploaded twice under different names must not read as two
+  independent cases. Analyses are *not* deduplicated — re-analysing under a
+  different seed or adapter set is a different result.
+* `analyses.dice` stays null for an upload. There is no reference mask for a
+  frame a user supplies, and writing the checkpoint's held-out figure into a
+  per-scan row would turn a cohort statistic into a measurement of this case.
+* The report runs no model, loads no checkpoint and opens no image. If a figure
+  is not in a row, it is not in the report — which is what separates a record
+  from a second opinion. A test monkeypatches `build_twin` to raise and asserts
+  the report still returns 200.
+
+### Consequences
+
+* A run analysed before this milestone has no rows, so its report is a 404 and
+  the panel says why rather than showing an empty document.
+* No schema change was needed, so Alembic is still not required. The first real
+  migration remains the trigger for introducing it.
+* Reconstruction is a write as far as the report is concerned: the twin query
+  invalidates the report's cache. Without it the report sat on its own
+  `staleTime: Infinity` entry and told the reader no reconstruction had been
+  requested, directly beneath the reconstruction.
+
+## ADR-0032 — The platform states which of the blueprint's links are real
+
+**Status:** accepted · Milestone 7 (end-to-end integration)
+
+### Context
+
+The blueprint draws Q-DendriTwin as a chain:
+
+    Ultrasound -> Dendritic AI -> Federated/QKD -> Molecular screening -> Twin
+
+Four modules are implemented and each is honest about its own results. The
+chain is not. Of its four arrows exactly one exists — the mask a diagnostics
+run produces is genuinely the twin's input. The QKD simulation reads no scan
+and transmits no gradient from one. The screening benchmark is a recorded
+comparison over a fixed compound set and consumes nothing either module makes.
+
+The last arrow is worse than unimplemented. The screener targets **BACE-1**, a
+beta-secretase studied in Alzheimer's disease; the scans are **breast
+ultrasound**. There is no therapeutic relationship between them, so no ranking
+this platform produces is a candidate treatment for anything a scan shows.
+
+And the interface asserts the chain anyway, without a word of code: four panels
+side by side, a frame going in at one end and ranked compounds coming out at
+the other. A reader forms the impression from the arrangement.
+
+### Decision
+
+Each arrow is served as data — source, target, `connected` or `not_connected`,
+and the reason — on every session report, and drawn in the UI beneath the
+arrangement it corrects.
+
+* The severed links are drawn, not omitted. Rendering only the real one would
+  be accurate and useless: a reader who has seen the blueprint would assume the
+  rest were merely undrawn.
+* Status is never carried by colour alone. A severed link is dashed, captioned
+  "No link", and states its reason in text.
+* **The report carries no compound at all** — no SMILES, no score, no rank.
+  Stating the mismatch in prose while rendering a ranking beside a lesion
+  verdict would assert in layout what the prose denies. Tests on both sides of
+  the boundary assert the absence by field name.
+
+### Consequences
+
+* The platform integrates the modules it can and refuses to imply the rest.
+  Milestone 7 does not deliver the blueprint's pipeline, and says so.
+* If a link is ever genuinely built, its entry changes to `connected` with a
+  reason, and the tests asserting "exactly one connected" must be updated
+  deliberately rather than drifting.
+* The wording is in one place (`routers/session.LINKS`) and served, rather than
+  described in a document and left to drift — which is exactly what happened to
+  the twin's entry in `/api/meta` between Milestones 6 and 7.

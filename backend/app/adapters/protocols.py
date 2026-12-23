@@ -186,22 +186,12 @@ class ScreenerProtocol(Protocol):
 
 
 # --- Module 4: 3D bio-digital twin --------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class MeshResult:
-    """Geometry derived from a 2D mask.
-
-    Always ILLUSTRATIVE: a single 2D ultrasound slice does not establish
-    three-dimensional structure (ADR-0010).
-    """
-
-    mesh_path: Path
-    triangles: int
-    bbox: tuple[float, float, float]
-    pseudo_volume: bool
-
-
-@runtime_checkable
-class MesherProtocol(Protocol):
-    def build(self, mask_path: Path, *, out_dir: Path, max_triangles: int) -> MeshResult: ...
+#
+# There is no mesher protocol. One was declared here before Module 4 existed,
+# returning a `.glb` path, a triangle count and a bounding box. The
+# implementation superseded all three: reconstruction is pure NumPy and Pillow
+# in the serve environment (ADR-0030), so there is no heavy dependency for an
+# adapter to isolate -- which is the only reason the protocols in this file
+# exist. `app.mesh.build_twin` is called directly by the router, and the
+# figures the response reports are the ones it actually computed rather than a
+# summary chosen before anybody knew what the mesher would produce.
