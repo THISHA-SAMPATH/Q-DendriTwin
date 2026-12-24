@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from app.mesh.labels import components
+from app.mesh.labels import components, interior_holes
 from app.mesh.outline import counter_clockwise, simplify, trace
 from app.mesh.solid import Solid, ear_clip, extrude
 
@@ -74,6 +74,10 @@ class Twin:
     regions_found: int
     regions_dropped: int
     dropped_area_px: int
+    #: Enclosed background inside the rendered regions. The surface fills these
+    #: in (ADR-0058), so they are counted to be disclosed, not drawn.
+    holes_found: int
+    holes_area_px: int
     tolerance_px: float
     thickness_px: float
     attempts: int
@@ -212,6 +216,12 @@ def build_twin(mask_path: Path, max_triangles: int) -> Twin:
     kept_area = sum(int(region.sum()) for region in kept)
     mask_area = int(mask.sum())
 
+    # Counted on the regions actually rendered: a hole inside a region that was
+    # dropped for being too small is not something the surface misrepresents.
+    hole_counts = [interior_holes(region) for region in kept]
+    holes_found = sum(count for count, _ in hole_counts)
+    holes_area = sum(area for _, area in hole_counts)
+
     tolerance = BASE_TOLERANCE_PX
     rings: list[tuple[np.ndarray, np.ndarray]] = []
     attempts = 0
@@ -233,6 +243,8 @@ def build_twin(mask_path: Path, max_triangles: int) -> Twin:
         regions_found=len(found),
         regions_dropped=len(found) - len(kept),
         dropped_area_px=mask_area - kept_area,
+        holes_found=holes_found,
+        holes_area_px=holes_area,
         tolerance_px=tolerance,
         thickness_px=(
             THICKNESS_FACTOR * 2.0 * math.sqrt(max(kept_area, 1) / math.pi) if kept else 0.0

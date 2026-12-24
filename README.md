@@ -454,7 +454,7 @@ application serves.
 | [`PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | What is actually built, right now |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, module boundaries, API contracts |
 | [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) | Measured hardware, environments, constraints |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (57 ADRs) |
+| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (62 ADRs) |
 | [`SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) | What this project does not prove |
 | [`DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) | Datasets, licences, preprocessing |
 | [`EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Pre-registered claims and recorded outcomes |

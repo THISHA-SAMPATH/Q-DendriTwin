@@ -250,6 +250,27 @@ body {
   animation: qdt-abort-sweep 400ms var(--qdt-ease) 1;
 }
 
+/* ---- Motion: the federated replay's update marker ------------------------ */
+@keyframes qdt-packet {
+  0%   { left: 0;    opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.qdt-packet {
+  animation: qdt-packet 900ms var(--qdt-ease) 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The blanket rule below collapses every animation to nothing, which would
+     leave this marker parked at the start of the wire as a stray dot. It
+     carries no information the row does not already state in words, so under
+     a reduced-motion request it is removed rather than frozen. */
+  .qdt-packet {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

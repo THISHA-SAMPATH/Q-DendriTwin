@@ -150,7 +150,68 @@ const benchmarkSchema = z
 const envelope = <T extends z.ZodTypeAny>(data: T) =>
   z.object({ data, run: runMetaSchema })
 
+/**
+ * One recorded 3D structure.
+ *
+ * Positions and bonds stay as plain arrays rather than being mapped into
+ * objects: they go straight into typed buffers for the viewer, and turning
+ * 2,000 numbers into 2,000 objects on the way is work with nothing to show for
+ * it.
+ */
+const moleculeSchema = z
+  .object({
+    cid: z.string(),
+    smiles: z.string(),
+    formula: z.string(),
+    elements: z.array(z.string()),
+    positions: z.array(z.array(z.number()).length(3)),
+    bonds: z.array(z.array(z.number()).length(3)),
+    mmff_converged: z.boolean(),
+    descriptors: z.record(z.string(), quantitySchema),
+    method: z.string(),
+    rdkit_version: z.string(),
+    note: z.string(),
+  })
+  //: Checked here rather than trusted, because the failure is silent on
+  //: screen: a bond pointing past the end of the atom list draws a stick to
+  //: the origin, which looks like a structure rather than like an error.
+  .refine((m) => m.elements.length === m.positions.length, {
+    message: 'atom count does not match coordinate count',
+  })
+  .refine(
+    (m) =>
+      m.bonds.every(
+        //: `.length(3)` above guarantees both are present; the index signature
+        //: cannot express that, so they are read defensively rather than
+        //: asserted away.
+        ([first, second]) =>
+          first !== undefined &&
+          second !== undefined &&
+          first < m.elements.length &&
+          second < m.elements.length,
+      ),
+    {
+      message: 'a bond refers to an atom that does not exist',
+    },
+  )
+  .transform((m) => ({
+    cid: m.cid,
+    smiles: m.smiles,
+    formula: m.formula,
+    elements: m.elements,
+    positions: m.positions,
+    bonds: m.bonds,
+    mmffConverged: m.mmff_converged,
+    descriptors: m.descriptors,
+    method: m.method,
+    rdkitVersion: m.rdkit_version,
+    note: m.note,
+  }))
+
+export type Molecule = z.output<typeof moleculeSchema>
+
 export const screeningEnvelope = envelope(screeningSchema)
+export const moleculeEnvelope = envelope(moleculeSchema)
 export const benchmarkEnvelope = envelope(benchmarkSchema)
 
 export type Screening = z.output<typeof screeningSchema>

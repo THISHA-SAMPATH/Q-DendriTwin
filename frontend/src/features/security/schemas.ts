@@ -127,7 +127,53 @@ export const federatedRoundSchema = z
     note: r.note,
   }))
 
+const roundPointSchema = z
+  .object({
+    index: z.number(),
+    accepted_clients: quantitySchema,
+    rejected_clients: quantitySchema,
+    global_metric: quantitySchema.nullable(),
+    bytes_transferred: quantitySchema,
+    rejected_reasons: z.array(z.string()),
+  })
+  .transform((r) => ({
+    index: r.index,
+    acceptedClients: r.accepted_clients,
+    rejectedClients: r.rejected_clients,
+    globalMetric: r.global_metric,
+    bytesTransferred: r.bytes_transferred,
+    rejectedReasons: r.rejected_reasons,
+  }))
+
+const progressionSchema = z
+  .object({
+    eve: z.boolean(),
+    rounds: z.array(roundPointSchema),
+    client_names: z.array(z.string()),
+    n_clients: quantitySchema,
+    source: z.string(),
+    note: z.string(),
+  })
+  //: A run with no rounds would render an empty timeline with working
+  //: controls, which reads as "nothing happened" rather than as a missing
+  //: recording. The API raises instead; this makes the frontend agree.
+  .refine((p) => p.rounds.length > 0, {
+    message: 'a recorded run with no rounds',
+  })
+  .transform((p) => ({
+    eve: p.eve,
+    rounds: p.rounds,
+    clientNames: p.client_names,
+    nClients: p.n_clients,
+    source: p.source,
+    note: p.note,
+  }))
+
+export type Progression = z.output<typeof progressionSchema>
+export type RoundPoint = z.output<typeof roundPointSchema>
+
 export const qkdSessionEnvelope = envelope(qkdSessionSchema)
+export const progressionEnvelope = envelope(progressionSchema)
 export const keyRateCurveEnvelope = envelope(keyRateCurveSchema)
 export const federatedRoundEnvelope = envelope(federatedRoundSchema)
 

@@ -81,8 +81,13 @@ export function DiagnosticsPanel() {
     if (!run || !analysis) return
     publishScan(
       analysis.segmentation.maskUrl
-        ? { status: 'ready', runId: run.runId }
-        : { status: 'no_mask', runId: run.runId },
+        ? {
+            status: 'ready',
+            runId: run.runId,
+            sourceUrl: urlRef.current,
+            maskUrl: analysis.segmentation.maskUrl,
+          }
+        : { status: 'no_mask', runId: run.runId, sourceUrl: urlRef.current },
     )
   }, [run, analysis, publishScan])
 
@@ -98,6 +103,11 @@ export function DiagnosticsPanel() {
   const pick = (file: File) => {
     // Retire the previous twin before the new analysis starts, so the viewport
     // cannot keep showing the last scan's lesion beside the new scan's verdict.
+    //
+    // The order of these two lines is load-bearing: the twin now reads this
+    // object URL too, so the scan has to be retired BEFORE the URL behind it is
+    // released. Reversed, the twin holds a revoked blob for one render and
+    // shows a broken image where the source frame belongs.
     publishScan({ status: 'none' })
     if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     const next = URL.createObjectURL(file)

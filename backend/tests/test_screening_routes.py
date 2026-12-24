@@ -184,3 +184,98 @@ class TestRouteRegistration:
         screener = next(m for m in modules if m["name"] == "molecular_screener")
         assert screener["claim_status"] == "implemented"
         assert screener["real_available"] is True
+
+
+class TestAStructureIsDrawnFromRecordedData:
+    """The structure endpoint.
+
+    A rendered molecule is the most persuasive thing this module produces and
+    the least evidential, so the tests here are mostly about what the response
+    refuses to imply.
+    """
+
+    def test_a_ranked_compound_has_a_structure(self, real_client) -> None:
+        ranking = real_client.get("/api/screening/ranking?backend=quantum").json()
+        cid = ranking["data"]["compounds"][0]["source_id"]
+
+        response = real_client.get(f"/api/screening/molecule/{cid}")
+        assert response.status_code == 200
+        assert response.json()["data"]["cid"] == cid
+
+    def test_every_ranked_compound_can_be_drawn(self, real_client) -> None:
+        #: The UI offers a structure for anything in the list, so a gap is a
+        #: dead control rather than a missing nicety.
+        for backend in BACKEND_NAMES:
+            ranking = real_client.get(f"/api/screening/ranking?backend={backend}").json()
+            for compound in ranking["data"]["compounds"]:
+                cid = compound["source_id"]
+                assert real_client.get(f"/api/screening/molecule/{cid}").status_code == 200, cid
+
+    def test_atom_count_matches_coordinate_count(self, real_client) -> None:
+        #: A mismatch would draw a molecule with atoms at the origin, which
+        #: looks like a structure rather than like an error.
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        assert len(data["elements"]) == len(data["positions"])
+        assert all(len(p) == 3 for p in data["positions"])
+
+    def test_every_bond_points_at_real_atoms(self, real_client) -> None:
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        n = len(data["elements"])
+        for first, second, order in data["bonds"]:
+            assert 0 <= first < n
+            assert 0 <= second < n
+            assert first != second
+            assert order in {1, 2, 3, 4}
+
+    def test_the_structure_is_not_flat(self, real_client) -> None:
+        #: An embedding that silently failed would leave every atom in a plane,
+        #: and a flat drawing of a drug-like molecule is a wrong picture, not a
+        #: stylistic one.
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        depths = {round(p[2], 1) for p in data["positions"]}
+        assert len(depths) > 3
+
+    def test_coordinates_are_labelled_as_computed_not_measured(self, real_client) -> None:
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        note = data["note"].lower()
+        assert "computed" in note
+        assert "not a measured geometry" in note
+        assert "conformer" in note
+
+    def test_it_says_nothing_was_docked(self, real_client) -> None:
+        #: A 3D molecule beside a protein target invites exactly this reading,
+        #: and nothing in this project docked anything.
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        assert "docked" in data["note"].lower()
+
+    def test_it_refuses_to_imply_efficacy(self, real_client) -> None:
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        note = data["note"].lower()
+        assert "not evidence" in note
+        for word in ("effective", "potent", "promising", "candidate drug"):
+            assert word not in note
+
+    def test_descriptors_are_derived_and_never_measured(self, real_client) -> None:
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        assert data["descriptors"]
+        for name, quantity in data["descriptors"].items():
+            assert quantity["provenance"] == "derived", name
+
+    def test_a_unitless_descriptor_carries_no_invented_unit(self, real_client) -> None:
+        #: clogp is a log ratio and the counts are counts. Printing "units" for
+        #: them would be the same error this project refuses in Module 4.
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        assert data["descriptors"]["clogp"]["unit"] is None
+        assert data["descriptors"]["h_donors"]["unit"] is None
+        assert data["descriptors"]["molecular_weight"]["unit"] == "g/mol"
+
+    def test_the_toolkit_version_is_named(self, real_client) -> None:
+        #: The coordinates are reproducible only against a stated version.
+        data = real_client.get("/api/screening/molecule/BACE_45").json()["data"]
+        assert data["rdkit_version"]
+        assert "ETKDG" in data["method"]
+
+    def test_an_unknown_compound_is_a_404_that_says_what_exists(self, real_client) -> None:
+        response = real_client.get("/api/screening/molecule/NOT_A_COMPOUND")
+        assert response.status_code == 404
+        assert "embedded" in response.json()["error"]

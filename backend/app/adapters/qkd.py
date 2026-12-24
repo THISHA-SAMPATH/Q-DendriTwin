@@ -14,7 +14,7 @@ import logging
 import zlib
 from pathlib import Path
 
-from app.adapters.protocols import AggregationResult, QKDSessionResult
+from app.adapters.protocols import AggregationResult, QKDSessionResult, RoundRecord
 from app.errors import AdapterUnavailableError
 
 log = logging.getLogger(__name__)
@@ -136,13 +136,11 @@ class FedAvgStrategy:
     def results_path(self) -> Path:
         return self._results_dir / self.RESULTS_NAME
 
-    def aggregate(self, *, round_id: str, eve: bool) -> AggregationResult:
-        """Serve the recorded round.
+    def _rounds(self, *, eve: bool) -> list[dict]:
+        """Every recorded round of one condition, in order.
 
-        One federated round retrains every client from scratch, which takes
-        minutes — far beyond a request. So this reads the recorded run and
-        labels the result `recorded:...`. It does not recompute, and it does not
-        pretend to.
+        Shared by `aggregate` and `progression` so the two can never disagree
+        about which run or which condition they are reading.
         """
         if not self.results_path.exists():
             msg = (
@@ -162,6 +160,65 @@ class FedAvgStrategy:
         if not rounds:
             msg = f"the recorded {condition!r} run contains no rounds"
             raise AdapterUnavailableError(msg)
+        return list(rounds)
+
+    def client_names(self) -> list[str]:
+        """The clients in the recorded run, in the record's own order.
+
+        The run stores names only inside the partition's human-readable
+        description ("hospital-A: n=94, positive=0.000 | hospital-B: ..."), so
+        they are parsed out of it. Parsing a prose field is fragile, which is
+        why a failure returns an empty list rather than a guess: a drawing with
+        no names is honest, and a drawing with invented names is not.
+        """
+        if not self.results_path.exists():
+            return []
+        payload = json.loads(self.results_path.read_text(encoding="utf-8"))
+        partition = payload.get("partition", {})
+        description = ""
+        for shape in ("non_iid", "iid"):
+            text = partition.get(shape, {}).get("description")
+            if text:
+                description = str(text)
+                break
+        if not description:
+            return []
+        names = []
+        for part in description.split("|"):
+            name = part.split(":")[0].strip()
+            if name:
+                names.append(name)
+        return names
+
+    def progression(self, *, eve: bool) -> list[RoundRecord]:
+        """The whole run, round by round.
+
+        The single-round endpoint reduces fifteen rounds to one number, which
+        hides the thing the experiment was run to show: the global metric
+        climbing, and the bytes transferred dropping by exactly one client's
+        share when a client is refused.
+        """
+        return [
+            RoundRecord(
+                index=int(record["round"]),
+                accepted_clients=int(record["accepted"]),
+                rejected_clients=int(record["rejected"]),
+                global_metric=record.get("global_metric"),
+                bytes_transferred=int(record.get("bytes_transferred", 0)),
+                rejected_reasons=list(record.get("rejection_reasons", [])),
+            )
+            for record in self._rounds(eve=eve)
+        ]
+
+    def aggregate(self, *, round_id: str, eve: bool) -> AggregationResult:
+        """Serve the recorded round.
+
+        One federated round retrains every client from scratch, which takes
+        minutes — far beyond a request. So this reads the recorded run and
+        labels the result `recorded:...`. It does not recompute, and it does not
+        pretend to.
+        """
+        rounds = self._rounds(eve=eve)
 
         try:
             index = int(round_id)

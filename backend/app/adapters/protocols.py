@@ -109,6 +109,28 @@ class QKDProtocol(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class RoundRecord:
+    """One round of a recorded federated run.
+
+    Separate from `AggregationResult` because it answers a different question.
+    `AggregationResult` is "what happened in the round you asked for"; this is
+    "what happened across the whole run", and it carries the two fields that
+    only mean something in a series: the round index, and the bytes that
+    crossed the wire in it.
+    """
+
+    index: int
+    accepted_clients: int
+    rejected_clients: int
+    global_metric: float | None
+    #: Payload size for this round. Drops by exactly one client's share when a
+    #: client is refused, which is the clearest evidence in the record that the
+    #: gate actually withheld an update rather than merely flagging it.
+    bytes_transferred: int
+    rejected_reasons: list[str]
+
+
+@dataclass(frozen=True, slots=True)
 class AggregationResult:
     """Outcome of one federated round.
 
@@ -138,6 +160,10 @@ class StrategyProtocol(Protocol):
     """
 
     def aggregate(self, *, round_id: str, eve: bool) -> AggregationResult: ...
+
+    def progression(self, *, eve: bool) -> list[RoundRecord]: ...
+
+    def client_names(self) -> list[str]: ...
 
 
 # --- Module 3: Molecular screener ---------------------------------------------

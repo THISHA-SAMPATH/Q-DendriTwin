@@ -88,3 +88,58 @@ def components(mask: np.ndarray, min_area_px: int = 1) -> list[np.ndarray]:
     areas = np.bincount(labels.ravel(), minlength=count + 1)
     order = sorted(range(1, count + 1), key=lambda i: -int(areas[i]))
     return [labels == i for i in order if areas[i] >= min_area_px]
+
+
+def interior_holes(region: np.ndarray) -> tuple[int, int]:
+    """Count the enclosed holes in one region, and their total area in pixels.
+
+    A hole is background fully enclosed by the region: an anechoic centre, as a
+    cyst segments. The boundary tracer follows the *outer* contour only and the
+    ear clipper triangulates it as a simple polygon, so a hole is filled in and
+    the surface shows solid tissue where the mask says there is none. Solid
+    against cystic is a primary discriminator in breast ultrasound reporting, so
+    a twin that silently fills a cyst misrepresents the finding rather than
+    merely simplifying it.
+
+    Nothing here renders the hole. It is counted so the response can say the
+    surface does not represent it (ADR-0058); claiming to show it would need
+    triangulation of a polygon with holes, which this pipeline does not do.
+
+    Implemented by labelling the *background* and discarding every component
+    that touches the frame border: what is left is enclosed. The first version
+    flood-filled inward from the border in a Python loop, which was correct and
+    far too slow -- on a 500x500 mask it dominated the twin request. This
+    reuses `label`, so it costs one more pass over an array already being
+    labelled rather than a per-pixel interpreter loop.
+    """
+    if not region.any():
+        return 0, 0
+
+    # Only the region's own bounding box can contain a hole of it, so the rest
+    # of the frame is labelled for nothing: on a 598x449 scan that was 31% of
+    # the whole twin build. Cropped and padded with one ring of background --
+    # which connects right around the crop, so "touches the border" still means
+    # "reaches the outside" -- the same answer costs a tenth as much.
+    rows = np.any(region, axis=1)
+    cols = np.any(region, axis=0)
+    y0, y1 = int(np.argmax(rows)), int(len(rows) - np.argmax(rows[::-1]))
+    x0, x1 = int(np.argmax(cols)), int(len(cols) - np.argmax(cols[::-1]))
+    cropped = region[y0:y1, x0:x1]
+
+    padded = np.zeros((cropped.shape[0] + 2, cropped.shape[1] + 2), dtype=bool)
+    padded[1:-1, 1:-1] = cropped
+
+    background = ~padded
+    labels, count = label(background)
+    if count == 0:
+        return 0, 0
+
+    border = np.concatenate([labels[0, :], labels[-1, :], labels[:, 0], labels[:, -1]])
+    outside = {int(v) for v in np.unique(border) if v > 0}
+
+    enclosed_labels = [i for i in range(1, count + 1) if i not in outside]
+    if not enclosed_labels:
+        return 0, 0
+
+    areas = np.bincount(labels.ravel(), minlength=count + 1)
+    return len(enclosed_labels), int(sum(areas[i] for i in enclosed_labels))

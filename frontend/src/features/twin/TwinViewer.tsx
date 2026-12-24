@@ -7,6 +7,7 @@ import { token, RENDER_BUDGET } from '@/design/tokens'
 import { useTheme, type ThemeName } from '@/design/useTheme'
 
 import { buildGeometry, framing } from './geometry'
+import { presetDirection, type PresetName, type ViewState } from './viewState'
 import type { Mesh, MeshRegion } from './schemas'
 
 /**
@@ -32,10 +33,21 @@ function Lesion({
   region,
   reference,
   theme,
+  wireframe,
+  opacity,
+  selected,
+  dimmed,
+  onSelect,
 }: {
   region: MeshRegion
   reference: number
   theme: ThemeName
+  wireframe: boolean
+  opacity: number
+  selected: boolean
+  /** Another region is selected, so this one steps back. */
+  dimmed: boolean
+  onSelect: () => void
 }) {
   // Rebuilt on a theme change: the colours live in a vertex buffer, so unlike
   // everything styled in CSS they do not follow the document attribute.
@@ -44,12 +56,30 @@ function Lesion({
     [region, reference, theme],
   )
 
+  // Selection is shown by dimming the others rather than by tinting the chosen
+  // one. The surface colour is the curvature scale -- the one quantitative
+  // thing this viewport encodes -- and overpainting it to say "selected" would
+  // destroy the reading to carry a UI state.
+  const effective = dimmed ? Math.min(opacity, 0.25) : opacity
+
   return (
-    <mesh geometry={geometry}>
+    <mesh
+      geometry={geometry}
+      onClick={(event) => {
+        event.stopPropagation()
+        onSelect()
+      }}
+    >
       <meshStandardMaterial
         vertexColors
         flatShading
-        roughness={0.62}
+        wireframe={wireframe}
+        transparent={effective < 1}
+        opacity={effective}
+        // Depth writes off only while translucent: left on, a transparent slab
+        // hides its own back wall and reads as a flat sheet.
+        depthWrite={effective >= 1}
+        roughness={selected ? 0.4 : 0.62}
         metalness={0.05}
         side={THREE.DoubleSide}
       />
@@ -118,25 +148,29 @@ function FrameOutline({
  *   would snap their view back to three-quarters each time the window moved,
  *   which reads as the panel fighting them.
  */
-function CameraRig({ mesh }: { mesh: Mesh }) {
+function CameraRig({ mesh, preset }: { mesh: Mesh; preset: PresetName }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
   const invalidate = useThree((state) => state.invalidate)
   const placed = useRef<Mesh | null>(null)
+  const lastPreset = useRef<PresetName | null>(null)
 
   const aspect = size.height > 0 ? size.width / size.height : 1
   const view = useMemo(() => framing(mesh.regions, 35, aspect), [mesh.regions, aspect])
 
   useEffect(() => {
     const centre = new THREE.Vector3(...view.centre)
+    const presetChanged = lastPreset.current !== preset
 
-    if (placed.current !== mesh) {
-      // Three-quarter view: enough of the side wall to read the extruded depth
-      // for what it is, rather than a face-on view that could pass for a photo.
-      camera.position
-        .copy(centre)
-        .add(new THREE.Vector3(0.36, 0.3, 0.88).normalize().multiplyScalar(view.distance))
+    if (placed.current !== mesh || presetChanged) {
+      // The preset's direction, normalised here rather than in the table so the
+      // table stays readable as plain numbers.
+      const direction = new THREE.Vector3(...presetDirection(preset))
+        .normalize()
+        .multiplyScalar(view.distance)
+      camera.position.copy(centre).add(direction)
       placed.current = mesh
+      lastPreset.current = preset
     } else {
       const direction = camera.position.clone().sub(centre)
       if (direction.lengthSq() > 1e-9) {
@@ -160,22 +194,24 @@ function CameraRig({ mesh }: { mesh: Mesh }) {
     camera.lookAt(centre)
     camera.updateProjectionMatrix()
     invalidate()
-  }, [camera, invalidate, mesh, view])
+  }, [camera, invalidate, mesh, view, preset])
 
   return null
 }
 
-function Scene({ mesh, frameWidth, frameHeight, theme }: {
+function Scene({ mesh, frameWidth, frameHeight, theme, view, onSelect }: {
   mesh: Mesh
   frameWidth: number
   frameHeight: number
   theme: ThemeName
+  view: ViewState
+  onSelect: (index: number | null) => void
 }) {
   const centre = useMemo(() => framing(mesh.regions).centre, [mesh.regions])
 
   return (
     <>
-      <CameraRig mesh={mesh} />
+      <CameraRig mesh={mesh} preset={view.preset} />
 
       {/* Targeted on the lesion rather than the frame origin, which for a
           peripheral lesion is off screen. */}
@@ -192,11 +228,23 @@ function Scene({ mesh, frameWidth, frameHeight, theme }: {
           against a dark background and the silhouette stays readable. */}
       <directionalLight position={[-2, -1, -3]} intensity={0.35} />
 
-      <FrameOutline
-        width={frameWidth}
-        height={frameHeight}
-        scale={mesh.scalePxPerUnit}
-      />
+      {view.showFrame ? (
+        <FrameOutline
+          width={frameWidth}
+          height={frameHeight}
+          scale={mesh.scalePxPerUnit}
+        />
+      ) : null}
+
+      {/* Clicking past the geometry clears the selection, which is the gesture
+          people try first and the only way back out with a pointer. */}
+      <mesh
+        position={[centre[0], centre[1], centre[2] - 50]}
+        onClick={() => onSelect(null)}
+        visible={false}
+      >
+        <planeGeometry args={[400, 400]} />
+      </mesh>
 
       {mesh.regions.map((region, index) => (
         <Lesion
@@ -204,6 +252,11 @@ function Scene({ mesh, frameWidth, frameHeight, theme }: {
           region={region}
           reference={mesh.curvatureReference}
           theme={theme}
+          wireframe={view.wireframe}
+          opacity={view.opacity}
+          selected={view.selected === index}
+          dimmed={view.selected !== null && view.selected !== index}
+          onSelect={() => onSelect(index)}
         />
       ))}
     </>
@@ -215,12 +268,16 @@ export function TwinViewer({
   frameWidth,
   frameHeight,
   description,
+  view,
+  onSelect,
 }: {
   mesh: Mesh
   frameWidth: number
   frameHeight: number
   /** Read out in place of the canvas, which a screen reader cannot describe. */
   description: string
+  view: ViewState
+  onSelect: (index: number | null) => void
 }) {
   const theme = useTheme()
 
@@ -262,6 +319,8 @@ export function TwinViewer({
             frameWidth={frameWidth}
             frameHeight={frameHeight}
             theme={theme}
+            view={view}
+            onSelect={onSelect}
           />
         </Canvas>
       </div>
@@ -269,7 +328,7 @@ export function TwinViewer({
       <figcaption className="sr-only">{description}</figcaption>
 
       <p className="pointer-events-none absolute bottom-1.5 left-2 m-0 text-[10px] text-ink-3">
-        Drag to rotate · scroll to zoom
+        Drag to rotate · scroll to zoom · use the view buttons from the keyboard
       </p>
     </figure>
   )

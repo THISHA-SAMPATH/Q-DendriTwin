@@ -84,7 +84,24 @@
         "ci_low": null,
         "ci_high": null,
         "note": "the size floor itself is a rendering choice, not a measurement"
-      }
+      },
+      "holes_found": {
+        "value": 0.0,
+        "unit": null,
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": "enclosed background inside the rendered regions; the surface fills these in"
+      },
+      "holes_area": {
+        "value": 0.0,
+        "unit": "px",
+        "provenance": "derived",
+        "ci_low": null,
+        "ci_high": null,
+        "note": null
+      },
+      "holes_note": "The surface is built from outer contours only, so any enclosed background inside a region -- an anechoic centre, as a cyst segments -- is filled in and shown as solid. Where holes_found is above zero, the geometry overstates how solid the lesion is by holes_area pixels of cross-section. Solid against cystic is a primary discriminator in breast ultrasound reporting, so read that figure before reading the shape."
     },
     "curvature": null,
     "mesh_url": null,

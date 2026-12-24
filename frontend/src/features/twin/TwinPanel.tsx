@@ -1,5 +1,5 @@
 import { Box, TriangleAlert } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useReducer, useState } from 'react'
 
 import { useRun, type ScanState } from '@/app/runContext'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -11,9 +11,13 @@ import { StatusPill, type Status } from '@/components/ui/StatusPill'
 import { RENDER_BUDGET } from '@/design/tokens'
 
 import { CurvatureLegend } from './CurvatureLegend'
+import { RegionInspector } from './RegionInspector'
+import { SourceFrame } from './SourceFrame'
+import { ViewControls } from './ViewControls'
 import { TwinStats } from './TwinStats'
 import { useTwin, useTwinMesh } from './queries'
 import type { Mesh, Twin } from './schemas'
+import { INITIAL_VIEW, viewReducer } from './viewState'
 
 /**
  * Module 4 — the 3D bio-digital twin.
@@ -74,6 +78,13 @@ export function TwinPanel() {
   const reconstruction = useTwin(runId)
   const twin = reconstruction.data?.data
   const mesh = useTwinMesh(twin?.meshUrl ?? null)
+  const [view, dispatch] = useReducer(viewReducer, INITIAL_VIEW)
+  //: Read off the scan rather than re-derived here: the bytes beside the
+  //: reconstruction must be the ones the reader chose, and the mask must be
+  //: the one this very run produced.
+  const sourceUrl = scan.status === 'none' ? null : scan.sourceUrl
+  const maskUrl = scan.status === 'ready' ? scan.maskUrl : null
+  const [fullscreen, setFullscreen] = useState(false)
 
   const { status, label } = pill(twin, scan, reconstruction.isPending && Boolean(runId))
   const loading = Boolean(runId) && (reconstruction.isPending || mesh.isPending)
@@ -110,15 +121,56 @@ export function TwinPanel() {
 
         {!loading && twin && twin.outcome === 'reconstructed' && twin.curvature && mesh.data ? (
           <>
-            <div className="min-h-56 flex-1">
-              <Suspense fallback={<Skeleton className="h-56" />}>
-                <TwinViewer
+            <div
+              className={
+                fullscreen
+                  ? 'fixed inset-0 z-50 flex flex-col bg-surface-1 p-3'
+                  : 'flex flex-col'
+              }
+            >
+              <ViewControls
+                view={view}
+                dispatch={dispatch}
+                fullscreen={fullscreen}
+                onFullscreen={() => setFullscreen((open) => !open)}
+                regionCount={mesh.data.regions.length}
+                hasSource={sourceUrl !== null}
+              />
+              {/* The viewport keeps the room; the source frame is a narrow
+                  column beside it. Equal halves would read as two renderings of
+                  equal standing, and they are not: one is measured, the other
+                  is generated from it. */}
+              <div
+                className={`flex min-h-0 gap-3 ${fullscreen ? 'flex-1' : ''} flex-col sm:flex-row`}
+              >
+                <div className={fullscreen ? 'min-h-0 flex-1' : 'min-h-56 flex-1'}>
+                  <Suspense fallback={<Skeleton className="h-56" />}>
+                    <TwinViewer
+                      mesh={mesh.data}
+                      frameWidth={twin.frame.width.value ?? 0}
+                      frameHeight={twin.frame.height.value ?? 0}
+                      description={describe(twin, mesh.data)}
+                      view={view}
+                      onSelect={(index) => dispatch({ type: 'select', index })}
+                    />
+                  </Suspense>
+                </div>
+                {sourceUrl && view.showSource ? (
+                  <SourceFrame
+                    sourceUrl={sourceUrl}
+                    maskUrl={maskUrl}
+                    className="w-full shrink-0 self-start sm:w-40"
+                  />
+                ) : null}
+              </div>
+              {view.selected !== null ? (
+                <RegionInspector
+                  twin={twin}
                   mesh={mesh.data}
-                  frameWidth={twin.frame.width.value ?? 0}
-                  frameHeight={twin.frame.height.value ?? 0}
-                  description={describe(twin, mesh.data)}
+                  index={view.selected}
+                  onClear={() => dispatch({ type: 'select', index: null })}
                 />
-              </Suspense>
+              ) : null}
             </div>
 
             <CurvatureLegend curvature={twin.curvature} />
@@ -137,6 +189,20 @@ export function TwinPanel() {
                 <strong className="font-medium text-ink-2">No stiffness overlay.</strong>{' '}
                 {twin.stiffness}
               </p>
+              {/*
+                Only when a hole was actually filled. Printed on every scan it
+                would be boilerplate readers learn to skip, which is how a real
+                caveat stops being read; the Holes filled figure above carries
+                the zero case (ADR-0058).
+              */}
+              {(twin.regions.holesFound.value ?? 0) > 0 ? (
+                <p className="m-0 text-[11px] leading-relaxed text-ink-3">
+                  <strong className="font-medium text-ink-2">
+                    Enclosed background filled.
+                  </strong>{' '}
+                  {twin.regions.holesNote}
+                </p>
+              ) : null}
               <p className="m-0 text-[11px] leading-relaxed text-ink-3">{twin.note}</p>
             </div>
           </>

@@ -54,6 +54,9 @@ const regions = z
     dropped_area: quantitySchema,
     frame_coverage: quantitySchema,
     min_region_px: quantitySchema,
+    holes_found: quantitySchema,
+    holes_area: quantitySchema,
+    holes_note: z.string(),
   })
   .transform((r) => ({
     found: r.found,
@@ -63,6 +66,9 @@ const regions = z
     droppedArea: r.dropped_area,
     frameCoverage: r.frame_coverage,
     minRegionPx: r.min_region_px,
+    holesFound: r.holes_found,
+    holesArea: r.holes_area,
+    holesNote: r.holes_note,
   }))
 
 const curvature = z.object({

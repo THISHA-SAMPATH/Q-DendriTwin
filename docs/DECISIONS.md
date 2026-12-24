@@ -3060,3 +3060,410 @@ breaks every time the model improves.
   exclusions hurt"** — duplicates are a genuine leakage fix and should be
   harmless, while axilla and atypical frames are the suspected cause. That
   experiment is specified in ADR-0056 and has not been run.
+
+---
+
+## ADR-0058 — The reconstruction fills enclosed holes, and now says so
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+Auditing the mesh pipeline against the twin directive's degenerate-input list
+turned up a case no test covered: a region with **enclosed background** — an
+anechoic centre, as a cyst segments. `trace` follows outer contours only and
+`ear_clip` triangulates a ring as a simple polygon, so the hole is filled and
+the surface shows solid tissue where the mask says there is none.
+
+Demonstrated rather than reasoned about: a synthetic annulus of 596 mask
+pixels triangulates to 740 px², against 793 px² for the filled disc. The hole
+is gone.
+
+This matters because **solid against cystic is a primary discriminator in
+breast ultrasound reporting**. Filling a cyst is a misrepresentation of the
+finding, not a simplification of its shape.
+
+### How much it actually matters here, measured
+
+| masks | affected | worst case |
+|---|---|---|
+| BUSI ground truth, benign | 11 of 437 (2.5%) | **0.1%** of cross-section |
+| BUSI ground truth, malignant | 17 of 210 (8.1%) | 0.0% |
+| **served model's predictions** | **6 of 78 (7.7%)** | **0.2%** of cross-section |
+
+**The defect is real and its magnitude on this dataset is negligible.** These
+are one- and two-pixel pinholes — annotation noise and threshold speckle — not
+annotated cyst centres. BUSI's masks are hand-drawn solid outlines; nobody
+marked a fluid-filled middle. No scan in this dataset is materially
+misdrawn.
+
+It is recorded anyway, for two reasons. A dataset whose annotations *do* mark
+anechoic centres would hit this immediately and silently. And a figure of 0.2%
+is only reassuring because it was measured; before this audit the number was
+unknown, and "the geometry looks right" was carrying it.
+
+### Decision
+
+Count holes, disclose them, do not pretend to render them.
+
+`RegionsData` gains `holes_found`, `holes_area` and a `holes_note` stating
+plainly what the surface does with them — carried in the response rather than
+left in a document, for the same reason the stiffness sentence is (ADR-0029).
+Rendering them properly needs triangulation of a polygon with holes, which this
+pipeline does not do and which is not worth building for a 0.2% effect.
+
+Holes inside regions dropped below the size floor are not counted: the surface
+does not render those, so it does not misrepresent them.
+
+### Implementation note worth keeping
+
+The first version flood-filled the background inward from the frame border in a
+Python loop. Correct, and it cost **153 ms on a 598×449 mask — 31% of the whole
+twin build**. Rewritten to label the background and discard border-touching
+components, then cropped to the region's own bounding box and padded with one
+ring of background, it costs **25 ms, 6.9% of the build**. The crop is what did
+it: only a region's own bounding box can contain a hole of that region, so
+labelling the rest of the frame was pure waste.
+
+Padding with background is what keeps "touches the border" meaning "reaches the
+outside" after cropping.
+
+### Consequences
+
+* 10 new tests, including one that asserts the surface *does* overstate a ring.
+  If hole-aware triangulation is ever written that test fails, which is the
+  correct signal: fix the note, keep the count.
+* `holes_found` is reported for every twin, zero included, so a solid lesion
+  says so rather than being silent.
+* The twin build got measurably faster as a side effect of making it honest.
+
+---
+
+## ADR-0059 — The twin viewport becomes a workspace, and the presets are an accessibility fix
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+The viewport drew geometry and allowed orbit, zoom and nothing else. Its own
+source carried the admission: *"OrbitControls is a pointer interaction, so the
+view cannot be rotated from the keyboard."* Stated honestly and left standing.
+
+### Decision
+
+A control strip above the canvas: four camera presets, wireframe, frame-outline
+visibility, an opacity slider, reset, expand, and click-to-select on a region
+with an inspector beneath.
+
+**The presets are the keyboard route.** A preset is a button, so it is
+focusable, pressable with Enter, and announces its state with `aria-pressed`.
+That turns "the view cannot be changed from the keyboard" into "the view can be
+changed from the keyboard, to four useful positions" — which is a larger gain
+than the convenience of a shortcut to a side view.
+
+### Choices that are about honesty rather than ergonomics
+
+* **The default stays three-quarter.** Face-on, the slab could pass for a
+  photograph of a lesion, which is the single most misleading thing this
+  viewport could show. `front` is available and is not the default. A test
+  asserts this, because it is the kind of default that gets "tidied" later.
+* **Side view earns its place** by making the invented thickness unmistakable:
+  edge-on, the object is visibly a slab, and no caption works as hard.
+* **Selection dims the others rather than tinting the chosen one.** The surface
+  colour *is* the curvature scale — the one quantitative thing this viewport
+  encodes — and overpainting it to signal a UI state would destroy a reading to
+  carry a highlight.
+* **Opacity cannot reach zero.** At zero the lesion disappears while every
+  figure beside it still says the geometry is drawn. The floor is 0.15.
+* **The inspector reports pixels and counts, never millimetres.** BUSI ships no
+  pixel spacing, so no physical area can be derived; the panel says that rather
+  than printing a plausible number with an invented unit.
+
+### Controls in the panel surface, not floating on the canvas
+
+Overlaid controls have to fight the scene for contrast, and the usual remedy is
+a translucent blurred pill — the glassmorphism the design direction rules out.
+A strip in the panel's own surface needs no scrim, reads in both themes, and
+does not cover the geometry it exists to change.
+
+### A crash found by looking at the console
+
+`CAMERA_PRESETS[preset].direction` returns `undefined` for an unknown name, and
+reading through it throws *inside* the react-three-fiber render loop, which
+unmounts the canvas: the entire viewport blanks because one control held a
+stale value. Seen for real during a hot reload. Resolved through
+`presetDirection`, which falls back to the default. A persisted or
+URL-supplied view would have reached the same state with no dev server
+involved.
+
+### Consequences
+
+* 19 unit tests on the state machine, 7 browser tests on the wiring. The split
+  is deliberate: jsdom has no WebGL context, so the viewer never mounts there
+  and the unit tests can only cover logic kept outside it.
+* `prefers-reduced-motion` is answered by `shouldAnimateCamera`, in place for
+  the animated transitions Milestone F will add. Today every camera move is
+  instant, so there is nothing yet for it to suppress — it is wired and
+  tested rather than claimed to be doing work.
+* Still missing, and not claimed: the source image beside the reconstruction,
+  contextual annotations in the scene, and lighting controls.
+
+---
+
+## ADR-0060 — The source frame sits beside the reconstruction, and it is the uploaded bytes
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+Module 4's viewport showed generated geometry with nothing on screen to check it
+against. Every number beside it — surface error, triangles, curvature — describes
+the *geometry*, not its agreement with the scan. A reader was being asked to
+accept a shape on the platform's word.
+
+The caption said the depth was invented, which is true and was never the weak
+point. The weak point was the outline: traced, simplified, triangulated, and
+presented without the grey it came from.
+
+### Decision
+
+The ultrasound frame is drawn beside the viewport, with this run's predicted mask
+over it and a toggle to lift the mask off.
+
+**The bytes are the reader's own file**, carried through `ScanState.sourceUrl` as
+a local object URL, not re-fetched from the API. A re-encode of their image is a
+different thing to be judging a boundary against. This matches the reasoning
+already in `ScanView` and makes it apply where the claim is largest.
+
+**The mask lifts off.** An outline that is always on is an outline nobody checks,
+and here the reader is being asked to accept a shape rather than a figure. With
+the overlay off they can see the hypoechoic region and judge the boundary for
+themselves.
+
+### Why `ScanState` and not a new endpoint
+
+The seam between Module 1 and Module 4 already exists and already carries exactly
+this: what the segmenter produced for the twin to reconstruct from. Adding
+`sourceUrl` and `maskUrl` to it keeps one answer to "what is this twin built
+from". A second endpoint serving the stored scan would have introduced a second
+answer that could disagree with the first.
+
+`maskUrl` is typed non-null on the `ready` variant, because `ready` *means* a mask
+was written. The type carries the invariant so the twin never re-checks what the
+state already promises.
+
+### An ordering that is now load-bearing
+
+`DiagnosticsPanel.pick` publishes `{ status: 'none' }` before revoking the object
+URL. That was incidental; with the twin reading the same URL it is required.
+Reversed, the twin holds a revoked blob for one render and shows a broken image
+exactly where the source frame belongs. Both ends now say so in a comment, and an
+end-to-end test asserts the `src` is still a `blob:` URL.
+
+### Proportion
+
+The viewport keeps the room; the frame is a narrow column beside it, stacking
+below on a narrow screen. Equal halves would read as two renderings of equal
+standing, and they are not: one is measured, the other is generated from it.
+
+### Consequences
+
+* 4 new browser tests (15 on this panel, 32 in the suite). One asserts the source
+  is a blob rather than a fetched path, which is the part most likely to be
+  "simplified" later into a re-fetch.
+* The `no_mask` state carries `sourceUrl` but does not yet render it. Showing a
+  reader the frame their scan produced nothing from is worth doing and is not
+  done.
+
+---
+
+## ADR-0061 — Molecular structures are computed offline and drawn as what they are
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+Module 3 ranked compounds and showed them as a table of SMILES strings. The
+SMILES is the real structure, but ninety characters of it is not something a
+reader can look at and judge. The module needed to draw molecules.
+
+### Where the coordinates come from, and why not elsewhere
+
+Three options were available.
+
+**Compute per request with RDKit.** Rejected: RDKit is not in the serving
+environment (ADR-0002), and putting it there to embed a molecule inside an HTTP
+handler repeats the mistake the recorded screening run already avoids.
+
+**Parse SMILES and lay it out in the browser.** Rejected, and this is the
+important one: it means writing a chemistry toolkit in TypeScript, and a parser
+bug does not produce a visible error. It produces a *different molecule*, drawn
+confidently. "Do not invent molecular structures" is not satisfied by code that
+only invents them sometimes.
+
+**Embed once, offline, record the result.** Chosen. `experiments/m6_conformers.py`
+runs in the training environment, embeds all 56 compounds across the three
+rankings with ETKDGv3, relaxes with MMFF94, and records coordinates and bonds.
+All 56 embedded and all converged. The run is registered with reprodiff and a
+rerun is byte-identical.
+
+### What a conformer in this file is, and is not
+
+One low-energy conformer from a force field. Not a crystal structure, not an
+NMR ensemble, not a docked pose — **nothing in this project has ever been docked
+against BACE1 or any other protein**, and a 3D molecule shown beside a named
+protein target invites exactly that reading. The API says so on every structure,
+and a test asserts the word "docked" appears in the note.
+
+Coordinates are labelled as computed. Atoms and bonds are not ours: they are the
+structure recorded in the source dataset, unaltered.
+
+### Drawing decisions that carry meaning
+
+* **CPK colouring, not the house palette.** Oxygen red and nitrogen blue are a
+  century of convention. Recolouring them to harmonise with a teal interface
+  would make the structure less legible to the only people qualified to check
+  it. This is the one place in the product where the design system yields.
+* **Selection grows the atom rather than recolouring it**, for the same reason
+  the twin dims instead of tinting: the colour already says which element this
+  is, and overwriting that to carry a UI state destroys the reading.
+* **Higher bond orders are drawn thicker, not as parallel sticks.** Parallel
+  sticks need a reference plane per bond that the structure does not specify.
+  Aromatic bonds sit between single and double, which is what an aromatic bond
+  is, rather than being rounded to either.
+* **Hydrogens are omitted**, as is conventional, and the panel says so. The
+  heavy-atom skeleton is complete.
+* **Descriptors are DERIVED and carry units only where units exist.** cLogP is a
+  log ratio and donor counts are counts; inventing units for them would be the
+  error ADR-0059 refuses in Module 4.
+
+### Instanced meshes, because of the hardware
+
+A 53-atom molecule is 110 meshes drawn naively. Grouped into one instanced mesh
+per element plus one for all bonds, it is seven draw calls. On the Intel
+integrated graphics this project targets that is the difference between a still
+viewport and a warm laptop. `placeBond` returns null for a zero-length bond
+rather than a NaN direction: a NaN in an instanced transform removes the *entire*
+mesh, so one malformed bond would make every stick in the molecule disappear.
+
+### Motion
+
+The turntable is off until pressed and stoppable with the same control. There is
+deliberately no `prefers-reduced-motion` check: that setting governs motion a
+reader did not ask for, and nothing in this viewport moves until they ask.
+Overriding an explicit press with a general preference is the wrong way round.
+Nothing else in the module animates.
+
+### Consequences
+
+* 22 unit tests on the geometry, 12 API tests, 11 browser tests.
+* `experiments/results/m6_conformers.json` is 259 KB and fetched per compound on
+  selection, not with the ranking: 25 structures to draw one is a quarter
+  megabyte a reader who opens none should not pay.
+* The structure closes when the kernel changes, because each arm ranks a
+  different top-25 and a molecule with no row above it has nothing explaining
+  why it is on screen.
+* Not done: comparing two structures side by side, which Part 4 of the directive
+  asks for.
+
+---
+
+## ADR-0062 — The federated run is replayed; the quantum channel is not animated
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+The directive asks for federated learning and QKD animations. Module 2 had
+neither, and the obvious thing to build — photons crossing a channel, packets
+flying between nodes — is exactly what the same directive warns against:
+animation added to make a screen look busy.
+
+So the question was not "what can be animated" but "what does the recording
+actually contain that a still panel cannot show".
+
+### What the recording contains
+
+Fifteen rounds per condition. The panel showed one number from the last of
+them. The rounds hold the thing the experiment was built to measure:
+
+| | honest | attacked |
+|---|---|---|
+| clients accepted each round | 3 | 2 |
+| hospital-B | accepted | **refused, every round** |
+| bytes per round | 504 | **336** |
+| global AUC, round 1 → 15 | 0.8385 → 0.8529 | 0.8301 → 0.8396 |
+
+The payload figure is the part worth having. 336 is exactly two thirds of 504:
+the record's own evidence that the gate **withheld** an update rather than
+flagging one and passing it on anyway. No prose makes that as plainly as the
+number falling by one client's share.
+
+### Decision
+
+Replay the recorded rounds. A new `/federated/progression` endpoint serves the
+whole run; the panel steps through it with play, pause, reset and a round
+slider. Each client is a row, and an update marker travels its wire only when
+that client's update actually crossed. **hospital-B's wire stays empty.**
+
+### Who is refused, and how that is decided
+
+Matched by the name the record's reason string begins with ("hospital-B: refusing
+to derive a key from an aborted session..."). Not by position, not by assuming
+the attacked client is always the second one.
+
+When a refusal cannot be attributed to a known client, the count is still
+reported as unattributed rather than dropped. A round that refused somebody must
+never draw as though everyone got through — that is the one failure here that
+would look like a working animation.
+
+Client names are parsed from the run's partition description, the only place
+they exist. Parsing prose is fragile, so a failure returns no names and the
+drawing numbers the clients instead. "Client 2" is honest about knowing only the
+count; "hospital-B" when the record never said so is not.
+
+### The quantum channel is deliberately not animated
+
+There is no channel. The BB84 here is a statistical simulation (ADR-0019), and
+drawing light in flight between two stations would suggest hardware that does
+not exist. The temptation is real enough that a browser test asserts no such
+markers appear in the QKD section.
+
+What *is* animated is a decision the simulation genuinely made: a 400 ms sweep
+when the gate refuses to derive a key. That CSS had been written in an earlier
+milestone and never wired to anything — it is now, and a test asserts it stays
+away when a session succeeds, because a failure animation on a successful run is
+worse than no animation at all.
+
+### Motion is CSS, not JavaScript
+
+The travelling marker is a transform animation the compositor runs for free.
+Driving it from a frame loop would add per-frame work for something the browser
+already does, and would need its own `prefers-reduced-motion` handling instead
+of inheriting the rule the stylesheet already has. React state changes once per
+round, never per frame.
+
+Under a reduced-motion request the marker is **removed rather than frozen** —
+the blanket rule in `index.css` collapses animations to nothing, which would
+otherwise park it at the start of the wire as a stray dot. It carries nothing
+the row does not say in words.
+
+The replay itself is left running on request. Same reasoning as ADR-0061: it
+never starts on its own and stops when you press pause, so suppressing
+something explicitly pressed would be the wrong way round.
+
+### Consequences
+
+* 15 unit tests on the attribution logic, 16 browser tests including two that
+  run under `reducedMotion: 'reduce'`.
+* A shared `useReducedMotion` hook, subscribing rather than reading once: the
+  setting can change while the page is open.
+* `FederatedReplay` is keyed by condition, so switching arms restarts the run.
+  Resuming the attacked run at round 11 because the honest one happened to be
+  there compares nothing with nothing.
+* The segmentation animation Part 5 also asks for is **not** done.

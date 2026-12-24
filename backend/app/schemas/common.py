@@ -200,6 +200,10 @@ BARE_NUMERIC_ALLOWLIST: frozenset[str] = frozenset(
         "page",
         "page_size",
         "rank",  # ordinal position in a ranked list
+        # RoundPointData.index: which round this is, counting from zero. An
+        # ordinal like `rank`, not a measurement: it has no unit and no
+        # interval, and wrapping it would claim both.
+        "index",
         "milestone",  # which milestone a module belongs to; a label, not a measurement
         "status_code",
         # A categorical outcome (active / inactive), not a measured magnitude.
@@ -207,6 +211,18 @@ BARE_NUMERIC_ALLOWLIST: frozenset[str] = frozenset(
         # interval, which it does not; the measurement it came from is the
         # pIC50 behind it, and the response's note says so.
         "known_label",
+        # MoleculeData.positions: ~2,000 coordinates that share one
+        # provenance, one unit (angstroms) and one note. A Quantity per number
+        # would be forty times the payload to repeat the same label forty
+        # times, and would still not be read per-atom -- the label belongs to
+        # the structure, which carries it in `note` and in the field's own
+        # description. The viewer is the consumer, and it reads them as a
+        # buffer.
+        "positions",
+        # MoleculeData.bonds: atom indices and a bond order. Indices into a
+        # list are not measurements, and a bond order is a structural fact
+        # from the source dataset, not a quantity with an interval.
+        "bonds",
         "n_train",  # how many rows a model saw; a count, like `count`
         "n_splits",  # how many repetitions a mean was taken over
         "seeds",  # plural of `seed`: reproducibility identifiers

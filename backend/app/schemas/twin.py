@@ -93,6 +93,31 @@ class RegionsData(BaseModel):
         )
     )
     min_region_px: Quantity
+    holes_found: Quantity = Field(
+        description=(
+            "Enclosed background inside the rendered regions -- an anechoic "
+            "centre, as a cyst segments. The reconstruction traces outer "
+            "contours only and fills these in, so the surface shows solid "
+            "tissue where the mask says there is none (ADR-0058). Reported "
+            "because solid against cystic is a primary discriminator in breast "
+            "ultrasound reporting, which makes filling one a misrepresentation "
+            "rather than a simplification."
+        )
+    )
+    holes_area: Quantity = Field(
+        description=(
+            "Total area, in pixels, of that enclosed background. The share of "
+            "the rendered area this represents is how wrong the solid surface "
+            "is for this lesion."
+        )
+    )
+    holes_note: str = Field(
+        description=(
+            "Plain statement of what the surface does with holes, carried in "
+            "the response rather than left in a document, for the same reason "
+            "the stiffness sentence is (ADR-0029)."
+        )
+    )
 
 
 class CurvatureData(BaseModel):

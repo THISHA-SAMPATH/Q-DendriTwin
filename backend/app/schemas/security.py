@@ -144,6 +144,48 @@ class KeyRateCurveData(QDTModel):
     note: str
 
 
+class RoundPointData(QDTModel):
+    """One round in a recorded federated run."""
+
+    index: int = Field(description="Round number, from 0.")
+    accepted_clients: Quantity
+    rejected_clients: Quantity
+    global_metric: Quantity | None
+    bytes_transferred: Quantity = Field(
+        description=(
+            "Payload size for this round. It falls by exactly one client's "
+            "share when a client is refused, which is the record's own "
+            "evidence that the gate withheld an update rather than merely "
+            "flagging it."
+        )
+    )
+    rejected_reasons: list[str]
+
+
+class ProgressionData(QDTModel):
+    """A whole recorded federated run, round by round.
+
+    The single-round endpoint answers "what happened in this round". This
+    answers "what did fifteen rounds cost", which is the question the
+    experiment was run to settle and which one round cannot show.
+    """
+
+    eve: bool
+    rounds: list[RoundPointData]
+    client_names: list[str] = Field(
+        description=(
+            "Clients in the recorded run, in the record's own order. Empty if "
+            "the recording does not name them, in which case a drawing should "
+            "number them rather than invent names."
+        )
+    )
+    n_clients: Quantity = Field(
+        description="Clients in the recorded run, accepted and refused together."
+    )
+    source: str
+    note: str
+
+
 class AggregationRoundData(QDTModel):
     """One federated round, read from the recorded experiment run.
 

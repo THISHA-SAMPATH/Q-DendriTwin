@@ -404,6 +404,19 @@ produces = "experiments/results/e14_external_v1_vs_v2.json"
 tags = ["fast"]
 estimated_minutes = 0.2
 
+[[experiment]]
+name = "m6_conformers"
+command = [
+    "D:/qdt/envs/qdt-train/Scripts/python.exe",
+    "experiments/m6_conformers.py",
+]
+produces = "experiments/results/m6_conformers.json"
+# Needs RDKit, so it runs in the training environment only. Tagged `train`
+# rather than `fast` for that reason and not for its runtime: it takes about
+# twenty seconds.
+tags = ["train"]
+estimated_minutes = 0.5
+
 [[citation]]
 document = "docs/EXPERIMENTS.md"
 source = "experiments/results/e14_external_clean_vs_control.json"

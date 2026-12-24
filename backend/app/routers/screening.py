@@ -25,6 +25,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.adapters.conformers import ConformerStore
 from app.adapters.registry import Adapters
 from app.config import REPO_ROOT, Settings, get_settings
 from app.db.session import get_session
@@ -40,6 +41,7 @@ from app.schemas.screening import (
     BenchmarkArmData,
     BenchmarkData,
     BenchmarkPointData,
+    MoleculeData,
     ScoredCompoundData,
     ScreeningData,
 )
@@ -242,3 +244,67 @@ def benchmark(
         note=_BENCHMARK_NOTE,
     )
     return Envelope(data=data, run=run)
+
+
+#: Said on every structure, because the drawing is the most persuasive thing
+#: this module produces and the least evidential. A ranked, rendered molecule
+#: looks like a discovery; it is a similarity score and a computed shape.
+_STRUCTURE_NOTE = (
+    "Atoms and bonds are the structure recorded in the source assay dataset. "
+    "The coordinates are computed: one low-energy conformer, not a measured "
+    "geometry and not a binding pose -- nothing here was docked against BACE1 "
+    "or any other protein. Ranking position reflects similarity to known "
+    "actives and is not evidence that a compound does anything in a patient."
+)
+
+
+def _structures(settings: Settings) -> ConformerStore:
+    """The recorded structure store.
+
+    Built here rather than in the adapter registry, and identical under the
+    fake adapter set, because there is deliberately no fake variant: a
+    fabricated molecule is exactly the thing this project must never serve. A
+    reader looking at a rendered structure is owed the real one or none.
+    """
+    return ConformerStore(settings.results_dir)
+
+
+@router.get("/molecule/{cid}", response_model=Envelope[MoleculeData])
+def molecule(
+    cid: str,
+    settings: Settings = Depends(get_settings),
+    session: Session = Depends(get_session),
+) -> Envelope[MoleculeData]:
+    """The recorded 3D structure of one ranked compound."""
+    store = _structures(settings)
+    try:
+        structure = store.get(cid)
+    except FileNotFoundError as error:
+        raise NotFoundError(str(error)) from error
+    except KeyError as error:
+        raise NotFoundError(str(error).strip('"')) from error
+
+    run = create_run(session, settings, model_version=f"conformer-{store.rdkit_version}")
+    data = MoleculeData(
+        cid=structure.cid,
+        smiles=structure.smiles,
+        formula=structure.formula,
+        elements=list(structure.elements),
+        positions=[list(p) for p in structure.positions],
+        bonds=[list(b) for b in structure.bonds],
+        mmff_converged=structure.mmff_converged,
+        descriptors={
+            name: _derived(value, unit=_DESCRIPTOR_UNITS.get(name))
+            for name, value in structure.descriptors.items()
+        },
+        method=store.method,
+        rdkit_version=store.rdkit_version,
+        note=_STRUCTURE_NOTE,
+    )
+    return Envelope(data=data, run=run)
+
+
+#: Only where a unit genuinely exists. clogp is a log ratio and h_donors is a
+#: count; inventing "units" for them would be the same error this project
+#: refuses elsewhere.
+_DESCRIPTOR_UNITS = {"molecular_weight": "g/mol", "tpsa": "A^2"}

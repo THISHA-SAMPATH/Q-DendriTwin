@@ -11,6 +11,7 @@ import { StatusPill } from '@/components/ui/StatusPill'
 import { BackendControl } from './BackendControl'
 import { BenchmarkTable } from './BenchmarkTable'
 import { RankingTable } from './RankingTable'
+import { StructureView } from './StructureView'
 import { useBenchmark, useRanking } from './queries'
 import type { BackendId } from './schemas'
 import { armVerdict } from './verdict'
@@ -41,6 +42,11 @@ const BenchmarkChart = lazy(() =>
  */
 export function PharmacologyPanel() {
   const [backend, setBackend] = useState<BackendId>('quantum')
+  //: The open structure, by compound id. Cleared when the backend changes:
+  //: each arm ranks a different top-25, so a compound open in one may not
+  //: appear in the next, leaving a structure on screen with no row above it
+  //: to explain why it is there.
+  const [structureCid, setStructureCid] = useState<string | null>(null)
   const benchmark = useBenchmark()
   const ranking = useRanking(backend)
 
@@ -128,7 +134,13 @@ export function PharmacologyPanel() {
         <section className="flex flex-col gap-2" aria-label="Ranked candidates">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionHeading>Ranked candidates</SectionHeading>
-            <BackendControl backend={backend} onChange={setBackend} />
+            <BackendControl
+              backend={backend}
+              onChange={(next) => {
+                setBackend(next)
+                setStructureCid(null)
+              }}
+            />
           </div>
 
           {ranking.isError ? <Problem error={ranking.error} /> : null}
@@ -163,7 +175,24 @@ export function PharmacologyPanel() {
                 ) : null}
               </div>
 
-              <RankingTable screening={screening} />
+              <RankingTable
+                screening={screening}
+                selected={structureCid}
+                onSelect={setStructureCid}
+              />
+
+              {structureCid ? (
+                <StructureView
+                  // Keyed by compound, so switching molecules remounts rather
+                  // than reuses. A selection belongs to the molecule it was
+                  // made in: carrying atom 31 from a 53-atom compound into a
+                  // 40-atom one would highlight an unrelated atom, or none,
+                  // with the inspector still describing the old one.
+                  key={structureCid}
+                  cid={structureCid}
+                  onClear={() => setStructureCid(null)}
+                />
+              ) : null}
 
               <p className="m-0 text-[11px] leading-relaxed text-ink-3">
                 {screening.note}

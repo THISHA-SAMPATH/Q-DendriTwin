@@ -21,6 +21,7 @@ from app.adapters.protocols import (
     ClassificationResult,
     DecisionRule,
     QKDSessionResult,
+    RoundRecord,
     ScoredCompound,
     ScreeningResult,
     SegmentationResult,
@@ -179,6 +180,11 @@ class FakeQKD:
         )
 
 
+ROUNDS = 15
+#: Matches the recorded run's 504 bytes across three clients.
+BYTES_PER_CLIENT = 168
+
+
 class FakeStrategy:
     def __init__(self, seed: int) -> None:
         self._seed = seed
@@ -199,6 +205,37 @@ class FakeStrategy:
             rejected_clients=0,
             global_metric=rng.uniform(0.70, 0.80),
         )
+
+    def client_names(self) -> list[str]:
+        return ["hospital-A", "hospital-B", "hospital-C"]
+
+    def progression(self, *, eve: bool) -> list[RoundRecord]:
+        """A synthetic run of the same shape as the recorded one.
+
+        The metric wanders upward rather than climbing smoothly: a fake that
+        produced a tidy monotonic curve would make the development adapter set
+        look like a better result than the real one.
+        """
+        rng = _rng_for(self._seed, "fedavg-progression", str(eve))
+        accepted = 2 if eve else 3
+        rejected = 1 if eve else 0
+        metric = rng.uniform(0.70, 0.76)
+        rounds = []
+        for index in range(ROUNDS):
+            metric = min(0.88, metric + rng.uniform(-0.004, 0.012))
+            rounds.append(
+                RoundRecord(
+                    index=index,
+                    accepted_clients=accepted,
+                    rejected_clients=rejected,
+                    global_metric=metric,
+                    #: Per client, so the total drops when one is refused --
+                    #: the same relationship the recorded run shows.
+                    bytes_transferred=BYTES_PER_CLIENT * accepted,
+                    rejected_reasons=(["hospital-B: key exchange aborted"] if rejected else []),
+                )
+            )
+        return rounds
 
 
 class FakeScreener:

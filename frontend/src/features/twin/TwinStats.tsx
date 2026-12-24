@@ -82,6 +82,24 @@ export function TwinStats({ twin }: { twin: Twin }) {
         <QuantityValue quantity={regions.droppedArea} digits={0} showInterval={false} />
       </Figure>
 
+      {/*
+        Shown for every scan, zero included: a lesion with no enclosed
+        background should say so rather than be silent, since that is the
+        reassuring case and silence reads the same as unmeasured. ADR-0058
+        explains why the surface fills these and why rendering them is not
+        worth building for an effect this small.
+      */}
+      <Figure
+        label="Holes filled"
+        hint={
+          (regions.holesFound.value ?? 0) > 0
+            ? 'enclosed background drawn as solid; see the note below'
+            : 'no enclosed background, so the solid surface is faithful here'
+        }
+      >
+        <QuantityValue quantity={regions.holesFound} digits={0} showInterval={false} />
+      </Figure>
+
       <Figure label="Frame" hint="the scan this came from">
         <span className="qdt-num text-sm text-ink-1">
           {frame.width.value ?? '—'} × {frame.height.value ?? '—'} px

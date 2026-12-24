@@ -14,6 +14,7 @@ import { apiGet, apiPost, query } from '@/lib/api'
 import {
   federatedRoundEnvelope,
   keyRateCurveEnvelope,
+  progressionEnvelope,
   qkdSessionEnvelope,
   type AttackId,
 } from './schemas'
@@ -60,6 +61,24 @@ export function useFederatedRound(eve: boolean) {
         `${BASE}/federated/round${query({ round_id: 'latest', eve })}`,
         federatedRoundEnvelope,
       ),
+    staleTime: Infinity,
+  })
+}
+
+/**
+ * Every round of the recorded federated run.
+ *
+ * A query, not a mutation: it is the same recording whichever way it is
+ * reached, and replaying it changes nothing. Both conditions are fetched by
+ * the panel as the reader switches, and cached, because the comparison between
+ * them is the point and a refetch on every toggle would make it feel like two
+ * different experiments rather than two arms of one.
+ */
+export function useProgression(eve: boolean) {
+  return useQuery({
+    queryKey: ['federated', 'progression', eve],
+    queryFn: () =>
+      apiGet(`${BASE}/federated/progression${query({ eve })}`, progressionEnvelope),
     staleTime: Infinity,
   })
 }

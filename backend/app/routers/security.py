@@ -34,8 +34,10 @@ from app.schemas.security import (
     AggregationRoundData,
     KeyRateCurveData,
     KeyRatePoint,
+    ProgressionData,
     QKDSessionData,
     QKDSessionRequest,
+    RoundPointData,
 )
 
 log = logging.getLogger(__name__)
@@ -247,6 +249,23 @@ def key_rate_curve(
     return Envelope(data=data, run=run)
 
 
+#: One sentence, shared by both federated endpoints. Two copies of a caveat
+#: drift, and the caveat is the part that must not.
+GLOBAL_METRIC_NOTE = (
+    "measured on 128 held-out BUSI scans using U-Net predicted masks; not clinically validated"
+)
+
+FEDERATED_RESULTS_NAME = "m4_federated.json"
+
+PROGRESSION_NOTE = (
+    "A recorded run replayed, not a live federation. The layout of clients in "
+    "any drawing of this is illustrative -- the record holds counts, a metric "
+    "and a payload size per round, not positions. What is real: which clients "
+    "were accepted or refused, why, how the global metric moved, and how many "
+    "bytes crossed the wire."
+)
+
+
 @router.get(
     "/federated/round",
     response_model=Envelope[AggregationRoundData],
@@ -301,10 +320,7 @@ def federated_round(
                 value=result.global_metric,
                 unit="ROC AUC",
                 provenance=Provenance.DERIVED,
-                note=(
-                    "measured on 128 held-out BUSI scans using U-Net predicted "
-                    "masks; not clinically validated"
-                ),
+                note=GLOBAL_METRIC_NOTE,
             )
             if result.global_metric is not None
             else None
@@ -317,5 +333,90 @@ def federated_round(
             "experiments/m4_federated.py. See docs/EXPERIMENTS.md M4.3 for what "
             "they do and do not establish."
         ),
+    )
+    return Envelope(data=data, run=run)
+
+
+@router.get(
+    "/federated/progression",
+    response_model=Envelope[ProgressionData],
+    summary="Every round of the recorded federated run",
+)
+def federated_progression(
+    eve: bool = Query(
+        default=False,
+        description="Whether to read the condition where one client is under attack.",
+    ),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    adapters: Adapters = Depends(get_adapters),
+) -> Envelope[ProgressionData]:
+    """Serve the whole recorded run.
+
+    Same recording as `/federated/round`, read whole rather than one round at a
+    time. Nothing is recomputed here either: the figures are what
+    `experiments/m4_federated.py` produced.
+    """
+    rounds = adapters.strategy.progression(eve=eve)
+    run = create_run(
+        session,
+        settings,
+        model_version="fedavg-v1",
+        note=f"federated progression, eve={eve}",
+    )
+
+    #: Accepted plus refused: a client that was turned away was still part of
+    #: the round, and a count of only the accepted ones would make the attacked
+    #: condition look like a smaller federation rather than a gated one.
+    first = rounds[0]
+    n_clients = first.accepted_clients + first.rejected_clients
+
+    counts_note = "exact count from the recorded run"
+    data = ProgressionData(
+        eve=eve,
+        client_names=adapters.strategy.client_names(),
+        n_clients=Quantity(
+            value=float(n_clients),
+            unit="clients",
+            provenance=Provenance.DERIVED,
+            note=counts_note,
+        ),
+        rounds=[
+            RoundPointData(
+                index=record.index,
+                accepted_clients=Quantity(
+                    value=float(record.accepted_clients),
+                    unit="clients",
+                    provenance=Provenance.DERIVED,
+                    note=counts_note,
+                ),
+                rejected_clients=Quantity(
+                    value=float(record.rejected_clients),
+                    unit="clients",
+                    provenance=Provenance.DERIVED,
+                    note=counts_note,
+                ),
+                global_metric=(
+                    None
+                    if record.global_metric is None
+                    else Quantity(
+                        value=float(record.global_metric),
+                        unit="ROC AUC",
+                        provenance=Provenance.DERIVED,
+                        note=GLOBAL_METRIC_NOTE,
+                    )
+                ),
+                bytes_transferred=Quantity(
+                    value=float(record.bytes_transferred),
+                    unit="bytes",
+                    provenance=Provenance.DERIVED,
+                    note="payload size recorded for this round",
+                ),
+                rejected_reasons=list(record.rejected_reasons),
+            )
+            for record in rounds
+        ],
+        source=f"recorded:{FEDERATED_RESULTS_NAME}",
+        note=PROGRESSION_NOTE,
     )
     return Envelope(data=data, run=run)

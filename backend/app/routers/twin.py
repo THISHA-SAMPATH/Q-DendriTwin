@@ -50,6 +50,18 @@ from app.schemas.twin import (
 
 log = logging.getLogger(__name__)
 
+#: Said in the response, not only in a document. The reconstruction traces
+#: outer contours and triangulates them as simple polygons, so background
+#: enclosed by a region is filled in (ADR-0058).
+HOLES_NOTE = (
+    "The surface is built from outer contours only, so any enclosed background "
+    "inside a region -- an anechoic centre, as a cyst segments -- is filled in "
+    "and shown as solid. Where holes_found is above zero, the geometry "
+    "overstates how solid the lesion is by holes_area pixels of cross-section. "
+    "Solid against cystic is a primary discriminator in breast ultrasound "
+    "reporting, so read that figure before reading the shape."
+)
+
 router = APIRouter(prefix="/twin", tags=["twin"])
 
 #: Cached geometry, written beside the mask it was built from.
@@ -174,6 +186,14 @@ def reconstruct(
             provenance=Provenance.ILLUSTRATIVE,
             note="the size floor itself is a rendering choice, not a measurement",
         ),
+        holes_found=_derived(
+            twin.holes_found,
+            note=(
+                "enclosed background inside the rendered regions; the surface fills these in"
+            ),
+        ),
+        holes_area=_derived(twin.holes_area_px, "px"),
+        holes_note=HOLES_NOTE,
     )
     frame = FrameData(
         width=_derived(twin.width, "px"),

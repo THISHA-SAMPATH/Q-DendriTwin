@@ -2,6 +2,8 @@ import { Check, Minus, X } from 'lucide-react'
 
 import { QuantityValue } from '@/components/provenance/QuantityValue'
 
+import { StructureButton } from './StructureView'
+
 import type { Screening } from './schemas'
 import { useScrollable } from '@/lib/useScrollable'
 
@@ -43,7 +45,16 @@ function Verdict({ label }: { label: number | null | undefined }) {
   )
 }
 
-export function RankingTable({ screening }: { screening: Screening }) {
+export function RankingTable({
+  screening,
+  selected,
+  onSelect,
+}: {
+  screening: Screening
+  /** The compound whose structure is open, if any. */
+  selected: string | null
+  onSelect: (cid: string) => void
+}) {
   const table = useScrollable<HTMLDivElement>('Ranked candidates table')
   const hits = screening.compounds.filter((c) => c.knownLabel === 1).length
   const shown = screening.compounds.length
@@ -114,18 +125,16 @@ export function RankingTable({ screening }: { screening: Screening }) {
                 >
                   {compound.rank}
                 </th>
-                <td
-                  className="max-w-[1px] truncate px-1 py-1 font-mono text-[11px] text-ink-2"
-                  title={compound.smiles}
-                  // `title` alone becomes the cell's accessible name, so a
-                  // screen reader would announce ninety characters of SMILES
-                  // where the screen says "BACE_45" — the visible label and the
-                  // announced one must match (WCAG 2.5.3). The explicit label
-                  // restores that; the tooltip still gives a mouse user the
-                  // structure, which is parity, not a hidden extra.
-                  aria-label={compound.sourceId}
-                >
-                  {compound.sourceId}
+                {/* The id is the control that opens the structure: it is
+                    the thing a reader is already looking at when they want to
+                    see the molecule, so it needs no separate column of
+                    buttons. The SMILES stays as the row's tooltip. */}
+                <td className="px-1 py-1" title={compound.smiles}>
+                  <StructureButton
+                    cid={compound.sourceId}
+                    active={selected === compound.sourceId}
+                    onSelect={() => onSelect(compound.sourceId)}
+                  />
                 </td>
                 <td className="px-1 py-1">
                   <QuantityValue

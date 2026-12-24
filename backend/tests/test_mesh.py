@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from app.mesh import build_twin
-from app.mesh.labels import components, label
+from app.mesh.labels import components, interior_holes, label
 from app.mesh.outline import counter_clockwise, signed_area, simplify, trace
 from app.mesh.solid import curvature_per_vertex, ear_clip, extrude
 
@@ -374,3 +374,95 @@ class TestAgainstRealMasks:
         for kind in ("benign", "malignant"):
             for path in self._masks(kind, count=8):
                 assert build_twin(path, 8_000).triangles <= 8_000, path.name
+
+
+class TestAHoleIsCountedBecauseItIsNotRendered:
+    """A lesion with an anechoic centre is drawn solid, and must say so.
+
+    The tracer follows outer contours and the clipper triangulates them as
+    simple polygons, so enclosed background disappears into the surface. These
+    tests pin the disclosure, not a fix: if hole-aware triangulation is ever
+    written, `holes_found` stays meaningful and the note changes.
+    """
+
+    def _mask_file(self, tmp_path: Path, mask: np.ndarray) -> Path:
+        from PIL import Image
+
+        path = tmp_path / "mask.png"
+        Image.fromarray((mask * 255).astype(np.uint8), mode="L").save(path)
+        return path
+
+    def _ring(self, size: int = 64, outer: float = 24.0, inner: float = 12.0) -> np.ndarray:
+        yy, xx = np.mgrid[0:size, 0:size]
+        r = np.sqrt((yy - size / 2) ** 2 + (xx - size / 2) ** 2)
+        return (r < outer) & (r > inner)
+
+    def test_a_ring_reports_one_hole(self) -> None:
+        count, area = interior_holes(self._ring())
+        assert count == 1
+        assert area > 0
+
+    def test_a_solid_disc_reports_none(self) -> None:
+        assert interior_holes(_disc()) == (0, 0)
+
+    def test_an_empty_region_reports_none(self) -> None:
+        assert interior_holes(np.zeros((16, 16), dtype=bool)) == (0, 0)
+
+    def test_background_touching_the_frame_edge_is_not_a_hole(self) -> None:
+        #: A C-shape opens onto the background. The gap is not enclosed, so
+        #: counting it would over-report the caveat on an ordinary mask.
+        mask = self._ring()
+        mask[30:34, 32:] = False
+        assert interior_holes(mask)[0] == 0
+
+    def test_two_holes_are_counted_separately(self) -> None:
+        mask = np.zeros((64, 64), dtype=bool)
+        mask[8:56, 8:56] = True
+        mask[16:22, 16:22] = False
+        mask[40:46, 40:46] = False
+        count, area = interior_holes(mask)
+        assert count == 2
+        assert area == 72
+
+    def test_the_twin_carries_the_hole_count(self, tmp_path: Path) -> None:
+        twin = build_twin(self._mask_file(tmp_path, self._ring()), 8_000)
+        assert twin.holes_found == 1
+        assert twin.holes_area_px > 0
+
+    def test_a_solid_lesion_carries_a_zero_rather_than_nothing(self, tmp_path: Path) -> None:
+        twin = build_twin(self._mask_file(tmp_path, _disc()), 8_000)
+        assert twin.holes_found == 0
+        assert twin.holes_area_px == 0
+
+    def test_the_rendered_surface_really_does_fill_the_hole(self, tmp_path: Path) -> None:
+        """The reason the disclosure exists, asserted rather than assumed.
+
+        If this ever fails because the geometry got hole-aware, that is good
+        news: fix the note, keep the count.
+        """
+        ring = self._ring()
+        twin = build_twin(self._mask_file(tmp_path, ring), 8_000)
+        assert twin.regions, "the ring should mesh to something"
+        #: Volume of a slab over the annulus would be area_annulus * thickness.
+        #: Filled, it is area_disc * thickness -- strictly larger.
+        scale = twin.scale_px_per_unit
+        thickness = twin.thickness_px / scale
+        volume = sum(_signed_volume(region.solid) for region in twin.regions)
+        annulus = float(ring.sum()) / (scale**2) * thickness
+        #: Every other mask in this file satisfies 0.85 <= volume/area <= 1.02.
+        #: A ring breaks that invariant upward, which is the defect itself.
+        assert volume > annulus * 1.2, (
+            "the surface no longer overstates a ring; update holes_note"
+        )
+
+    def test_holes_inside_a_dropped_region_are_not_counted(self, tmp_path: Path) -> None:
+        #: A region below the size floor is not rendered, so its hole is not
+        #: something the surface misrepresents.
+        mask = _disc()
+        #: 5x5 block less its centre: 24 px, one below MIN_REGION_PX, holding
+        #: exactly one enclosed pixel. Placed in a corner the disc never meets.
+        mask[2:7, 2:7] = True
+        mask[4, 4] = False
+        twin = build_twin(self._mask_file(tmp_path, mask), 8_000)
+        assert twin.regions_dropped == 1, "the speck should fall below the floor"
+        assert twin.holes_found == 0

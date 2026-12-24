@@ -29,8 +29,32 @@ import type { RunMeta } from '@/types/provenance'
  */
 export type ScanState =
   | { status: 'none' }
-  | { status: 'no_mask'; runId: string }
-  | { status: 'ready'; runId: string }
+  | { status: 'no_mask'; runId: string; sourceUrl: string | null }
+  | {
+      status: 'ready'
+      runId: string
+      sourceUrl: string | null
+      /**
+       * Non-null by construction: `ready` *means* the segmenter wrote a mask,
+       * and that is the only reason the twin has anything to reconstruct. The
+       * type says so, so the twin never has to re-check what the state already
+       * promises.
+       */
+      maskUrl: string
+    }
+
+/**
+ * `sourceUrl` is a local object URL for the bytes the user chose, not a path
+ * the API will serve back. The twin shows it beside the reconstruction so a
+ * reader can check a generated boundary against the frame it came from, and it
+ * has to be the same bytes: a re-fetched copy would be a re-encode of the
+ * image, which is a different thing to be judging a boundary against.
+ *
+ * Its lifetime is owned by whichever panel created it. That panel publishes
+ * `{ status: 'none' }` before revoking, so no consumer is left holding a URL
+ * that has already been released -- the ordering is load-bearing, and
+ * `DiagnosticsPanel.pick` says so at the point where it matters.
+ */
 
 /** The run id of whatever was analysed, whether or not it produced a mask. */
 export function analysedRunId(scan: ScanState): string | null {

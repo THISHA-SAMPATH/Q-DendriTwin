@@ -7,15 +7,22 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Panel } from '@/components/ui/Panel'
 import { asPercent, NOT_MEASURED } from '@/types/quantity'
 import { Problem } from '@/components/ui/Problem'
+import { cn } from '@/lib/utils'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { StatusPill, type Status } from '@/components/ui/StatusPill'
 
 import { CurveTable } from './CurveTable'
 import { DetectorComparison } from './DetectorComparison'
+import { FederatedReplay } from './FederatedReplay'
 import { FederatedRound } from './FederatedRound'
 import { SessionControl } from './SessionControl'
-import { useFederatedRound, useKeyRateCurve, useQkdSession } from './queries'
+import {
+  useFederatedRound,
+  useKeyRateCurve,
+  useProgression,
+  useQkdSession,
+} from './queries'
 import { ATTACKS, type AttackId, type QkdSession } from './schemas'
 
 /**
@@ -81,6 +88,7 @@ export function SecurityPanel() {
   const session = useQkdSession()
   const curve = useKeyRateCurve()
   const round = useFederatedRound(eve)
+  const progression = useProgression(eve)
   const { publishRun } = useRun()
 
   const result = session.data?.data
@@ -137,7 +145,20 @@ export function SecurityPanel() {
           {session.isPending ? (
             <Skeleton className="h-28" />
           ) : result ? (
-            <>
+            /* The sweep marks the moment the gate fired, and only then. It is
+               keyed by the session's own figures so a repeat run replays it
+               rather than leaving a stale element that never animates again;
+               it runs once, lasts 400ms, and the global reduced-motion rule in
+               index.css collapses it for anyone who has asked for stillness.
+               The abort is also stated in words below and announced through
+               the live region above, so nothing depends on seeing it. */
+            <div
+              key={`${result.qber.value}-${result.keyRate.value}-${String(result.aborted)}`}
+              className={cn(
+                'relative flex flex-col gap-3',
+                result.aborted ? 'qdt-abort-sweep' : undefined,
+              )}
+            >
               <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
                 <div className="flex flex-col gap-0.5">
                   <span className="qdt-label text-[10px]">Secure key rate</span>
@@ -161,7 +182,7 @@ export function SecurityPanel() {
                   <code className="qdt-num text-[11px]">{result.abortReason}</code>
                 </p>
               ) : null}
-            </>
+            </div>
           ) : (
             <EmptyState
               icon={Shield}
@@ -249,6 +270,18 @@ export function SecurityPanel() {
             <Problem error={round.error} />
           ) : round.data ? (
             <FederatedRound round={round.data.data} eve={eve} onEveChange={setEve} />
+          ) : null}
+
+          {progression.isPending ? <Skeleton className="h-28" /> : null}
+          {progression.isError ? <Problem error={progression.error} /> : null}
+          {progression.data ? (
+            <FederatedReplay
+              // Keyed by condition: the two arms are different recordings, and
+              // resuming the attacked run at round 11 because the honest one
+              // happened to be there would compare nothing with nothing.
+              key={String(eve)}
+              progression={progression.data.data}
+            />
           ) : null}
         </section>
       </div>

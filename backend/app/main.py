@@ -30,10 +30,11 @@ from app.routers import session as session_router
 from app.routers import twin as twin_router
 from app.schemas.diagnostics import AnalysisData
 from app.schemas.meta import MetaResponse
-from app.schemas.screening import BenchmarkData, ScreeningData
+from app.schemas.screening import BenchmarkData, MoleculeData, ScreeningData
 from app.schemas.security import (
     AggregationRoundData,
     KeyRateCurveData,
+    ProgressionData,
     QKDSessionData,
 )
 from app.schemas.session import ReportData
@@ -160,8 +161,10 @@ RESPONSE_MODELS: tuple[type, ...] = (
     QKDSessionData,
     KeyRateCurveData,
     AggregationRoundData,
+    ProgressionData,
     ScreeningData,
     BenchmarkData,
+    MoleculeData,
     AnalysisData,
     TwinData,
     ReportData,

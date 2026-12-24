@@ -13,6 +13,7 @@ import { apiGet, query } from '@/lib/api'
 
 import {
   benchmarkEnvelope,
+  moleculeEnvelope,
   screeningEnvelope,
   type BackendId,
 } from './schemas'
@@ -35,6 +36,22 @@ export function useBenchmark() {
   return useQuery({
     queryKey: ['screening', 'benchmark'],
     queryFn: () => apiGet(`${BASE}/benchmark`, benchmarkEnvelope),
+    staleTime: Infinity,
+  })
+}
+
+/**
+ * The recorded structure of one compound.
+ *
+ * Fetched on selection rather than with the ranking: 25 structures is a
+ * quarter-megabyte of coordinates to draw one of them, and a reader who never
+ * opens a molecule should not pay for 25.
+ */
+export function useMolecule(cid: string | null) {
+  return useQuery({
+    queryKey: ['screening', 'molecule', cid],
+    queryFn: () => apiGet(`${BASE}/molecule/${cid}`, moleculeEnvelope),
+    enabled: cid !== null,
     staleTime: Infinity,
   })
 }

@@ -56,6 +56,56 @@ class ScoredCompoundData(QDTModel):
     )
 
 
+class MoleculeData(QDTModel):
+    """One recorded 3D structure, for drawing rather than for inference.
+
+    The split of provenance inside this model is the point of it. The atoms and
+    bonds come from the source dataset's SMILES and are not ours. The *positions*
+    are computed, and are labelled SIMULATED rather than derived: a conformer is
+    a model's answer to "what shape might this adopt", not a reading taken off a
+    molecule.
+    """
+
+    cid: str = Field(description="Identifier from the source assay record.")
+    smiles: str = Field(description="Structure as recorded in the source dataset.")
+    formula: str = Field(description="Molecular formula of the structure drawn.")
+    elements: list[str] = Field(
+        description="Element symbol per atom, heavy atoms only; hydrogens are omitted."
+    )
+    positions: list[list[float]] = Field(
+        description=(
+            "Atom coordinates in angstroms, one [x, y, z] per element. SIMULATED: "
+            "one low-energy conformer from an ETKDGv3 embedding relaxed with "
+            "MMFF94, not an experimentally determined structure. A molecule with "
+            "this many rotatable bonds occupies an ensemble of shapes in "
+            "solution; this is one member of it."
+        )
+    )
+    bonds: list[list[int]] = Field(
+        description=(
+            "Bonds as [atom index, atom index, order], where order 4 means "
+            "aromatic. From the source structure, not inferred from distances."
+        )
+    )
+    mmff_converged: bool = Field(
+        description=(
+            "Whether MMFF94 relaxation converged within its iteration budget. "
+            "False leaves a usable but less relaxed geometry, and is reported "
+            "rather than hidden."
+        )
+    )
+    descriptors: dict[str, Quantity] = Field(
+        description=(
+            "Computed physicochemical descriptors. Deterministic functions of "
+            "the structure, not measurements of the compound's behaviour, and "
+            "no evidence of activity in anything."
+        )
+    )
+    method: str = Field(description="How the coordinates were produced.")
+    rdkit_version: str = Field(description="The toolkit version that produced them.")
+    note: str = Field(description="What this structure is and is not.")
+
+
 class ScreeningData(QDTModel):
     """A ranked candidate list and how well the ranking actually did."""
 
