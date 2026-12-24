@@ -14,6 +14,7 @@ import pytest
 from PIL import Image
 
 from app.adapters.dendritic import DendriticModule, rule_holds
+from app.config import get_settings
 from app.errors import AdapterUnavailableError
 from modules.dendritic.checkpoint import load_checkpoint, save_checkpoint
 from modules.dendritic.dnm import DendriticNeuron, DNMConfig
@@ -23,7 +24,7 @@ from modules.dendritic.features import FEATURE_NAMES, N_FEATURES
 #: need it skip on a fresh clone rather than failing it.
 MODEL_DIR = Path(r"D:\qdt\models")
 checkpoint_only = pytest.mark.skipif(
-    not (MODEL_DIR / "dendritic_rules_v1.npz").exists(),
+    not (MODEL_DIR / get_settings().classifier_name).exists(),
     reason="dendritic checkpoint not trained",
 )
 
@@ -37,7 +38,7 @@ def trained_checkpoint(tmp_path: Path) -> Path:
     model.fit(x, y)
     return save_checkpoint(
         model,
-        tmp_path / "dendritic_rules_v1.npz",
+        tmp_path / get_settings().classifier_name,
         feature_names=FEATURE_NAMES,
         trained_on="synthetic-phantoms",
         metrics={"rule_fidelity": 0.95},

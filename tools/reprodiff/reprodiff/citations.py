@@ -93,6 +93,30 @@ class CitationResult:
         return f"  {mark}  {self.citation.document}: {self.detail}"
 
 
+#: Characters prose uses for a minus sign, mapped to the one Python prints.
+#: Without this, a negative figure written with a typographic minus could never
+#: match its own source and so could never be verified -- every negative result
+#: in a document was silently exempt from citation checking.
+_MINUS_SIGNS = {
+    "\u2212": "-",  # MINUS SIGN
+    "\u2012": "-",  # FIGURE DASH
+    "\u2013": "-",  # EN DASH
+    "\u2010": "-",  # HYPHEN
+    "\u2011": "-",  # NON-BREAKING HYPHEN
+}
+
+
+def _normalise_minus(text: str) -> str:
+    """Fold the dashes prose uses for a minus onto ASCII, for comparison only.
+
+    This widens what counts as a match; it never makes a wrong figure pass,
+    because the digits either appear or they do not.
+    """
+    for char, ascii_char in _MINUS_SIGNS.items():
+        text = text.replace(char, ascii_char)
+    return text
+
+
 def check(citation: Citation, root: Path) -> CitationResult:
     """Whether ``citation``'s document quotes the figure it claims to."""
     source = root / citation.source
@@ -118,8 +142,8 @@ def check(citation: Citation, root: Path) -> CitationResult:
     except ManifestError as exc:
         return CitationResult(citation, False, str(exc))
 
-    text = document.read_text(encoding="utf-8")
-    if expected in text:
+    text = _normalise_minus(document.read_text(encoding="utf-8"))
+    if _normalise_minus(expected) in text:
         return CitationResult(
             citation,
             True,

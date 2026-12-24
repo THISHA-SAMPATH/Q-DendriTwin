@@ -19,6 +19,7 @@ Run:
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -39,15 +40,26 @@ CANDIDATE_SEEDS = (0, 1, 2, 3, 4, 5, 6, 7)
 
 def main() -> None:
     results_dir = ROOT / "experiments" / "results"
-    ablation = json.loads((results_dir / "m3_busi_ablation.json").read_text(encoding="utf-8"))
+    # Defaults reproduce the committed run; the flags let a classifier be
+    # trained behind a different segmenter without overwriting the served
+    # one (ADR-0055). The classifier is calibrated on *that segmenter's*
+    # predicted masks, so these three must move together.
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, default=results_dir / "m3_busi_splits.json")
+    parser.add_argument("--ablation", type=Path, default=results_dir / "m3_busi_ablation.json")
+    parser.add_argument("--segmenter", type=Path, default=None)
+    parser.add_argument("--out", type=Path, default=MODEL_DIR / "dendritic_rules_v1.npz")
+    parser.add_argument("--result", type=Path, default=None)
+    args = parser.parse_args()
+    ablation = json.loads(args.ablation.read_text(encoding="utf-8"))
     calibration = ablation["calibration_predicted"]
 
     # Re-extract under condition C. Imported here so the module import cost is
     # paid once, and so this script states plainly which condition it uses.
     from m3_busi_ablation import extract, load_segmenter, scale
 
-    manifest = json.loads((results_dir / "m3_busi_splits.json").read_text(encoding="utf-8"))
-    segmenter, threshold = load_segmenter()
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    segmenter, threshold = load_segmenter(args.segmenter)
     if segmenter is None:
         msg = "no U-Net checkpoint; run experiments/m3_segment.py first"
         raise SystemExit(msg)
@@ -122,7 +134,7 @@ def main() -> None:
     }
     path = save_checkpoint(
         model,
-        MODEL_DIR / "dendritic_rules_v1.npz",
+        args.out,
         feature_names=FEATURE_NAMES,
         trained_on="busi-predicted-masks",
         metrics=metrics,
@@ -137,7 +149,7 @@ def main() -> None:
     )
     print(f"\nsaved {path} ({path.stat().st_size / 1024:.1f} KB)")
 
-    out = results_dir / "m3_busi_checkpoint.json"
+    out = args.result or results_dir / "m3_busi_checkpoint.json"
     out.write_text(
         json.dumps(
             {

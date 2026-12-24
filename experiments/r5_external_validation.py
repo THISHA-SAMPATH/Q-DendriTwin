@@ -40,6 +40,7 @@ Run (serving environment):
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import sys
@@ -76,6 +77,29 @@ BUSI_BASELINE = {
     "empty_predictions_on_lesions": 4,
     "empty_prediction_rate": 4 / 129,
 }
+
+
+def busi_baseline_from(path: Path) -> dict:
+    """Read the BUSI-internal figures this run is measured against.
+
+    Quoted from a result file rather than retyped, for the same reason the v1
+    constant above is: a baseline typed by hand is a baseline nobody can check.
+    Accepts the arm-result shape written by m3_segment.py (ADR-0054), where the
+    test block holds the means and the interval sits beside it.
+    """
+    body = json.loads(path.read_text(encoding="utf-8"))
+    test = body["test"]
+    n_lesion = int(test["n_lesion"])
+    empty = int(test["empty_predictions_on_lesions"])
+    return {
+        "dice_mean": float(test["dice_mean"]),
+        "dice_median": float(test["dice_median"]),
+        "dice_ci": [float(x) for x in body["test_dice_ci"]],
+        "n_lesion": n_lesion,
+        "empty_predictions_on_lesions": empty,
+        "empty_prediction_rate": empty / n_lesion,
+        "source": str(path),
+    }
 
 
 def load_grey(path: Path) -> np.ndarray:
@@ -141,17 +165,38 @@ def histogram(dices: list[float], out: Path, width: int = 760, height: int = 300
 
 
 def main() -> None:
+    # Defaults reproduce the committed v1 run exactly. The flags exist so the
+    # same test can be run against a retrained model without overwriting that
+    # result (ADR-0056); the threshold is deliberately NOT a flag, because
+    # re-tuning it on BUS-BRA would turn a held-out set into a development set.
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", type=Path, default=MODEL)
+    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument(
+        "--busi-baseline-file",
+        type=Path,
+        default=None,
+        help="arm result whose BUSI test figures this run is compared against",
+    )
+    args = parser.parse_args()
+    model_path = args.model
+    baseline = (
+        busi_baseline_from(args.busi_baseline_file)
+        if args.busi_baseline_file
+        else BUSI_BASELINE
+    )
+
     started = time.time()
-    if not MODEL.exists():
+    if not model_path.exists():
         raise SystemExit(
-            f"model not found at {MODEL}; export it with experiments/m3_onnx_export.py"
+            f"model not found at {model_path}; export it with experiments/m3_onnx_export.py"
         )
 
     meta = {
         r["ID"]: r
         for r in csv.DictReader((BRA_DIR / "bus_data.csv").open(encoding="utf-8-sig"))
     }
-    session = ort.InferenceSession(str(MODEL), providers=["CPUExecutionProvider"])
+    session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
     input_name = session.get_inputs()[0].name
 
     dices: list[float] = []
@@ -194,13 +239,13 @@ def main() -> None:
 
     overall = summarise(dices, "all")
     iou_interval = bootstrap_mean_interval(np.asarray(ious))
-    delta = overall["dice_mean"] - BUSI_BASELINE["dice_mean"]
+    delta = overall["dice_mean"] - baseline["dice_mean"]
 
     result = {
         "experiment": "r5_external_validation",
         "provenance": "measured",
         "question": "How does the BUSI-trained segmenter score on BUS-BRA, unseen?",
-        "model": MODEL.name,
+        "model": model_path.name,
         "threshold": THRESHOLD,
         "threshold_note": (
             "Selected on BUSI validation and carried over unchanged. Not tuned "
@@ -216,8 +261,8 @@ def main() -> None:
         #: The mechanism behind the headline drop. BUSI misses a lesion
         #: entirely on 3.1% of scans; this is the same model's rate on another
         #: centre's images. The failure is not gradual degradation.
-        "empty_prediction_rate_busi": round(BUSI_BASELINE["empty_prediction_rate"], 4),
-        "busi_baseline": BUSI_BASELINE,
+        "empty_prediction_rate_busi": round(baseline["empty_prediction_rate"], 4),
+        "busi_baseline": baseline,
         "delta_dice_vs_busi": round(delta, 4),
         "by_device": sorted(
             (summarise(v, k) for k, v in by_device.items()),
@@ -236,11 +281,11 @@ def main() -> None:
         "wall_clock_s": round(time.time() - started, 1),
     }
 
-    histogram(dices, OUT.parent / "r5_dice_distribution.png")
-    OUT.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    histogram(dices, args.out.with_name(args.out.stem + "_dice_distribution.png"))
+    args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     printable = {k: v for k, v in result.items() if k != "per_image"}
     print(json.dumps(printable, indent=2))
-    print(f"\nwrote {OUT}")
+    print(f"\nwrote {args.out}")
 
 
 if __name__ == "__main__":

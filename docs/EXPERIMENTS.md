@@ -141,20 +141,20 @@ Figures here are read from `experiments/results/*.json`, not retyped from prose.
 | 1.4 | rule fidelity ≥ 0.90 | **0.938**, uncapped (3 branches, 20 literals) | **PASS**, uncapped only |
 | 1.5 | ≤ 8 rules covering ≥ 80% | no cap satisfies 1.4 and 1.5 at once — see E8 | **FAIL** |
 | 1.6 | measure CPU latency, no target | 8.81 ms PyTorch, **2.46 ms** ONNX Runtime (3.48×) | **PASS** (measured) |
-| 1.7 | each compartment contributes | ablation run (`m3_busi_ablation.json`) | **not reconciled** — see E-sections |
+| 1.7 | each compartment contributes | the ablation that exists varies the *input* — shape features withheld, oracle vs predicted masks — not the dendritic model's compartments. It cannot answer this claim | **NOT TESTED** — the ablation tests a different thing |
 | 1.8 | ONNX parity < 1e-4 | **1.23e-5** max abs; 0 of 524,288 mask pixels disagree | **PASS** |
 
 ### Module 2 — Federated learning and simulated QKD
 
 | # | Target | Measured | Verdict |
 |---|---|---|---|
-| 2.1 | within an order of magnitude of Ma et al. (2005) | curve reproduced; key stops between **175–190 km** | **not reconciled** — no numerical comparison to the reference curve was recorded |
+| 2.1 | within an order of magnitude of Ma et al. (2005) | curve reproduced; key stops between **175–190 km**. A numerical comparison needs the reference curve digitised from the published figure, which was not done and is not guessed at here | **NOT TESTED** — no reference values were obtained |
 | 2.2 | IR drives QBER → 0.25 ± 0.01 | **0.2575** ± 0.0012 over 200 sessions | **PASS** |
 | 2.3 | PNS detected with no QBER rise | PNS QBER **0.015036**, honest channel **0.015036** — identical to six figures; decoy criterion aborts **100%**, QBER rule **0%** | **PASS** |
 | 2.4 | key-rate criterion aborts 100% | **1.00** under the key-rate test | **PASS** |
-| 2.5 | vacuum yield = dark-count rate | — | **not reconciled** |
-| 2.6 | federated ≥ 90% of centralised | cost of federation **−0.0125 AUC** (the claim was written in Dice; the experiment reports AUC) | **not reconciled** — target and measurement are in different units |
-| 2.7 | peak RSS below 3.0 GB | — | **not reconciled** |
+| 2.5 | vacuum yield = dark-count rate | tested analytically over 5 configurations (E9): `yield_n(0)` returns Y₀ bit-for-bit; `gain(0)` agrees to 1.1e-16 absolute, a cancellation residue from `y0 + 1 − exp(−ηµ)` | **PASS** |
+| 2.6 | federated ≥ 90% of centralised | cost of federation **−0.0125 AUC**. The claim was written in Dice and the experiment reports AUC, and the two do not convert: Dice is a region-overlap score on a mask, AUC is a ranking score on a label. The claim as written cannot be evaluated by this experiment | **NOT TESTED** — unevaluable as written, not merely unreconciled |
+| 2.7 | peak RSS below 3.0 GB | **0.030 GB** peak working set during a 4,000,000-pulse decoy-state session (E9). Covers the serving process only: the training environment loads torch and is not measured here, and the browser is not counted | **PASS** |
 | 2.8 | AES-256-GCM round-trips bit-exactly | asserted in the test suite | **PASS** |
 
 ### Module 3 — Molecular screener
@@ -186,13 +186,48 @@ never updated to say so.
 | # | Target | Measured | Verdict |
 |---|---|---|---|
 | 5.1 | measure per-scan path latency | 111 ms inference recorded per run | **PASS** (measured) |
-| 5.2 | `scripts/reproduce_all.ps1` completes green | the script does not exist | **NOT TESTED** |
+| 5.2 | a one-command reproduction completes green | `scripts/reproduce.ps1` (not `reproduce_all.ps1`) re-runs 5 experiments, diffs every field against the committed results and checks 13 cited figures; exits 0 | **PASS** (ADR-0051) |
+| 5.3 | BUS-BRA shares no image with BUSI before it is used as a test set | 10 of 1,462,500 pairs flagged by perceptual hash; none survived correlation calibration or visual inspection | **PASS** (ADR-0046) |
+| 5.4 | the external drop is a harder sample, not a worse model | BUS-BRA lesions are *larger* (median area 0.0621 vs 0.0547) and the model still fails more within matched size strata | **FAIL** — it is a genuine generalisation failure (ADR-0048) |
+| 5.5 | this project's deduplication agrees with the published manual audit of BUSI | against the 2023 audit, `dct-phash-64` at threshold 6 scores **100.0%** precision and 91.3% recall; it misses 30 of the 346 images the audit places in a duplicate group | **FAIL** — it agrees on what it finds, and does not find everything (ADR-0053) |
+| 5.6 | the group-aware split keeps every duplicate off the train/test boundary | three audit duplicate groups span train and test, affecting **1.9%** of the test set, because the phash groups that defined the split never contained those pairs | **FAIL** — residual leakage, reported rather than re-split (ADR-0053) |
+| 5.7 | the defects published in 2023 can be located in this project's own files | all 780 names join; Table 3 of the letter is reproduced cell by cell, leaving **529** images; **70** axilla frames, 52 of them in training | **PASS** (ADR-0053) |
+
+| 5.8 | training on the audit's clean subset beats training on the same number of unfiltered images | paired on 105 shared test images: Dice **0.6912** clean against **0.6582** control, difference +0.0329 [+0.0046, +0.0648], Wilcoxon p = 0.030 | **PASS** — real, and small (ADR-0054) |
+| 5.9 | the served checkpoint can be compared against the retrained arms | it trained on 64 of the 105 shared test images; the comparison is refused by the tool rather than reported | **FAIL** — contaminated reference, not a control (ADR-0054) |
+| 5.10 | retraining the whole pipeline on the clean subset improves what the application serves | the v2 classifier reached **0.890** [0.824, 0.945] accuracy and ROC AUC 0.954 on the 91 lesion-bearing scans of a genuinely held-out set, where v1 reached 0.806 [0.736, 0.876] on a test set partly made of its own training images, with **two** rules at uncapped fidelity **1.000** against v1's one at 0.938 — and then transferred worse, and was withdrawn | **FAIL** — the internal gain was real and did not improve what is served (ADR-0055, reversed by ADR-0057) |
+| 5.12 | the clean-subset model transfers to another centre at least as well as the model it replaced | paired over the same 1,875 BUS-BRA images at an unchanged threshold: external Dice **0.5145** against **0.5777**, difference **−0.0632** [−0.0756, −0.0506], Wilcoxon p < 1e-6, 1,051 of 1,875 worse | **FAIL** — the served model is the worse of the two externally (ADR-0056) |
+| 5.13 | the gain from removing the dataset's published defects survives a change of centre | at matched training-set size, clean minus control is **−0.1020** [−0.1138, −0.0903] externally against **+0.0329** on held-out BUSI; the lesion is missed outright on **14.83%** of external scans against the control's **4.69%** | **FAIL** — the sign reverses and the magnitude triples (ADR-0056) |
+| 5.11 | cleaning the training data reduces false lesions on healthy scans | the served model returns **8 of 14** normal scans clean, against v1's 16 of 26; mean false-positive area fell from 1.05% to 0.20% of the frame, but the rate of inventing a mask at all did not improve | **FAIL** — overlap improved and the abstain failure did not (ADR-0055) |
 
 ### Tally
 
-**16 PASS · 4 FAIL · 5 not reconciled · 2 NOT TESTED**, of **27** registered
+**22 PASS · 13 FAIL · 0 not reconciled · 4 NOT TESTED**, of **39** registered
 claims. A test asserts these five numbers against the rows above, because the
 first version of this line was counted by hand and was wrong.
+
+It was wrong a second time, and more instructively. Claims 1.2b, 5.3 and 5.4
+were registered in December 2026 when the external validation was designed, not
+at the start of the project, and the pattern that counts these rows read ids as
+`digits.digits` — so **1.2b was silently skipped and the line under-reported
+FAIL by one while the test went on passing**. A check that cannot see a row is
+indistinguishable from a check that approves of it. The pattern now accepts a
+letter suffix.
+
+Three rows here postdate their own measurement in the sense that they were
+registered once the external-validation work was scoped. That is weaker than
+pre-registration and is marked as such rather than presented as the same thing.
+
+**`not reconciled` is now empty, and that is not the same as everything being
+answered.** Five rows carried it as a standing excuse. Two were measurable and
+had simply never been run — 2.5 and 2.7, resolved in E9 for the cost of one
+script, which is the least flattering way a register entry can be closed. Three
+were not resolvable and are now **NOT TESTED** with the reason stated: 1.7's
+ablation varies the input rather than the model's compartments, 2.1 needs
+reference values nobody digitised, and 2.6 is written in Dice against an
+experiment that reports AUC, which do not convert. A claim that cannot be
+evaluated as written is a flaw in the claim, and saying so is worth more than
+an em dash.
 
 The four FAIL rows are **1.2, 1.3, 1.5 and 3.3** — and they are not scattered
 misses. They are the claims carrying the blueprint's central premises: that the
@@ -1306,22 +1341,31 @@ Reproduce: `python experiments/m5_screen.py` → `results/m5_screen.json`
 
 ## R4–R6 — External validation, and its prior art
 
-| id | claim | measured | verdict |
-|---|---|---|---|
-| R4 | BUS-BRA shares no image with BUSI | 10 of 1,462,500 pairs flagged by dHash; none survived NCC calibration or visual inspection | **PASS** — disjoint |
-| R5 | A BUSI-trained segmenter transfers | Dice 0.578 [0.562, 0.593] against 0.718 [0.665, 0.764]; lesion missed entirely on 11.3% against 3.1% | **FAIL** — it does not |
-| R6 | The drop is a harder sample, not a worse model | BUS-BRA lesions are *larger* (median area 0.0621 vs 0.0547) and failure is higher within matched strata | **FAIL** — genuine generalisation failure |
+These three are registered claims **1.2b, 5.3 and 5.4**, and their verdicts
+live in the Outcome reconciliation section with every other claim -- not here.
+A second verdict table is how a document comes to disagree with itself: this
+section's first version carried its own PASS/FAIL column, which sat outside
+the tally and was counted by nothing.
+
+| id | claim | where its verdict is |
+|---|---|---|
+| R4 | BUS-BRA shares no image with BUSI | claim 5.3 |
+| R5 | a BUSI-trained segmenter transfers | claim 1.2b |
+| R6 | the drop is a harder sample, not a worse model | claim 5.4 |
 
 ### Prior art, searched after the fact (ADR-0049)
 
 The search that should have preceded these experiments, run before presenting
 them. **All three results are replications.**
 
-- BUSI duplication, including **the same eight cross-class lesion groups**, is
-  documented on the public dataset card
-  ([MedOtter/BUSI](https://huggingface.co/datasets/MedOtter/BUSI), ~235
-  duplicates / ~19%). A separate curation removed 330 to build a 450-image
-  Curated BUSI
+- BUSI duplication is documented in a **peer-reviewed letter in the same
+  journal as the dataset**: [Pawłowska, Karwat & Żołek, Data in Brief 2023;48:109247](https://pmc.ncbi.nlm.nih.gov/articles/PMC10293973/).
+  It reports 155 copies (19%) and **the same eight benign–malignant cross-class
+  cases** this project measured independently — plus 70 axilla frames and at
+  least 19 questionable labels, which this project did **not** find and has not
+  excluded (ADR-0052). The dataset card
+  ([MedOtter/BUSI](https://huggingface.co/datasets/MedOtter/BUSI)) cites it; a
+  separate curation removed 330 images to build a 450-image Curated BUSI
   ([caumente/multi_task_breast_cancer](https://github.com/caumente/multi_task_breast_cancer)).
 - Duplicate leakage inflating BUSI **segmentation** Dice — 0.7512 full against
   0.7144–0.7211 deduplicated — is reported in

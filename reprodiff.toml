@@ -20,6 +20,9 @@ ignore = [
     "latency_ms",
     "latency_ms_single_scan",
     "file_size_kb",
+    "peak_working_set_gb",
+    "headroom_gb",
+    "seconds",
 ]
 
 # ---------------------------------------------------------------------------
@@ -39,6 +42,13 @@ command = ["D:/qdt/envs/qdt-serve/Scripts/python.exe", "experiments/m4_eve_detec
 produces = "experiments/results/m4_eve_detection.json"
 tags = ["fast"]
 estimated_minutes = 0.1
+
+[[experiment]]
+name = "e9_unreconciled_claims"
+command = ["D:/qdt/envs/qdt-serve/Scripts/python.exe", "experiments/e9_unreconciled_claims.py"]
+produces = "experiments/results/e9_unreconciled_claims.json"
+tags = ["fast"]
+estimated_minutes = 0.3
 
 [[experiment]]
 name = "r4_dataset_overlap"
@@ -66,6 +76,38 @@ estimated_minutes = 0.6
 # from. A number here that stops matching means either the prose is stale or
 # the experiment changed -- both of which a reader would otherwise never see.
 # ---------------------------------------------------------------------------
+
+[[experiment]]
+name = "e10_busi_defect_mapping"
+command = ["D:/qdt/envs/qdt-serve/Scripts/python.exe", "-I", "experiments/e10_busi_defect_mapping.py"]
+produces = "experiments/results/e10_busi_defect_mapping.json"
+tags = ["fast"]
+estimated_minutes = 0.1
+# Needs the audit CSV from Mendeley 10.17632/k8t3gnx9h6.1 at
+# D:/qdt/datasets/busi_defects/. Like the datasets, it lives outside the repo.
+
+[[experiment]]
+name = "e11_clean_split"
+command = ["D:/qdt/envs/qdt-train/Scripts/python.exe", "-I", "experiments/e11_clean_split.py"]
+produces = "experiments/results/e11_clean_split_summary.json"
+tags = ["fast"]
+estimated_minutes = 0.2
+
+[[experiment]]
+name = "e12_clean_vs_dirty"
+command = [
+    "D:/qdt/envs/qdt-train/Scripts/python.exe",
+    "experiments/e12_clean_vs_dirty.py",
+    "--arm", "served=D:/qdt/models/unet_busi_v1.pt=experiments/results/m3_busi_splits.json",
+    "--arm", "clean=D:/qdt/models/arms/unet_clean.pt=experiments/results/e11_clean_split.json",
+    "--arm", "control=D:/qdt/models/arms/unet_control.pt=experiments/results/e11_control_split.json",
+]
+produces = "experiments/results/e12_clean_vs_dirty.json"
+# Needs the two arm checkpoints in D:/qdt/models/arms/, which are produced by
+# m3_segment.py with --manifest and --checkpoint (ADR-0054). Like the served
+# checkpoint, they live outside the repository.
+tags = ["train"]
+estimated_minutes = 1.0
 
 [[citation]]
 document = "README.md"
@@ -144,3 +186,238 @@ document = "docs/EXPERIMENTS.md"
 source = "experiments/results/r6_failure_analysis.json"
 path = "counts.busbra_images"
 display = "{:,}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/m3_segmentation.json"
+path = "test.normal_predicted_clean"
+display = "{}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/m3_segmentation.json"
+path = "test.n_normal"
+display = "{}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/m3_segmentation.json"
+path = "test.normal_false_positive_area_mean"
+display = "{:.2%}"
+
+# --- e10: BUSI's published defects mapped onto our own files (ADR-0053) ---
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/e10_busi_defect_mapping.json"
+path = "disjoint_as_published.axilla.train"
+display = "{}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/e10_busi_defect_mapping.json"
+path = "phash_vs_manual_audit.recall_of_audit"
+display = "{:.1%}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/e10_busi_defect_mapping.json"
+path = "residual_leakage.spanning_train_and_test"
+display = "{}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/e10_busi_defect_mapping.json"
+path = "if_the_audit_were_applied.train_images_surviving_fraction"
+display = "{:.1%}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e10_busi_defect_mapping.json"
+path = "disjoint_as_published.axilla.n"
+display = "{}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e10_busi_defect_mapping.json"
+path = "parse.images_remaining_after_removal"
+display = "{}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e10_busi_defect_mapping.json"
+path = "phash_vs_manual_audit.precision_against_audit"
+display = "{:.1%}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e10_busi_defect_mapping.json"
+path = "residual_leakage.fraction_of_test_set_affected"
+display = "{:.1%}"
+
+# --- e11/e12: retraining on the audit's clean subset (ADR-0054) ---
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/e12_clean_vs_dirty.json"
+path = "comparisons.clean_minus_control.mean_difference"
+display = "{:+.4f}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/e12_clean_vs_dirty.json"
+path = "comparisons.clean_minus_control.wilcoxon_p"
+display = "{:.3f}"
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/e12_clean_vs_dirty.json"
+path = "arms.served.test_images_seen_in_training"
+display = "{}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e12_clean_vs_dirty.json"
+path = "arms.clean.dice_mean"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e12_clean_vs_dirty.json"
+path = "arms.control.dice_mean"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e11_clean_split_summary.json"
+path = "control.defective_images_in_train"
+display = "{}"
+
+[[experiment]]
+name = "e13_ablation_v2"
+# The condition-C calibration behind the served segmenter (ADR-0055). Tagged
+# train: it needs the clean arm's checkpoint, which lives outside the repo.
+command = [
+    "D:/qdt/envs/qdt-train/Scripts/python.exe",
+    "experiments/m3_busi_ablation.py",
+    "--manifest", "experiments/results/e11_clean_split.json",
+    "--checkpoint", "D:/qdt/models/arms/unet_clean.pt",
+    "--out", "experiments/results/e13_ablation_v2.json",
+]
+produces = "experiments/results/e13_ablation_v2.json"
+tags = ["train"]
+estimated_minutes = 2.0
+
+[[experiment]]
+name = "e13_classifier_v2"
+# The served classifier, trained on the served segmenter's own predicted masks.
+# These two must run in order: the classifier reads the ablation's calibration.
+command = [
+    "D:/qdt/envs/qdt-train/Scripts/python.exe",
+    "experiments/m3_busi_checkpoint.py",
+    "--manifest", "experiments/results/e11_clean_split.json",
+    "--ablation", "experiments/results/e13_ablation_v2.json",
+    "--segmenter", "D:/qdt/models/arms/unet_clean.pt",
+    "--out", "D:/qdt/models/dendritic_rules_v2.npz",
+    "--result", "experiments/results/e13_classifier_v2.json",
+]
+produces = "experiments/results/e13_classifier_v2.json"
+tags = ["train"]
+estimated_minutes = 3.0
+
+[[citation]]
+document = "README.md"
+source = "experiments/results/e13_classifier_v2.json"
+path = "metrics.test_accuracy"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e13_classifier_v2.json"
+path = "metrics.test_roc_auc"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e13_classifier_v2.json"
+path = "metrics.rule_fidelity_uncapped"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e13_classifier_v2.json"
+path = "metrics.n_test"
+display = "{:d}"
+
+[[experiment]]
+name = "e14_external_v2"
+# The external test ADR-0055 left unrun. Same script and threshold as the v1
+# run; only the checkpoint and the output path differ (ADR-0056).
+command = [
+    "D:/qdt/envs/qdt-train/Scripts/python.exe",
+    "experiments/r5_external_validation.py",
+    "--model", "D:/qdt/models/unet_busi_v2.onnx",
+    "--out", "experiments/results/e14_external_v2.json",
+    "--busi-baseline-file", "experiments/results/e11_arm_clean.json",
+]
+produces = "experiments/results/e14_external_v2.json"
+tags = ["train"]
+estimated_minutes = 0.6
+
+[[experiment]]
+name = "e14_external_control"
+# The size-matched control on the same external images. Without this arm the
+# clean-vs-v1 difference cannot be attributed to cleanliness rather than size.
+command = [
+    "D:/qdt/envs/qdt-train/Scripts/python.exe",
+    "experiments/r5_external_validation.py",
+    "--model", "D:/qdt/models/arms/unet_control.onnx",
+    "--out", "experiments/results/e14_external_control.json",
+    "--busi-baseline-file", "experiments/results/e11_arm_control.json",
+]
+produces = "experiments/results/e14_external_control.json"
+tags = ["train"]
+estimated_minutes = 0.6
+
+[[experiment]]
+name = "e14_external_clean_vs_control"
+# The controlled contrast: same training-set size, same held-out images, one
+# filtered and one not. This is the claim in ADR-0056.
+command = [
+    "D:/qdt/envs/qdt-train/Scripts/python.exe",
+    "experiments/e14_external_v1_vs_v2.py",
+    "--v1", "experiments/results/e14_external_control.json",
+    "--v2", "experiments/results/e14_external_v2.json",
+    "--out", "experiments/results/e14_external_clean_vs_control.json",
+]
+produces = "experiments/results/e14_external_clean_vs_control.json"
+tags = ["fast"]
+estimated_minutes = 0.2
+
+[[experiment]]
+name = "e14_external_v1_vs_v2"
+command = [
+    "D:/qdt/envs/qdt-train/Scripts/python.exe",
+    "experiments/e14_external_v1_vs_v2.py",
+]
+produces = "experiments/results/e14_external_v1_vs_v2.json"
+tags = ["fast"]
+estimated_minutes = 0.2
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e14_external_clean_vs_control.json"
+path = "v2_minus_v1.dice_mean_difference"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e14_external_v1_vs_v2.json"
+path = "v2_minus_v1.dice_mean_difference"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e14_external_v2.json"
+path = "overall.dice_mean"
+display = "{:.4f}"

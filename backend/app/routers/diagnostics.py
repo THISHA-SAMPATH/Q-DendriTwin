@@ -46,10 +46,21 @@ MASK_NAME = "mask.png"
 
 NOTE = (
     "Research demonstration, not a diagnostic device. The segmenter and classifier "
-    "were trained on 389 images from one public dataset (BUSI) collected at a single "
-    "centre, and have never been evaluated on another. A per-image confidence is the "
-    "model's output for one scan, not a probability that the finding is correct; read "
-    "it against the held-out figures reported alongside it."
+    "were trained on 389 images from one public dataset (BUSI) collected at a "
+    "single centre, on a dataset whose defects were published in 2023 -- 155 "
+    "duplicates, 70 frames of axilla rather than breast, 19 questionable class "
+    "labels -- none of which are excluded from this model's training data. "
+    "Held-out accuracy was 0.806 [0.736, 0.876] on 129 scans, and that figure "
+    "is flattered: 3 duplicate groups straddle this split, so 1.9% of the test "
+    "set has a near-copy in training. EXTERNALLY VALIDATED AND IT DID NOT HOLD: "
+    "on 1,875 scans from BUS-BRA (different country, four scanners) mean Dice "
+    "fell from 0.718 to 0.578 and the lesion was missed entirely on 11.3% of "
+    "them. A model trained on the cleaned subset was tried in place of this one "
+    "and withdrawn -- it scored higher on held-out BUSI and lower on BUS-BRA "
+    "(0.5145), so the cleaner model generalised worse, not better. Treat every "
+    "figure above as single-centre and provisional. A per-image confidence is "
+    "the model's output for one scan, not a probability that the finding is "
+    "correct."
 )
 
 FEATURE_SCALING = (

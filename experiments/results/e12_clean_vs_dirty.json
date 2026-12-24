@@ -1,0 +1,97 @@
+{
+  "experiment": "e12_clean_vs_dirty",
+  "provenance": "measured",
+  "question": "Does training on the audit's clean subset produce a better segmenter than training on the same number of unfiltered images?",
+  "design": {
+    "shared_test_images": 105,
+    "test_set": "experiments\\results\\e11_clean_split.json",
+    "pairing": "per image, same test set for every arm",
+    "confound_controlled": "training-set size: clean and control are identical in count, so a difference between them is about which images, not how many",
+    "served_is_not_a_control": "the served checkpoint trained on more images and on some near-duplicates of this test set; it is reported for context"
+  },
+  "arms": {
+    "served": {
+      "checkpoint": "D:/qdt/models/unet_busi_v1.pt",
+      "trained_on": "busi-deduplicated-train-split",
+      "train_manifest": "experiments/results/m3_busi_splits.json",
+      "test_images_seen_in_training": 64,
+      "held_out": false,
+      "threshold": 0.6,
+      "n_lesion": 91,
+      "n_normal": 14,
+      "dice_mean": 0.7859311375143028,
+      "dice_median": 0.8712871287128713,
+      "iou_mean": 0.6860282992992696,
+      "hd95_median_px": 6.925922260119031,
+      "hd95_defined_on": "91/91",
+      "empty_predictions_on_lesions": 0,
+      "normal_false_positive_area_mean": 0.004241943359375,
+      "normal_predicted_clean": "8/14",
+      "dice_ci": [
+        0.7414666309570306,
+        0.8266558840903709
+      ]
+    },
+    "clean": {
+      "checkpoint": "D:/qdt/models/arms/unet_clean.pt",
+      "trained_on": "busi-clean-529-subset",
+      "train_manifest": "experiments/results/e11_clean_split.json",
+      "test_images_seen_in_training": 0,
+      "held_out": true,
+      "threshold": 0.6,
+      "n_lesion": 91,
+      "n_normal": 14,
+      "dice_mean": 0.6911505528400799,
+      "dice_median": 0.7706108500640751,
+      "iou_mean": 0.5850400605259959,
+      "hd95_median_px": 15.996777564943134,
+      "hd95_defined_on": "89/91",
+      "empty_predictions_on_lesions": 2,
+      "normal_false_positive_area_mean": 0.002049037388392857,
+      "normal_predicted_clean": "8/14",
+      "dice_ci": [
+        0.6335907990561828,
+        0.7447044795346295
+      ]
+    },
+    "control": {
+      "checkpoint": "D:/qdt/models/arms/unet_control.pt",
+      "trained_on": "busi-unfiltered-size-matched-control",
+      "train_manifest": "experiments/results/e11_control_split.json",
+      "test_images_seen_in_training": 0,
+      "held_out": true,
+      "threshold": 0.6,
+      "n_lesion": 91,
+      "n_normal": 14,
+      "dice_mean": 0.6582343286738097,
+      "dice_median": 0.7307098765432098,
+      "iou_mean": 0.5468748102744884,
+      "hd95_median_px": 21.70277328159277,
+      "hd95_defined_on": "90/91",
+      "empty_predictions_on_lesions": 1,
+      "normal_false_positive_area_mean": 0.0035792759486607145,
+      "normal_predicted_clean": "7/14",
+      "dice_ci": [
+        0.598028638925784,
+        0.7136338739789669
+      ]
+    }
+  },
+  "comparisons": {
+    "clean_minus_control": {
+      "mean_difference": 0.03291622416627007,
+      "ci95": [
+        0.0045744733278665775,
+        0.06482777158179309
+      ],
+      "wilcoxon_p": 0.03008716839800376,
+      "n_pairs": 91,
+      "better": 53,
+      "worse": 35,
+      "tied": 3
+    }
+  },
+  "refused_comparisons": {
+    "served": "trained on 64 of the 105 test images; its score is memorisation and no comparison against it is meaningful"
+  }
+}

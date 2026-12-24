@@ -14,6 +14,7 @@ Run:
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -44,7 +45,21 @@ PARITY_TOLERANCE = 1e-4
 
 
 def main() -> None:
-    payload = torch.load(CHECKPOINT, map_location="cpu", weights_only=False)
+    # Arguments default to the v1 artefacts, so running this with no flags is
+    # exactly what it always did. They exist so a second model can be exported
+    # without overwriting the one the application serves (ADR-0055).
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkpoint", type=Path, default=CHECKPOINT)
+    parser.add_argument("--onnx", type=Path, default=ONNX_PATH)
+    parser.add_argument("--model-name", default="unet_busi_v1")
+    parser.add_argument(
+        "--result",
+        type=Path,
+        default=None,
+        help="where to write the parity/latency record; defaults to the v1 one",
+    )
+    args = parser.parse_args()
+    payload = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     model = build_unet(
         UNetConfig(base_width=payload["config"]["base_width"], depth=payload["config"]["depth"])
     )
@@ -56,16 +71,16 @@ def main() -> None:
     torch.onnx.export(
         model,
         (dummy,),
-        str(ONNX_PATH),
+        str(args.onnx),
         input_names=["scan"],
         output_names=["logits"],
         dynamic_axes={"scan": {0: "batch"}, "logits": {0: "batch"}},
         opset_version=17,
         dynamo=False,
     )
-    print(f"exported {ONNX_PATH}")
+    print(f"exported {args.onnx}")
 
-    session = ort.InferenceSession(str(ONNX_PATH), providers=["CPUExecutionProvider"])
+    session = ort.InferenceSession(str(args.onnx), providers=["CPUExecutionProvider"])
 
     # Parity on real images, not on noise: BatchNorm in eval mode and the
     # transposed convolutions are where exports usually diverge, and both are
@@ -130,8 +145,8 @@ def main() -> None:
         session.run(["logits"], {"scan": single})
     onnx_ms = (time.perf_counter() - start) / 30 * 1000
 
-    checkpoint_kb = CHECKPOINT.stat().st_size / 1024
-    onnx_kb = ONNX_PATH.stat().st_size / 1024
+    checkpoint_kb = args.checkpoint.stat().st_size / 1024
+    onnx_kb = args.onnx.stat().st_size / 1024
 
     print("\nlatency, single 128x128 scan, 4 CPU threads:")
     print(f"  PyTorch       {torch_ms:6.1f} ms")
@@ -169,7 +184,7 @@ def main() -> None:
     # here: hard-coding 0.5 in the adapter would silently discard the value
     # chosen on the validation set and change every mask it produces.
     sidecar = {
-        "model": "unet_busi_v1",
+        "model": args.model_name,
         "threshold": threshold,
         "input_size": INPUT_SIZE,
         "trained_on": payload["trained_on"],
@@ -183,10 +198,10 @@ def main() -> None:
             "Not clinically validated. Masks are predictions, not annotations."
         ),
     }
-    ONNX_PATH.with_suffix(".json").write_text(json.dumps(sidecar, indent=2), encoding="utf-8")
-    print(f"wrote {ONNX_PATH.with_suffix('.json')}")
+    args.onnx.with_suffix(".json").write_text(json.dumps(sidecar, indent=2), encoding="utf-8")
+    print(f"wrote {args.onnx.with_suffix('.json')}")
 
-    out = ROOT / "experiments" / "results" / "m3_onnx.json"
+    out = args.result or ROOT / "experiments" / "results" / "m3_onnx.json"
     out.write_text(json.dumps(result, indent=2))
     print(f"\nwrote {out}")
 

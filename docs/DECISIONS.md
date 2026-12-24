@@ -2484,3 +2484,579 @@ experiments reproduce, 13 of 13 cited figures hold, and the negative control
   a to-do that can be quietly closed.
 * The package is self-contained and can be lifted into its own repository
   without touching this one.
+
+---
+
+## ADR-0052 — BUSI's licence resolves, and a published letter lists defects this project never accounted for
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+Two open items were closed by one search: the BUSI licence, unverified at the
+publisher since ADR-0034, and the question of who else had found the
+duplication. Both answers arrived together, and the second is far more
+consequential than the first.
+
+### The licence resolves
+
+The BUSI data article — Al-Dhabyani, Gomaa, Khaled & Fahmy, *Dataset of breast
+ultrasound images*, Data in Brief 2020;28:104863, DOI
+10.1016/j.dib.2019.104863 — is published open access by Elsevier **under CC BY
+4.0**, stated in the article's own header. ADR-0034 refused to assert this from
+memory, which was correct; it is now verified at the publisher rather than at a
+mirror.
+
+**The mirrors disagree with each other and with the publisher.** The Kaggle
+copy is labelled CC0 / public domain; the Hugging Face copy this project uses
+is labelled CC BY 4.0. A mirror's label is not a licence. The publisher's terms
+govern, so **CC BY 4.0 with attribution** is the position, and the open item in
+`PROJECT_STATUS.md` is closed on that basis.
+
+### The letter, which matters more
+
+[Pawłowska A, Karwat P, Żołek N. *Letter to the Editor. Re: Dataset of breast
+ultrasound images…* Data in Brief 2023;48:109247](https://pmc.ncbi.nlm.nih.gov/articles/PMC10293973/)
+(DOI 10.1016/j.dib.2023.109247, PMID 37383756) audits BUSI image by image. It
+is the primary source for the duplication finding — ADR-0049 cited only a
+dataset card, which cites this. **Sixth prior-art hit; ADR-0050's conclusion
+stands and hardens.**
+
+It reports, in the collection of 780:
+
+| defect | count | share |
+|---|---|---|
+| copies of other images | **155** | 19% |
+| **axilla, not breast** | **70** | >8% |
+| questionable class label | at least 19 | >2% |
+| containing a biopsy needle | at least 7 | — |
+| carrying text, overlay, measurement, doppler or pictogram marks | 529 affected rows tabulated | — |
+
+It also reports **eight benign–malignant cross-class cases** — the figure this
+project measured independently as "8 groups span classes" — and visible
+disagreement between the ground-truth masks of images that are copies of each
+other. Its conclusion: removing the listed inaccuracies leaves **at most 529
+images**, and **399** once annotated images are excluded too.
+
+### What this costs this project
+
+Three of those defects were never accounted for here, and the first is not
+cosmetic:
+
+1. **70 axilla images.** The segmenter and the classifier were trained and
+   evaluated on a dataset in which more than 8% of frames are **not breast
+   tissue**. Every Module 1 figure in this repository — Dice 0.718, the
+   external 0.578, the dendritic comparison, the rule fidelity — was computed
+   over data containing them. None of those numbers is retracted, because the
+   letter does not make them wrong; it makes them figures about a dirtier
+   dataset than this project said it was using.
+2. **At least 19 questionable labels**, in a classification task whose measured
+   accuracy is 0.806 against a 0.674 base rate. Nineteen of 780 is inside the
+   margin this project reports.
+3. **Mask disagreement between duplicate pairs**, which bears directly on the
+   deduplication work: the project treated a duplicate group as one lesion with
+   one truth, and the letter shows the truths within a group differ.
+
+This project's own deduplication measured 174 redundant of 780 (22.3%) by
+perceptual hash against the letter's 155 (19%) by geometric-transform matching.
+Different methods, same order, and the letter's is the more careful.
+
+### Decision
+
+* **Document the defects; do not quietly re-run.** Re-training on the letter's
+  529- or 399-image subset would change every Module 1 figure in this
+  repository and every document that quotes one. That is a real piece of work,
+  it is scoped in `PROJECT_STATUS.md`, and it is **not** done. Claiming the
+  current numbers were computed on clean data would be the fabrication; saying
+  which defects they contain is the honest alternative available today.
+* **Cite the letter as the primary source** for the duplication finding in
+  `docs/EXPERIMENTS.md` and ADR-0049, in place of the dataset card.
+* **Record what has not been checked**: the letter's supplementary CSV
+  (Mendeley Data, DOI 10.17632/k8t3gnx9h6.1) maps every flagged image to its
+  original filename. It has not been downloaded, so this project cannot
+  currently say which of its own 780 files are the 70 axilla frames, and
+  therefore cannot quantify their effect. That is the next step, not a
+  conclusion.
+
+### Consequences
+
+* `docs/DATA_PROVENANCE.md` and the API's own note must stop implying the
+  dataset is merely small and single-centre. It is also **known-dirty, in
+  print, since 2023**.
+* The honest framing of this project's deduplication work weakens again: it
+  independently reproduced part of a published audit it had not read, using a
+  blunter method, and missed the defects that audit considered worth listing
+  alongside the duplicates.
+* **Searching before measuring would have found this letter in one query.** It
+  is linked from the dataset card the project already used. That is the third
+  distinct occasion this lesson has been recorded (ADR-0037, ADR-0049,
+  ADR-0050) and the first on which it cost the project a data-quality problem
+  rather than only a novelty claim.
+
+---
+
+## ADR-0053 — The published defects mapped onto our own files, and the residual leakage that found
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+ADR-0052 recorded that BUSI carries defects published in 2023 and that none of
+them were excluded here. It could not say *which* of this project's 780 files
+were affected, because the supplementary CSV had not been downloaded. "Trained
+on a dataset with known defects" is a weaker and less useful statement than one
+that counts them, and the gap was listed as the most consequential open item.
+
+The CSV (Mendeley 10.17632/k8t3gnx9h6.1, SHA-256 `e3c2abc0…74a4`) has now been
+downloaded and joined onto the split record in
+`experiments/e10_busi_defect_mapping.py`.
+
+### The join is verified, not assumed
+
+A mis-parse here would produce confident numbers about the wrong files, so the
+experiment proves its own fidelity before reporting anything:
+
+- **All 780 names match.** The audit covers the whole dataset and every name
+  resolves to one of this project's files, so the two file sets have not
+  drifted.
+- **Table 3 of the letter is reproduced cell by cell** — all twelve, plus the
+  529 remaining. That required discovering the letter's accounting rule: its
+  categories are *disjoint*, in the precedence axilla > needle > multiclass >
+  duplicate. This is why the letter's headline "155 copies" is smaller than
+  the 193 images that are in fact redundant copies: an image that is both a
+  duplicate and an axilla frame is counted only once, under axilla. Both
+  figures are now reported, each labelled with its definition.
+
+The experiment raises `SystemExit` rather than writing a result if either check
+fails.
+
+### What is affected, and where it landed
+
+| As published | n | train | val | test |
+|---|---|---|---|---|
+| duplicate | 155 | 93 | 31 | 31 |
+| axilla | 70 | 52 | 11 | 7 |
+| multiclass | 19 | 15 | 2 | 2 |
+| needle | 7 | 3 | 2 | 2 |
+
+Counting with overlap instead, 193 images are redundant copies, 96 carry a
+clinical objection and 235 carry a burned-in annotation. **Applying the
+letter's exclusions would leave 529 images, 306 of them in this project's
+training set — 65.2% of what the served checkpoint actually learned from.**
+
+Seven axilla frames, two needle images and two questionable labels sit in the
+held-out test set, so a part of every reported test figure was computed on
+images that are not what they claim to be.
+
+### The finding that matters: the group-aware split leaked anyway
+
+This project splits group-aware, using its own `dct-phash-64` duplicate groups
+at Hamming threshold 6, precisely so that a duplicate cannot sit on both sides
+of the train/test boundary (ADR-0046). Measured against the manual audit, that
+detector achieves **100.0% precision and 91.3% recall**: every pair it flagged
+is a real duplicate, and it missed 30 images the audit caught.
+
+The misses are not harmless. **Three audit duplicate groups span this
+project's train and test sets** — `malignant (39)`/`(42)`, `(98)`/`(99)` and
+`(128)`/`(129)` — because the detector that defined the groups never saw those
+pairs, so the protection did not apply to them. Seven groups span some split
+boundary; three span the one that matters.
+
+**Consequence: the held-out figures in this project were computed on a test
+set in which 3 of 155 images (1.9%) have a near-duplicate in training.** The
+effect is small and is almost certainly smaller than the ±0.05 confidence
+interval on Dice, but it is real, it was not known when those figures were
+reported, and it is exactly the contamination this project criticised the
+benchmark for. Nothing has been re-run or re-split: the figures stand as
+reported with this caveat attached to them, because silently re-running an
+experiment after seeing its flaw is how a result gets laundered.
+
+### Consequences
+
+- The project can now state precisely what it trained on, instead of gesturing
+  at a published correction.
+- A genuine methods note falls out of it, and unlike the four retired
+  candidates this one survives because it is a measurement nobody else could
+  make: **perceptual hashing at this threshold recovers 91.3% of an expert
+  manual duplicate audit with no false positives** — useful to anyone
+  deduplicating a medical imaging benchmark, and a calibration of the method
+  this project already relied on.
+- It is also a limit on that method. 91.3% recall sounds strong until it puts
+  three near-duplicate pairs across the boundary it was deployed to protect.
+  An automated detector is a filter, not a guarantee, and a group-aware split
+  is only as good as the groups.
+- Re-training on the 529-image clean subset is the obvious next experiment. It
+  is not done here: it would change the served checkpoint, and the point of
+  this ADR is to record what the existing figures rest on.
+
+---
+
+## ADR-0054 — Retraining on the clean subset: data quality helps, and the obvious comparison would have lied
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+ADR-0053 counted what BUSI's published defects cost this project: 52 axilla
+frames in the training set, 155 duplicates across the collection, and three
+audit duplicate groups straddling its own train/test boundary. The obvious
+next step is to retrain on the subset the 2023 letter would keep and see
+whether the model improves.
+
+The obvious next step is also a trap. The clean subset is the *smaller*
+subset — 318 training images against 469 — so a straight comparison against
+the existing model confounds data quality with data quantity, and either
+outcome would be unsupported. A worse clean model would not show that cleaning
+hurts; a better one would not show that cleaning helps.
+
+### Design
+
+Three arms, scored on the **same 105 clean, group-disjoint test images**:
+
+| Arm | Training set | Role |
+|---|---|---|
+| `clean` | 318, audit exclusions applied | the treatment |
+| `control` | **318**, drawn unfiltered (115 defective) | isolates quality from quantity |
+| `served` | 469, unfiltered | reference, not a control |
+
+`clean` against `control` is the comparison that means anything: identical
+training-set size, identical held-out images, differing only in which images.
+Differences are paired per image with a bootstrap interval and an exact
+Wilcoxon signed-rank test.
+
+Splits group on the **union** of this project's `dct-phash-64` groups and the
+audit's duplicate groups. Using either alone is what let three pairs through in
+ADR-0053: the hash missed them, and the audit does not cover near-duplicates
+the hash catches. Merging collapsed 606 phash groups to 587 — the audit's own
+count.
+
+### The served arm is contaminated, and the experiment now says so itself
+
+The served checkpoint scores **0.7859** on this test set, far above either
+trained arm. That number is worthless: its training split was drawn before this
+test set existed, so nothing ever stopped them overlapping, and it in fact
+**trained on 64 of the 105 images it was scored on**. What looks like the best
+model is a model reciting.
+
+This was caught by checking, not by foresight — the arm was built and run
+before anyone asked whether its training set intersected the new test set.
+`e12_clean_vs_dirty.py` now takes each arm's training manifest, computes that
+intersection, prints `CONTAMINATED` beside any arm with a non-empty one, and
+**refuses to compute a comparison against it**, recording the refusal and its
+reason in the result. The protection is in the tool rather than in a reviewer's
+memory, which is the only place it is reliable.
+
+It is worth keeping as a measurement in its own right: a model evaluated 61% on
+its own training images scores 0.095 Dice above an honestly held-out model
+trained on the same kind of data. That is the size of the effect this project
+has been criticising BUSI for, reproduced inside its own results.
+
+### Result
+
+**Cleaning the data helps, with size held constant:**
+
+| Arm | Dice on the shared test set |
+|---|---|
+| `clean` | 0.6912 [0.6336, 0.7447] |
+| `control` | 0.6582 [0.5980, 0.7136] |
+
+`clean − control` = **+0.0329** [+0.0046, +0.0648], Wilcoxon *p* = 0.030,
+better on 53 of 105 images and worse on 35.
+
+The interval excludes zero, so the effect is real at this sample size, and it
+is small: about a third of the 0.095 that contamination alone was worth on the
+served arm. Removing 36% of the training images as defective buys back 0.033
+Dice. That is a worthwhile trade for honesty and a poor one for accuracy, and
+both halves of that sentence are the finding.
+
+### Consequences
+
+- **The served checkpoint is unchanged.** `m3_segment.py` gained `--manifest`,
+  `--checkpoint`, `--out`, `--experiment`, `--trained-on` and `--dataset-note`,
+  all defaulting to its previous behaviour, so the arms train to
+  `D:/qdt/models/arms/` and every existing cited figure still stands. Swapping
+  the served model is a separate decision and is not taken here.
+- **The 0.718 headline is not comparable to any number in this ADR.** It was
+  measured on the old 155-image test set, which contained duplicates of its own
+  training images. The clean arm's 0.691 is measured on a test set built to
+  exclude exactly that. Lower is not worse; it is honest.
+- The clean test set is 105 images against 155, so intervals here are wider. A
+  true difference smaller than about 0.03 would not be detected, and this ADR
+  says "not detected at this sample size" rather than "no difference".
+- Both arms were trained once, at one seed. A seed sweep would narrow the
+  interval on the +0.0329 and is not run; the paired design already removes the
+  largest source of variance, which is the test images themselves.
+
+---
+
+## ADR-0055 — Serving the clean-subset pipeline as v2, and why it is a pipeline rather than a file
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+ADR-0054 trained a segmenter on the subset of BUSI that survives the 2023
+audit, and showed that cleaning the data is worth +0.0329 Dice with
+training-set size held constant. The decision taken here is to put that model
+in front of the application.
+
+### It is not a file swap
+
+The classifier is trained on **the segmenter's own predicted masks** —
+condition C of ADR-0017, chosen because that is what the deployed pipeline
+actually supplies. Its feature scaling is calibrated against the mask
+distribution one specific U-Net produces. Pointing the application at a new
+segmenter while keeping the old classifier would leave the classifier
+correctly loaded, raising no error, and quietly wrong: its inputs would have
+shifted underneath its calibration.
+
+So four artefacts move together, and all four were rebuilt from the clean arm:
+
+1. `unet_busi_v2.onnx` and its sidecar — exported from the clean checkpoint.
+2. `e13_ablation_v2.json` — condition-C calibration recomputed against the
+   clean segmenter's masks on the clean split.
+3. `dendritic_rules_v2.npz` — the classifier retrained on those masks.
+4. The application pointed at (1) and (3) together.
+
+### What the v2 pipeline measures
+
+| | v1 | v2 |
+|---|---|---|
+| segmentation Dice | 0.718 on the old test set | 0.6912 on the clean one |
+| classification accuracy | 0.806 [0.736, 0.876] | **0.890 [0.824, 0.945]** |
+| ROC AUC | — | 0.954 |
+| rules served | 1 | 2 |
+| uncapped rule fidelity | 0.938 | **1.000** (19 literals) |
+
+**These columns are not directly comparable and the table should not be read
+as a win.** v1's figures were measured on a test set that contained
+near-duplicates of its own training images (ADR-0053: 1.9% leaked, and for the
+105-image clean test set the v1 segmenter had trained on 64 of them). v2's were
+measured on a test set built from merged phash-and-audit groups, which it
+genuinely held out.
+
+What can honestly be said is narrower and still sufficient: **v2 scores 0.890
+on the 91 lesion-bearing scans of a test set it did not see, where v1 scored
+0.806 on one partly made of its own training data.** The more trustworthy number is also the higher one. The
+two test sets differ in difficulty in ways not measured here — removing axilla
+frames and needle images changes the mix — so the gap itself is not an effect
+size.
+
+### Reversible by configuration, not by editing code
+
+`segmenter_name` and `classifier_name` are now settings with the `QDT_` prefix,
+defaulting to the v2 artefacts. Serving v1 again needs no code change:
+
+```powershell
+$env:QDT_SEGMENTER_NAME="unet_busi_v1.onnx" ; $env:QDT_CLASSIFIER_NAME="dendritic_rules_v1.npz"
+```
+
+`/ready` resolves the artefact list from those settings per request. Frozen as
+a literal it reported the v1 filenames as present while the application loaded
+v2 ones — a readiness check unable to see what it was checking.
+
+Every v1 artefact remains on disk. Nothing was overwritten.
+
+### Consequences
+
+- **Every figure in this repository attributed to the served model now
+  describes v1, not what is served.** They are not deleted or silently
+  rewritten: ADR-0053 and ADR-0054 explain why v1's numbers are flattered, and
+  the documents now say which model each figure belongs to.
+- The experiment scripts `m3_segment.py`, `m3_onnx_export.py`,
+  `m3_busi_ablation.py` and `m3_busi_checkpoint.py` gained arguments for their
+  inputs and outputs, every one defaulting to the previous behaviour, so each
+  still reproduces its committed result when run with no flags.
+- `m3_onnx_export.py` also writes a parity record, which the first v2 export
+  overwrote with v2's numbers before that path was parameterised. It was
+  regenerated from the v1 checkpoint; only its latency figures differ from the
+  committed version, and latency is already in reprodiff's ignore list as a
+  property of the machine.
+- v2 is trained on 318 images against v1's 469. It is the better-evidenced
+  model, not the better-resourced one, and the honest summary of this project's
+  Module 1 remains that it is a research demonstration trained on one public
+  dataset from one centre.
+
+---
+
+## ADR-0056 — The clean-subset advantage reverses under domain shift, and ADR-0055 was decided on the wrong evidence
+
+**Date:** 2026-12-24
+**Status:** Accepted — supersedes the serving decision in ADR-0055
+
+### What was tested
+
+ADR-0055 served the clean-subset pipeline and recorded, as the most
+informative experiment left in Module 1, that it had never been tested on
+another centre. That test has now been run: both checkpoints over the same
+1,875 BUS-BRA images, at threshold 0.6 for both — selected on BUSI validation
+and carried over unchanged, never re-tuned on BUS-BRA.
+
+### Result
+
+Paired on the image, v2 minus v1:
+
+| | external Dice | lesion missed entirely |
+|---|---|---|
+| v1 (469 images, unfiltered) | 0.5777 | 11.31% |
+| **v2 (318 images, clean) — served** | **0.5145** | **14.83%** |
+| difference | **−0.0632** [−0.0756, −0.0506], p < 1e-6 | +3.5 points |
+
+1,051 images worse, 651 better, 173 tied. **The model this project chose to
+serve is the worst of the two on the only measurement that speaks to
+generalisation.**
+
+### The decomposition, which is the actual finding
+
+v1 and v2 differ in two ways at once — cleanliness *and* training-set size
+(469 against 318) — so the paragraph above cannot attribute the drop. The
+size-matched control from ADR-0054 separates them. All three were run over the
+same external images:
+
+| arm | train | external Dice | missed entirely |
+|---|---|---|---|
+| v1 | 469, unfiltered | 0.5777 | 11.31% |
+| **control** | **318, unfiltered** | **0.6165** | **4.69%** |
+| clean (v2) | 318, clean | 0.5145 | 14.83% |
+
+**Cleanliness at fixed size — clean minus control: −0.1020
+[−0.1138, −0.0903], Wilcoxon p < 1e-6, 1,111 worse / 646 better.** Removing the
+defects published in 2023 costs a tenth of a Dice point on another centre's
+scans and **triples** the rate at which the lesion is missed outright, from
+4.69% to 14.83%.
+
+On held-out BUSI the same comparison gains **+0.0329** (ADR-0054). **The sign
+reverses and the magnitude triples.** A result measured inside one dataset said
+cleaning the data helps; measured across centres it says the opposite, by three
+times as much.
+
+### What this probably means, stated as a hypothesis and not a finding
+
+The excluded images are not noise drawn at random. They are axilla frames,
+needle images and atypical or questionably labelled lesions — disproportionately
+the *hard and unusual* part of the distribution. Removing them narrows the
+training distribution toward canonical BUSI appearance, which is exactly the
+thing that does not transfer. On this reading the defects were acting as
+accidental augmentation, and the audit's exclusions, which are correct as
+dataset criticism, are harmful as a training recipe.
+
+This is untested. It predicts that excluding duplicates alone (a genuine leakage
+fix) should not hurt transfer, while excluding axilla and atypical frames
+should. Separating those two is the obvious next experiment and has not been
+run.
+
+### Threats to this conclusion, not dismissed
+
+- **The threshold is shared but may not suit both models.** 0.6 was selected on
+  each model's own BUSI validation split. v2's higher empty rate could partly be
+  a model whose probabilities sit lower meeting a threshold that is too high for
+  it on external data. Re-tuning on BUS-BRA would destroy the held-out property
+  and has not been done; this caveat therefore stands unresolved.
+- **control versus v1 is confounded** (+0.0388 [+0.0265, +0.0516]). Those two
+  differ in size, split and seed at once, so the fact that 318 unfiltered
+  images beat 469 is suggestive — plausibly because v1's extra images are
+  largely duplicates, adding overfitting pressure and no information — but it is
+  not a controlled result and is not claimed as one.
+- **One external dataset, one seed per arm.** The clean-versus-control contrast
+  is properly controlled for size, split and protocol, but a seed sweep would
+  narrow it and has not been run.
+
+### Consequence for what is served
+
+ADR-0055 chose v2 on internal evidence, having stated plainly that external
+evidence did not exist. It now does, and it points the other way. The serving
+decision is therefore reopened rather than defended: **the project's own
+criterion — that external generalisation is what matters for a diagnostic
+tool — selects against the model currently in front of the application.**
+
+The swap was built to be reversible by configuration for exactly this reason
+(ADR-0055), so acting on this costs nothing but a decision:
+
+```powershell
+$env:QDT_SEGMENTER_NAME="unet_busi_v1.onnx" ; $env:QDT_CLASSIFIER_NAME="dendritic_rules_v1.npz"
+```
+
+What this episode records, and the reason it is written down rather than
+quietly corrected: **a model was promoted on an internal improvement that did
+not survive contact with another centre.** That is the single most common way a
+medical-imaging result fails to replicate, this project reproduced it on
+itself in one afternoon, and the only reason it was caught is that the external
+test was run before the result was presented rather than after.
+
+---
+
+## ADR-0057 — Reverting to v1, and what the round trip cost
+
+**Date:** 2026-12-24
+**Status:** Accepted — reverses the serving change in ADR-0055
+
+### Decision
+
+The application serves `unet_busi_v1.onnx` and `dendritic_rules_v1.npz` again.
+ADR-0055 put the clean-subset pipeline in front of it; ADR-0056 measured that
+pipeline on another centre and found it worse than what it replaced. The model
+that generalises less badly is served, and neither generalises well.
+
+The change is two default strings, because ADR-0055 made the artefact names
+configuration rather than code. That decision was made to keep the swap
+reversible and it is the only reason correcting this took a line instead of a
+retraining run.
+
+### What is served is not what scores best internally
+
+| | held-out BUSI | BUS-BRA |
+|---|---|---|
+| **v1 — served** | 0.718 Dice, 0.806 accuracy | **0.5777** |
+| v2 — withdrawn | 0.6912 Dice, 0.890 accuracy | 0.5145 |
+| control — not built | 0.6582 Dice | **0.6165** |
+
+v1's internal figures are the best of the three and the least trustworthy:
+they were measured on a split with three duplicate groups straddling it
+(ADR-0053), so 1.9% of that test set has a near-copy in training. **The served
+model is therefore the one with the flattered internal numbers and the better
+external ones.** Both statements are kept in the interface rather than
+reconciled, because the honest summary is that the two measurements disagree
+about which model is better and the external one is the one that matters.
+
+### The control arm is probably the best model and is not served
+
+On external transfer the control beats both (0.6165) and misses the lesion
+outright least often (4.69% against v1's 11.31%). It is leakage-free and its
+internal figure was measured on the honest clean test set. It is not served
+because it needs a classifier built against its own predicted masks, and
+because the comparison that puts it above v1 is confounded by size, split and
+seed at once (ADR-0056). Serving a model on a confounded comparison is the same
+mistake as ADR-0055 with a different sign, so it waits for a controlled result.
+
+### What this round trip actually produced
+
+Nothing shipped and two things were learned, which is a fair trade:
+
+1. **Cleaning a dataset's published defects can make a model generalise worse.**
+   Measured, size-controlled, and the opposite of what this project assumed
+   (ADR-0056). This is a finding, not a setback.
+2. **An internal improvement is not evidence for a serving decision.** ADR-0055
+   recorded that external evidence did not exist and promoted the model anyway,
+   on a +0.0329 internal gain that turned out to be −0.1020 externally. The
+   order was wrong: the external test cost 26 seconds and should have run
+   before the swap, not after it.
+
+The e2e fixture for the unlocalisable scan has also been moved to an image both
+checkpoints miss. It was pinned to v1's failure, chased v2's, and will now
+survive a swap in either direction — a test that encodes one model's weakness
+breaks every time the model improves.
+
+### Consequence
+
+- `QDT_SEGMENTER_NAME` / `QDT_CLASSIFIER_NAME` still select either pipeline; all
+  v1 and v2 artefacts remain on disk.
+- Every figure attributed to the served model in this repository describes v1
+  again, and the interface says so.
+- The open question is no longer "is the clean model better" but **"which
+  exclusions hurt"** — duplicates are a genuine leakage fix and should be
+  harmless, while axilla and atypical frames are the suspected cause. That
+  experiment is specified in ADR-0056 and has not been run.

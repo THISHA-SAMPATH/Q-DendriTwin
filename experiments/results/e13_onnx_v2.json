@@ -1,0 +1,24 @@
+{
+  "experiment": "m3_onnx_export",
+  "provenance": "measured",
+  "opset": 17,
+  "parameters": 121033,
+  "parity": {
+    "scans_checked": 32,
+    "max_abs_difference": 1.3589859008789062e-05,
+    "mean_abs_difference": 5.326787686499301e-07,
+    "tolerance": 0.0001,
+    "mask_pixels_disagreeing": 0,
+    "mask_pixels_total": 524288
+  },
+  "latency_ms": {
+    "pytorch": 11.799146666695984,
+    "onnxruntime": 2.8727333333032825,
+    "speedup": 4.107289225181388
+  },
+  "file_size_kb": {
+    "pt": 505.4892578125,
+    "onnx": 479.0634765625
+  },
+  "note": "File sizes are the serialised weights of a 121k-parameter model, not process memory. The blueprint's claim that ONNX reduces memory by 70% is not tested here and is not supported by these figures."
+}

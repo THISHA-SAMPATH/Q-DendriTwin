@@ -2,31 +2,110 @@
 
 **Quantum-Secured Federated Dendritic Diagnostic & Bio-Digital Twin Platform**
 
-**What this project is:** a four-module research platform — edge AI for
-ultrasound, federated learning with a simulated quantum key distribution layer,
-quantum-kernel molecular screening, and a 3D digital twin — built so that every
-claim it makes can be checked, and instrumented so that every number on screen
-states where it came from.
+Read a breast-ultrasound frame. Outline the lesion. Explain the verdict as a
+Boolean rule. Build a 3D model of what was found. Label every number on screen
+with where that number came from.
 
-**What it found:** that a widely-used breast-ultrasound benchmark is 22.3%
-redundant, that the redundancy inflates reported scores, and that a model
-trained on it does not transfer to another country's scanners. **All three are
-replications.** The literature already contains each of them, and this project
-established them independently before locating the prior work — which is a
-process failure, recorded as ADR-0037 and ADR-0049, not a discovery. What
-survives as its own is narrower and is stated as such below.
+That is the whole product. It is built to be **checked**, not to impress — and
+most of what it found is negative, which is why the results are near the top
+rather than buried.
 
-> **Status: Milestones 0–8 complete.** The platform runs, the models are
-> trained, and every experiment has been executed and recorded. Figures quoted
-> below are measured outcomes, not targets, and
-> [`scripts/reproduce.ps1`](scripts/reproduce.ps1) regenerates them and checks
-> they still match. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
+![The Q-DendriTwin command centre, four modules running on real data](docs/images/dashboard.jpg)
 
-> **This is not a medical device.** Nothing here is clinically validated, and no
+*One screen, four modules, live. Every figure carries a provenance tag —*
+`DERIV` *computed from real data,* `SIM` *from a simulation,* `ILLUS` *a drawing
+choice. Nothing on this screen is a mock-up.*
+
+> **This is not a medical device.** Nothing here is clinically validated and no
 > output is a diagnosis. The quantum key distribution is simulated in software
 > and provides no real cryptographic security. Read
 > [`docs/SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) before
-> interpreting anything in this project.
+> interpreting anything.
+
+---
+
+## In one minute
+
+| Question | Answer |
+|---|---|
+| Does it work? | It runs end to end on real public data. Its accuracy is **below** the blueprint's target, and it is honest about that. |
+| Is it a medical tool? | No. One public dataset, one country, no clinical validation. |
+| Is the quantum part real? | The **mathematics** is real. The photons are simulated. No real security. |
+| What's genuinely new? | One methods note. Four other candidate findings turned out to already exist in the literature, and the project says so. |
+| Can I check the numbers? | Yes — one command re-runs every experiment and verifies every figure quoted in these docs. |
+
+---
+
+## The 3D bio-digital twin
+
+A segmentation mask is a flat outline. The twin turns it into geometry you can
+rotate: the outline is traced, simplified, triangulated, and extruded into a
+slab, then coloured by how sharply the boundary curves at each point. Sharp,
+irregular margins are the feature clinicians care about, so the colour carries
+information rather than decoration.
+
+![The bio-digital twin panel: 3D mesh, curvature legend and reconstruction figures](docs/images/twin-panel.png)
+
+**The depth is invented, and the interface says so before you can scroll past
+it.** A single B-mode frame fixes a lesion's extent in two dimensions and
+measures nothing at all in the third. Rotating the model makes this obvious
+rather than hiding it:
+
+**Angled — it looks volumetric.**
+
+![Three-quarter view of the twin, appearing volumetric](docs/images/twin-angled.png)
+
+**Edge-on — it is a flat slab of constant thickness.**
+
+![Edge-on view, the geometry collapsing to a flat plate](docs/images/twin-edge-on.png)
+
+**From above — the footprint, which is the part actually measured.**
+
+![Top-down view showing three lesion regions](docs/images/twin-top-down.png)
+
+The middle image is the honest one. Turn the model edge-on and the "volume"
+collapses to a constant-thickness plate, because that is all the data supports.
+Most 3D medical visualisations would rather you did not try this.
+
+Geometry is budgeted to **≤ 8,000 triangles** so it renders on Intel HD
+Graphics 4600. Boundary tracing, Ramer–Douglas–Peucker simplification,
+ear-clipping triangulation and curvature are all implemented directly —
+no mesh library.
+
+---
+
+## What the diagnostics module actually produces
+
+![Diagnostics panel: classification, confidence and the predicted mask over the scan](docs/images/diagnostics.png)
+
+The model returns a verdict, a confidence, a mask drawn over the original scan,
+and the Boolean rule behind the decision. The orange warning is permanent and
+deliberate — **this model has no "no lesion" output**, so a healthy scan still
+receives a verdict, and that is a failure mode a user has to be told about
+before reading anything else on the panel.
+
+---
+
+## Catching an eavesdropper
+
+![Security panel: an intercept-resend attacker detected, both abort criteria fired](docs/images/security-eavesdropper.png)
+
+Decoy-state BB84, simulated. Choose an attacker and run a session: here an
+intercept-resend eavesdropper drives the error rate to **0.2580**, the secure
+key rate goes negative, and both abort criteria fire. The platform reports the
+blueprint's rule and its own side by side — because on one attack **they
+disagree**, which is the project's single clearly positive finding (below).
+
+---
+
+## The molecular screener, which lost
+
+![Molecular screening panel: the quantum kernel below every classical control](docs/images/molecular.png)
+
+A quantum kernel ranked against classical controls on BACE-1. The blue line is
+the quantum kernel. It is **below every classical control at every training
+size**, and worst where data is scarcest — precisely where an advantage was
+expected. The panel says "No advantage found" in its own header.
 
 ---
 
@@ -39,9 +118,9 @@ evidence of anything.
 ### The chain that matters — independently obtained, already known
 
 Three results that compound, each measured on the one before it. **Each
-replicates published work** (see *What is actually new* below); they are
-reported because they were obtained independently and because the platform's
-own claims rest on them, not because they are new.
+replicates published work**; they are reported because they were obtained
+independently and because the platform's own claims rest on them, not because
+they are new.
 
 1. **The benchmark is contaminated.** BUSI holds **174 redundant images of
    780 (22.3%)** in 606 perceptual-hash groups. **Eight groups span classes** —
@@ -59,57 +138,134 @@ own claims rest on them, not because they are new.
    **entirely** on **11.3%** of external scans against 3.1% on BUSI. Stratified
    by lesion size, BUS-BRA is the *easier* dataset and the model still does
    worse — so this is a genuine generalisation failure, not a harder sample.
+4. **Cleaning the training data made transfer worse, not better — the opposite
+   of what this project expected.** The external test was repeated on the
+   retrained model. At **matched training-set size**, removing the defects the
+   2023 letter identified costs **−0.1020 Dice** [−0.1138, −0.0903] on
+   BUS-BRA (p < 1e-6, 1,111 of 1,875 images worse) and **triples** the rate of
+   missing the lesion outright, 4.69% → 14.83%. On held-out BUSI the same
+   comparison *gained* +0.0329. **The sign reverses and the magnitude
+   triples.** The likely reason — untested — is that the excluded images are
+   disproportionately the hard and atypical ones, so removing them narrows the
+   training distribution toward canonical BUSI appearance. The audit's
+   exclusions are correct as dataset criticism and appear to be harmful as a
+   training recipe (ADR-0056).
 
-ADR-0046 through ADR-0048. Reproduce with `scripts/reproduce.ps1`.
+   This is the finding this project is least comfortable with, and it is kept
+   because it is the most useful: **a model was promoted on an internal
+   improvement that did not survive contact with another centre.** That is the
+   commonest way a medical-imaging result fails to replicate, and the only
+   reason it was caught here is that the external test was run before the
+   result was presented rather than after.
+
+ADR-0046 through ADR-0048 and ADR-0056. Reproduce with `scripts/reproduce.ps1`.
 
 ### What is actually new, stated narrowly
 
-A prior-art search (ADR-0049) found the literature already contains the
-duplication, the leakage effect and the transfer failure — including the
-**same eight cross-class lesion groups**, listed on the public BUSI dataset
-card. Independent replication without having read the prior work is a process
-failure, not a contribution. Three things survive that search:
+Prior-art searches (ADR-0049, ADR-0050) found the literature already contains
+the duplication, the leakage effect and the transfer failure — including the
+**same eight cross-class lesion groups**. Independent replication without
+having read the prior work is a process failure, not a contribution. One thing
+survives those searches:
 
-1. **The spread of leakage inflation across model classes** — 0.000 to 0.072
-   on one dataset, against a single published 0.019–0.026 figure that one
-   architecture class happens to sit in the middle of. A refinement.
-2. **Ruling out composition as the explanation for the transfer failure.**
-   BUS-BRA is the *easier* dataset by lesion size, yet the model still does
-   worse within matched strata (ADR-0048). Papers report the drop; this
-   separates "worse model" from "harder sample" and the search found no
-   equivalent analysis.
-3. ~~The shape of the failure — silence rather than degradation.~~
-   **Retired (ADR-0050).** A cross-dataset YOLO study already decomposes the
-   loss into detection and delineation and reaches the same conclusion, more
-   rigorously.
+**Ruling out composition as the explanation for the transfer failure.**
+BUS-BRA is the *easier* dataset by lesion size, yet the model still does worse
+within matched strata (ADR-0048). Papers report the drop; this separates
+"worse model" from "harder sample", and no equivalent analysis was found.
 
-Four candidate contributions have now met four prior-art searches and all four
-were already in the literature. None of this is a discovery. What is left is
-one methods note, and the project says so rather than padding the list.
+Two others were retired against prior art, and a third — the spread of leakage
+inflation across model classes — stands only as a refinement of a published
+figure. Four candidate contributions met four prior-art searches and all four
+were already in the literature. **None of this is a discovery**, and the
+project says so rather than padding the list.
 
 ### The rest
 
-- **The quantum kernel lost.** Against classical controls on BACE-1 it won
-  **6 of 480 paired comparisons** over 32 splits, and was relatively worst where data was
-  scarcest — which is exactly where the blueprint expected an advantage. At six
-  qubits the feature map is exactly classically simulable, so no advantage was
-  available to find.
-- **Segmentation missed its target, and generalises worse than that.** Mean
-  Dice on BUSI's held-out split is **0.718 [0.665–0.764]** against a blueprint
-  target of 0.75. On **BUS-BRA** — 1,875 images from a different country and
-  four different scanners, shown disjoint from BUSI in ADR-0046 — the same
-  model scores **0.578 [0.562–0.593]**. The drop is not gradual: the model
-  misses the lesion *entirely* on **11.3%** of external scans against 3.1% on
-  BUSI, and the per-image distribution is bimodal. Quote 0.718 only as a
-  BUSI-internal figure.
-- **Classification carries less signal than it appears to.** Held-out accuracy
-  is **0.806 [0.736–0.876]**, against a majority-class baseline of **0.674** —
-  about 13 points of real signal, on 129 held-out scans from one centre.
 - **The blueprint's QBER abort rule is wrong**, and this is the project's one
   clearly positive finding. Over 1,400 simulated sessions a photon-number
   splitting attacker left QBER at the honest value (0.0150 vs 0.0150) and was
   caught **0%** of the time by a QBER > 11% rule — and **100%** of the time by
   the decoy-state criterion this platform uses instead.
+- **The quantum kernel lost.** Against classical controls on BACE-1 it won
+  **6 of 480 paired comparisons** over 32 splits. At six qubits the feature map
+  is exactly classically simulable, so no advantage was available to find.
+- **Segmentation missed its target.** Mean Dice on BUSI's held-out split is
+  **0.718 [0.665–0.764]** against a blueprint target of 0.75 — and **0.6912
+  [0.6336, 0.7447]** for the model now served, measured on a test set with the
+  dataset's published defects removed. Quote either only as a BUSI-internal
+  figure. The retrained model scores *lower* on BUSI and is the more
+  trustworthy of the two there, because 0.718 was measured on a test set
+  containing near-copies of its own training images — **but it is the worse of
+  the two on another centre's scans** (0.5145 against 0.5777). It was served
+  briefly and withdrawn on that evidence; the app serves the 0.718 model again
+  (ADR-0056, ADR-0057). The model now served is the one with the flattered
+  internal figures and the better external ones, and both are stated rather
+  than reconciled.
+- **On a healthy scan the segmenter invents a lesion two times in five, and
+  retraining on clean data did not fix it.** Of 26 BUSI scans labelled normal,
+  the served model returns only **16/26** clean; the other 10 get a mask. The
+  retrained model was no better — **8/14** clean on its own normal scans, a
+  false mask on 6 of 14 — though 14 images cannot separate those. Its mean
+  false-positive area did fall, from 1.05% of the frame to 0.20%. For a tool whose job is to flag a lesion, a false mask on a healthy
+  patient is the failure that matters most, and it is the one Dice never shows
+  — Dice is computed over scans that *have* a lesion. **Cleaning the data
+  improved overlap and left this untouched**, which says the problem is the
+  architecture's missing abstain path, not the labels.
+- **Classification carries less signal than it appears to.** Held-out accuracy
+  was **0.806 [0.736–0.876]** for v1 against a majority-class baseline of
+  **0.674** — about 13 points of real signal, on 129 held-out scans from one
+  centre. The retrained classifier reached **0.890 [0.824, 0.945]** against a
+  base rate of 0.648 on the 91 lesion-bearing scans of a cleanly held-out set,
+  with two rules at an uncapped fidelity of 1.000 — a better number on a better
+  test set, from a model that then generalised worse and was withdrawn. Both
+  are single-centre figures.
+- **This project's own held-out split leaked, and it found out by checking.**
+  Against the 2023 manual audit of BUSI, the perceptual hashing used to build
+  the group-aware split scores 100% precision but **91.3%** recall. The misses
+  matter: **3** audit duplicate groups straddle this project's train and test
+  sets, so 1.9% of the held-out images have a near-copy in training. Small, but
+  it is the same contamination this project criticised the benchmark for
+  (ADR-0053). Nothing was re-split — re-running an experiment after seeing its
+  flaw is how a result gets laundered.
+
+### What the dataset's published defects cost, exactly
+
+The 2023 audit's supplementary file has now been joined onto this project's own
+780 files, reproducing the letter's summary table cell by cell before reporting
+anything. **52** of the 70 axilla frames — images of armpit, not breast — are
+in the training set, and seven more are in the held-out test set. Applying
+every exclusion the letter recommends would leave 529 images, keeping just
+**65.2%** of what the served checkpoint actually learned from.
+
+The figures in this README were measured over the dataset as it is, defects
+included, because that is what was trained on.
+
+**Retraining on the clean subset has now been run** (ADR-0054), with the
+control the obvious version of that experiment leaves out. Because the clean
+subset is also the *smaller* subset — 318 training images against 469 — a
+straight before-and-after would confound data quality with data quantity. So a
+third model was trained on the same *number* of images drawn from the
+unfiltered collection, and both were scored on the same 105 clean, held-out
+images:
+
+| Trained on | Dice on the shared test set |
+|---|---|
+| 318 clean images | 0.6912 [0.6336, 0.7447] |
+| 318 unfiltered images | 0.6582 [0.5980, 0.7136] |
+
+Cleaning the data is worth **+0.0329** Dice [+0.0046, +0.0648], Wilcoxon
+*p* = **0.030**, with size held constant. Real, and small: dropping 36% of the
+training images as defective buys back about a third of what contamination
+alone was worth. A worthwhile trade for honesty and a poor one for accuracy.
+
+The served checkpoint scores 0.786 on that test set and is **excluded from the
+comparison**, because it turned out to have trained on **64** of those 105
+images — its split was drawn before this test set existed. The experiment now
+computes that overlap itself and refuses any comparison against a contaminated
+arm, rather than relying on someone remembering to check. That is the same
+contamination this project criticises BUSI for, found inside its own results.
+
+---
 
 ## It is four modules, not a pipeline
 
@@ -143,7 +299,7 @@ contains one.
 
 | Module | What is real | What is simulated, invented or absent |
 |---|---|---|
-| **1 — Dendritic Edge AI** | Real public ultrasound data, real U-Net segmentation, real dendritic classification over radiomic features, real Boolean rule extraction, measured CPU latency | Nothing clinical. Trained on a single institution and vendor. **Externally validated and it did not hold** — Dice 0.578 on BUS-BRA against 0.718 on BUSI (ADR-0047). No "no lesion" output — the classifier **cannot report a scan as normal**. |
+| **1 — Dendritic Edge AI** | Real public ultrasound data, real U-Net segmentation, real dendritic classification over radiomic features, real Boolean rule extraction, measured CPU latency. The **defects published in 2023** have been located in this project's own files image by image, and a model trained without them was built, measured and withdrawn (ADR-0053 → ADR-0057) | Nothing clinical. Trained on a single institution and vendor, on a dataset with 155 duplicates, 70 axilla frames and 19 questionable labels, **none of which this model excludes**. **Externally validated and it did not hold** — Dice 0.578 on BUS-BRA against 0.718 on BUSI (ADR-0047), and the cleaner model did *worse* still (0.5145), so cleaning the data was not the fix (ADR-0056). No "no lesion" output — the classifier **cannot report a scan as normal**, and on healthy scans it invents a mask roughly two times in five. |
 | **2 — Federated + QKD** | Real FedAvg, real AES-256-GCM over real HKDF, real decoy-state mathematics and GLLP key rate | The photons. There is no quantum channel and no real security. Key bytes are CSPRNG output, not quantum-derived; the simulation decides only whether a key *could* exist. Aggregation is served from a recorded run (ADR-0020). |
 | **3 — Molecular screener** | Real public bioactivity data, real RDKit fingerprints, real quantum and classical kernels on identical folds | No quantum advantage — none was observed and none is claimed. No efficacy. **No link to the imaging modules at all.** |
 | **4 — Bio-digital twin** | Real geometry traced from a real segmentation mask; curvature derived from that outline | The third dimension, which is a drawing choice. **No stiffness or biomechanical overlay is served** — B-mode carries no elastography, so there is nothing to compute one from (ADR-0029). |
@@ -225,6 +381,9 @@ The interface is then at `http://localhost:5173`. Checkpoints live outside the
 repository (ADR-0003); without them the service starts and `/api/ready` reports
 which artefacts are missing rather than failing on the first request.
 
+Press `?` in the interface for keyboard shortcuts; digits `1`–`5` jump between
+the panels.
+
 ## Testing
 
 The two environments test different halves of the project, so both are needed
@@ -249,9 +408,10 @@ present:
 cd frontend ; npm run test:e2e
 ```
 
-Current: **657 passing** in the serve environment, **358** in the training
-environment, **165** unit on the front end, **21** end-to-end. Strategy and
-layers are in [`docs/TESTING.md`](docs/TESTING.md).
+Current: **663 passing** in the serve environment, **358** in the training
+environment, **189** unit on the front end, **21** end-to-end, and **101** for
+the reproduction tool. Strategy and layers are in
+[`docs/TESTING.md`](docs/TESTING.md).
 
 ### Reproducing the research results
 
@@ -294,7 +454,7 @@ application serves.
 | [`PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | What is actually built, right now |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, module boundaries, API contracts |
 | [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) | Measured hardware, environments, constraints |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (51 ADRs) |
+| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (57 ADRs) |
 | [`SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) | What this project does not prove |
 | [`DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) | Datasets, licences, preprocessing |
 | [`EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Pre-registered claims and recorded outcomes |
@@ -308,12 +468,19 @@ application serves.
 ## Licence and attribution
 
 This project uses the **BUSI** breast ultrasound dataset of Al-Dhabyani, Gomaa,
-Khaled and Fahmy (*Data in Brief* 28:104863, 2020). The copy used here is a
-third-party redistribution that declares CC BY 4.0; **the original publisher's
-licence terms have not been independently verified**, and the redistribution
-omits attribution to the original authors. See
-[`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) before redistributing
-anything derived from it.
+Khaled and Fahmy (*Data in Brief* 28:104863, 2020), published open access under
+**CC BY 4.0** — verified at the publisher, which governs where mirrors disagree.
+Redistribution is permitted **with attribution** (ADR-0052).
+
+Read it alongside the correction published in the same journal three years
+later: Pawłowska, Karwat and Żołek, *Data in Brief* 48:109247 (2023), which
+audits BUSI image by image and reports 155 duplicates, 70 frames of axilla
+rather than breast, at least 19 questionable class labels, and eight
+benign–malignant cross-class cases. **None of these were excluded here**, so
+every Module 1 figure in this README is a measurement over a dataset known to
+carry those defects — now counted file by file in ADR-0053 rather than left as
+a general warning. See
+[`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md).
 
 The blueprint in `docs/Q-DendriTwin_Blueprint.pdf` is the originating project
 specification. Where this implementation departs from it — and it does, in

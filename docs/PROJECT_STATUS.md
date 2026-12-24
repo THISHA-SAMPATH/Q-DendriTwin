@@ -614,10 +614,27 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
    separate path; no other experiment script has that guard yet.
 9. ~~Not yet a Git repository.~~ **Resolved.** `main`, 8 commits, owner-only
    writes.
-10. **The BUSI licence is unverified at the publisher.** The copy in use is a
-    redistribution declaring CC BY 4.0; the original terms have not been read.
-    Adequate for local research, **not** adequate for redistributing anything
-    derived from it. See `docs/DATA_PROVENANCE.md`.
+10. ~~**The BUSI licence is unverified at the publisher.**~~ **Resolved
+    (ADR-0052).** The data article is published open access under **CC BY 4.0**,
+    verified at the publisher. Redistribution is permitted **with attribution**.
+    Note the mirrors disagree: the Kaggle copy says CC0, the Hugging Face copy
+    says CC BY 4.0, and a mirror's label is not a licence — the publisher's
+    terms govern. See `docs/DATA_PROVENANCE.md`.
+11. **BUSI has defects published in 2023 that this project has not excluded.**
+    [Pawłowska, Karwat & Żołek, Data in Brief 48:109247](https://pmc.ncbi.nlm.nih.gov/articles/PMC10293973/)
+    reports 155 duplicates, **70 axilla frames rather than breast**, at least 19
+    questionable class labels and 7 images containing biopsy needles, in the
+    collection of 780. Every Module 1 figure here was computed over data
+    containing all of them. **The supplementary CSV has now been downloaded
+    and mapped** (ADR-0053): all 780 names join, the letter's Table 3 is
+    reproduced cell by cell, and 52 of the 70 axilla frames sit in this
+    project's training set with 7 more in the held-out test set. Applying
+    every exclusion would keep 529 images and 65.2% of the training set.
+    **The re-training has now been done** (ADR-0054): against a size-matched
+    control trained on unfiltered images, cleaning the data is worth +0.0329
+    Dice [+0.0046, +0.0648], p = 0.030. The served checkpoint is unchanged —
+    swapping it is a separate decision, still open, and the clean arm is not
+    obviously the better model to serve.
 11. ~~**Playwright is still not installed.**~~ **Resolved in Milestone 8.**
     Installed two milestones after it was promised; 9 end-to-end tests, Chromium
     only, 1,016 MB on `C:`. It found a real defect on its first run (ADR-0035).
@@ -631,9 +648,14 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 1. Owner: commit the research work (R1–R3, `docs/RESEARCH_ROADMAP.md`,
    `docs/PRESENTATION.md`, ADR-0038). Milestones 0–8 are all committed, the
    last at `82fa1a1`.
-2. Owner: **read the BUSI licence at the publisher and record it** in
-   `docs/DATA_PROVENANCE.md`. Blocking for any redistribution, publication or
-   public repository; not blocking for local work.
+2. ~~Owner: download the Pawłowska et al. supplementary CSV and map it.~~
+   **Resolved (ADR-0053).** Done as `experiments/e10_busi_defect_mapping.py`;
+   it reproduces the letter's Table 3 before reporting, and found residual
+   leakage across this project's own train/test boundary. The next step it
+   leaves is **re-training on the 529-image clean subset**, which is a
+   re-training and not a measurement, so it is the owner's call. The
+   licence question it replaces is closed: CC BY 4.0 with attribution
+   (ADR-0052).
 3. Optional: `npx playwright uninstall --all` reclaims 1,016 MB on `C:` if the
    space is needed. Nothing but `npm run test:e2e` depends on it.
 4. Owner: decide on the Vitest setup file, still blocking jest-dom matchers in
@@ -877,9 +899,49 @@ instance of a general one.
 
 ### Known problems
 
-- **The BUSI licence is unverified at the publisher**, and this is the most
-  consequential open item. Blocking for redistribution of anything derived from
-  the dataset; not blocking for local work.
+- **BUSI has published defects this project has not excluded** — 155
+  duplicates, 70 axilla frames, 19 questionable labels (ADR-0052). Now counted
+  file by file (ADR-0053): 52 axilla frames in training, 7 in test, and 65.2%
+  of the training set surviving the letter's exclusions. It does not make any
+  figure here wrong; it makes every Module 1 figure a measurement over a
+  dirtier dataset than this project previously said it was using.
+- **The held-out split has residual leakage.** Three duplicate groups the 2023
+  audit found, and this project's perceptual hashing missed, span train and
+  test — 1.9% of the test set has a near-copy in training (ADR-0053). The
+  effect is well inside the confidence interval on Dice, but it is real and
+  was not known when those figures were reported.
+- ~~**Which checkpoint to serve is now an open decision.**~~ **Resolved
+  (ADR-0055):** the clean-subset pipeline is served as v2 — segmenter,
+  condition-C calibration and classifier rebuilt together, because the
+  classifier is trained on the segmenter's own predicted masks and a partial
+  swap would have left it miscalibrated without raising an error. v1 remains on
+  disk, and `QDT_SEGMENTER_NAME` / `QDT_CLASSIFIER_NAME` switch back without a
+  code change.
+- ~~**The served model has never been externally validated.**~~ **Done, and it
+  changed the answer (ADR-0056).** v2 transfers *worse* than the model it
+  replaced: external Dice 0.5145 against 0.5777, paired over the same 1,875
+  BUS-BRA images, p < 1e-6. At matched training-set size, removing the
+  published defects costs −0.1020 externally against +0.0329 on held-out BUSI.
+- ~~**Which checkpoint to serve is reopened.**~~ **Resolved (ADR-0057):**
+  reverted to v1, the better of the two externally. v2 remains on disk and
+  either can be selected by environment variable.
+- **The control arm is probably the best model and is not served.** On external
+  transfer the ranking is control (0.6165) > v1 (0.5777) > v2 (0.5145), and the
+  control misses the lesion outright least often (4.69% against v1's 11.31%).
+  It is leakage-free and honestly measured. It is not served because it needs a
+  classifier built against its own masks, and because the comparison putting it
+  above v1 is confounded by size, split and seed at once — serving on a
+  confounded comparison is ADR-0055's mistake with the sign flipped.
+- **The open question is which exclusions hurt, not whether cleaning helps.**
+  Duplicates are a genuine leakage fix and should be harmless; axilla and
+  atypical frames are the suspected cause of the transfer loss. Separating them
+  is specified in ADR-0056 and not run.
+- **Cleaning the data did not fix the abstain failure.** v2 still invents a
+  mask on 6 of 14 healthy scans. Overlap improved and false-positive *area*
+  fell five-fold, but the rate did not — evidence that the missing "no lesion"
+  path is architectural, not a data-quality artefact.
+- ~~**The BUSI licence is unverified at the publisher.**~~ **Resolved:** CC BY
+  4.0, verified at the publisher; redistribution permitted with attribution.
 - ~~**Playwright is still not installed.**~~ **Resolved.** Installed in
   Milestone 8; 9 end-to-end tests run with `npm run test:e2e` — the diagnostics
   journey and the eavesdropper journey. It cost 1,016 MB on `C:` and found a

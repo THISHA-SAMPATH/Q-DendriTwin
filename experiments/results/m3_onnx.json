@@ -12,9 +12,9 @@
     "mask_pixels_total": 524288
   },
   "latency_ms": {
-    "pytorch": 8.571069999986019,
-    "onnxruntime": 2.4611099999068147,
-    "speedup": 3.482603378276691
+    "pytorch": 12.438523332821205,
+    "onnxruntime": 4.877856666765487,
+    "speedup": 2.549997710586524
   },
   "file_size_kb": {
     "pt": 505.6806640625,

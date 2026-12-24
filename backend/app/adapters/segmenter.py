@@ -25,10 +25,13 @@ from typing import Any
 import numpy as np
 
 from app.adapters.protocols import SegmentationResult
+from app.config import get_settings
 from app.errors import AdapterUnavailableError, UnsupportedMediaError
 
 log = logging.getLogger(__name__)
 
+#: Default only. The served name comes from settings, so it can be changed
+#: without editing code (ADR-0055).
 ONNX_NAME = "unet_busi_v1.onnx"
 INPUT_SIZE = 128
 #: Fallback only. The trained threshold is read from the sidecar written beside
@@ -47,7 +50,9 @@ class UNetSegmenter:
 
     @property
     def onnx_path(self) -> Path:
-        return self._model_dir / ONNX_NAME
+        # settings wins; the module constant is the fallback so a
+        # direct construction in a test still works (ADR-0055).
+        return self._model_dir / (get_settings().segmenter_name or ONNX_NAME)
 
     @property
     def sidecar_path(self) -> Path:
@@ -55,8 +60,12 @@ class UNetSegmenter:
 
     @property
     def model_version(self) -> str:
+        # The name comes from the sidecar, never a literal: hardcoded as
+        # "unet-v1", this reported v1 in the interface while v2 was being
+        # served, which is the one thing a version string must not do.
         trained_on = self._metadata.get("trained_on", "unknown")
-        return f"unet-v1-{trained_on}"
+        name = self._metadata.get("model", "unet")
+        return f"{name}-{trained_on}"
 
     def _load(self) -> Any:
         if self._session is not None:

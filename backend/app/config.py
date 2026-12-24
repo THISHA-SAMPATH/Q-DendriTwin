@@ -47,6 +47,20 @@ class Settings(BaseSettings):
     )
     model_dir: Path | None = None
 
+    #: Which trained artefacts to serve. Named rather than hardcoded so a
+    #: retrained model can be put in front of the application, and taken back
+    #: out, without a code change (ADR-0055). The classifier is calibrated on
+    #: the segmenter's own predicted masks, so these two move together: serving
+    #: a v2 segmenter behind a v1 classifier shifts the classifier's input
+    #: distribution without any error being raised.
+    #:
+    #: Back on v1 as of ADR-0057. v2 was served briefly and withdrawn: it beat
+    #: v1 on held-out BUSI and lost to it on another centre's scans, which is
+    #: the measurement that decides this. The mechanism that made the swap
+    #: reversible is the reason that cost one line rather than a retraining.
+    segmenter_name: str = "unet_busi_v1.onnx"
+    classifier_name: str = "dendritic_rules_v1.npz"
+
     # --- Adapters ------------------------------------------------------------
     adapters: AdapterSet = AdapterSet.FAKE
 

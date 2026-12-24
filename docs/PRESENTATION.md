@@ -156,10 +156,15 @@ Do not defend this.
 Not a fifth module. Claims already made that are not yet supported:
 
 - Finite-key analysis for Module 2 — the current key rates are asymptotic.
-- A one-command reproduction script (registered as claim 5.2, never built).
+- ~~A one-command reproduction script (claim 5.2).~~ Built: `reprodiff`, which
+  also checks that figures quoted in the documents come from the result files
+  (ADR-0051).
 - Per-rule support and fidelity in the dendritic checkpoint (ADR-0026).
-- Publisher verification of the BUSI licence, which currently blocks any
-  redistribution.
+- ~~Publisher verification of the BUSI licence.~~ Done: CC BY 4.0 (ADR-0052).
+- **Excluding BUSI's published defects** — 70 axilla frames, 155 duplicates, 19
+  questionable labels (ADR-0052). This replaces the licence as the most
+  consequential open item and is the honest answer to "what would you fix
+  first?".
 
 ### 12. "Did you write this yourself?"
 

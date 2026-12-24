@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from app.adapters.protocols import ClassificationResult, DecisionRule
+from app.config import get_settings
 from app.errors import AdapterUnavailableError
 
 log = logging.getLogger(__name__)
@@ -66,7 +67,9 @@ class DendriticModule:
 
     @property
     def checkpoint_path(self) -> Path:
-        return self._model_dir / CHECKPOINT_NAME
+        # settings wins; the module constant is the fallback so a
+        # direct construction in a test still works (ADR-0055).
+        return self._model_dir / (get_settings().classifier_name or CHECKPOINT_NAME)
 
     def _ensure_loaded(self) -> None:
         if self._model is not None:

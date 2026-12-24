@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 from pathlib import Path
 
 import pytest
@@ -192,3 +193,40 @@ class TestNegativeIndices:
     def test_a_malformed_index_is_refused_rather_than_ignored(self) -> None:
         with pytest.raises(ResolutionError, match="cannot parse"):
             resolve(RESULT, "overall.ci[x]")
+
+
+class TestATypographicMinusStillMatches:
+    """A negative figure written with a real minus sign must verify.
+
+    Before this, `cite` compared a prose document against Python's ASCII
+    rendering, so every negative result typeset properly was unverifiable --
+    the check reported WRONG for a figure that was in fact correct, which is
+    the failure mode most likely to make someone stop trusting the tool.
+    """
+
+    def test_unicode_minus_in_the_document_matches_an_ascii_rendering(self, tmp_path) -> None:
+        (tmp_path / "result.json").write_text(json.dumps({"delta": -0.1020}), encoding="utf-8")
+        (tmp_path / "doc.md").write_text(
+            "the difference is \u22120.1020 on held-out data", encoding="utf-8"
+        )
+        citation = Citation(
+            document="doc.md", source="result.json", path="delta", display="{:.4f}"
+        )
+        assert check(citation, tmp_path).ok
+
+    def test_an_en_dash_also_matches(self, tmp_path) -> None:
+        (tmp_path / "result.json").write_text(json.dumps({"delta": -0.0632}), encoding="utf-8")
+        (tmp_path / "doc.md").write_text("fell by \u20130.0632", encoding="utf-8")
+        citation = Citation(
+            document="doc.md", source="result.json", path="delta", display="{:.4f}"
+        )
+        assert check(citation, tmp_path).ok
+
+    def test_a_genuinely_wrong_negative_figure_still_fails(self, tmp_path) -> None:
+        #: Normalising dashes must not make the check permissive about digits.
+        (tmp_path / "result.json").write_text(json.dumps({"delta": -0.1020}), encoding="utf-8")
+        (tmp_path / "doc.md").write_text("the difference is \u22120.2010", encoding="utf-8")
+        citation = Citation(
+            document="doc.md", source="result.json", path="delta", display="{:.4f}"
+        )
+        assert not check(citation, tmp_path).ok

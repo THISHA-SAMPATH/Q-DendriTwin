@@ -1,0 +1,37 @@
+{
+  "experiment": "m3_busi_checkpoint",
+  "provenance": "measured",
+  "condition": "C -- U-Net predicted masks",
+  "trained_on": "busi-predicted-masks",
+  "candidate_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "metrics": {
+    "test_accuracy": 0.8901098901098901,
+    "test_accuracy_ci_low": 0.8241758241758241,
+    "test_accuracy_ci_high": 0.945054945054945,
+    "test_roc_auc": 0.9539194915254238,
+    "test_base_rate": 0.6483516483516483,
+    "validation_roc_auc": 0.8638771186440678,
+    "rule_fidelity_capped_4": 0.7912087912087912,
+    "rule_fidelity_uncapped": 1.0,
+    "n_train": 275,
+    "n_test": 91,
+    "seed": 2
+  },
+  "rules_capped_4": [
+    "posterior_ratio < 0.325 AND elongation > 0.547 AND echo_mean < 0.699 AND height_width_ratio > 0.239",
+    "posterior_ratio < 0.122 AND echo_skew < 0.418 AND echo_kurtosis < 0.696 AND echo_mean < 0.800"
+  ],
+  "rules_uncapped": [
+    "echo_mean < 0.699 AND echo_skew < 0.913 AND echo_entropy > 0.103 AND circularity < 0.813 AND elongation > 0.547 AND height_width_ratio > 0.239 AND perimeter_roughness > 0.036 AND margin_irregularity < 0.861 AND margin_definition > 0.136 AND posterior_ratio < 0.325",
+    "echo_mean < 0.800 AND echo_sd < 0.975 AND echo_skew < 0.418 AND echo_kurtosis < 0.696 AND height_width_ratio < 0.904 AND extent > 0.170 AND posterior_ratio < 0.122 AND lesion_to_background < 0.862 AND contrast_glcm < 0.979"
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "experiment": "e10_busi_defect_mapping",
+  "provenance": "measured",
+  "question": "Which of this project's 780 BUSI files did the 2023 audit object to, which split did they land in, and how close did this project's own deduplication come to the manual audit?",
+  "audit_source": {
+    "citation": "Pawlowska A, Karwat P, Zolek N. Letter to the Editor. Data in Brief 48:109247 (2023)",
+    "doi": "10.1016/j.dib.2023.109247",
+    "supplement_doi": "10.17632/k8t3gnx9h6.1",
+    "file": "dataset_comment_list.csv",
+    "sha256": "e3c2abc0ce027401dc717bf8a7ec76442e30c3cda2df32a0bc8aa197ff1c74a4"
+  },
+  "parse": {
+    "rows": 587,
+    "names_listed": 780,
+    "names_matched": 780,
+    "names_unmatched": 0,
+    "problems": [],
+    "table_3_reproduced": true,
+    "table_3_cells": {
+      "axilla": {
+        "benign": 28,
+        "malignant": 15,
+        "normal": 27
+      },
+      "needle": {
+        "malignant": 5,
+        "normal": 2
+      },
+      "multiclass": {
+        "benign": 10,
+        "malignant": 7,
+        "normal": 2
+      },
+      "duplicate": {
+        "benign": 103,
+        "malignant": 22,
+        "normal": 30
+      }
+    },
+    "images_remaining_after_removal": 529
+  },
+  "our_dataset": {
+    "n_records": 780,
+    "splits": {
+      "train": 469,
+      "validation": 156,
+      "test": 155,
+      "total": 780
+    }
+  },
+  "disjoint_as_published": {
+    "axilla": {
+      "n": 70,
+      "train": 52,
+      "validation": 11,
+      "test": 7,
+      "total": 70
+    },
+    "duplicate": {
+      "n": 155,
+      "train": 93,
+      "validation": 31,
+      "test": 31,
+      "total": 155
+    },
+    "multiclass": {
+      "n": 19,
+      "train": 15,
+      "validation": 2,
+      "test": 2,
+      "total": 19
+    },
+    "needle": {
+      "n": 7,
+      "train": 3,
+      "validation": 2,
+      "test": 2,
+      "total": 7
+    }
+  },
+  "overlapping": {
+    "note": "an image may be both a redundant copy and clinically objectionable; these sets overlap and do not sum to 780",
+    "redundant_copy": {
+      "n": 193,
+      "train": 124,
+      "validation": 36,
+      "test": 33,
+      "total": 193
+    },
+    "in_a_duplicate_group": {
+      "n": 346,
+      "train": 221,
+      "validation": 65,
+      "test": 60,
+      "total": 346
+    },
+    "annotated": {
+      "n": 235,
+      "train": 139,
+      "validation": 44,
+      "test": 52,
+      "total": 235
+    },
+    "clinically_objectionable": {
+      "n": 96,
+      "train": 70,
+      "validation": 15,
+      "test": 11,
+      "total": 96
+    }
+  },
+  "if_the_audit_were_applied": {
+    "definition": "drop every clinical objection and every redundant copy",
+    "kept": {
+      "n": 529,
+      "train": 306,
+      "validation": 110,
+      "test": 113,
+      "total": 529
+    },
+    "kept_without_annotations": {
+      "n": 399,
+      "train": 231,
+      "validation": 85,
+      "test": 83,
+      "total": 399
+    },
+    "train_images_surviving_fraction": 0.6525
+  },
+  "phash_vs_manual_audit": {
+    "question": "Of the images the manual audit places in a duplicate group, how many did this project's dct-phash-64 deduplication also place in one?",
+    "audit_in_group": 346,
+    "ours_in_group": 316,
+    "both": 316,
+    "audit_only": 30,
+    "ours_only": 0,
+    "recall_of_audit": 0.9133,
+    "precision_against_audit": 1.0
+  },
+  "residual_leakage": {
+    "question": "Did any duplicate group the audit found, but this project's phash did not, end up split across our train and test sets?",
+    "audit_groups_spanning_our_splits": 7,
+    "spanning_train_and_test": 3,
+    "groups": [
+      {
+        "names": [
+          "malignant (39)",
+          "malignant (42)"
+        ],
+        "splits": [
+          "test",
+          "train"
+        ]
+      },
+      {
+        "names": [
+          "malignant (98)",
+          "malignant (99)"
+        ],
+        "splits": [
+          "test",
+          "train"
+        ]
+      },
+      {
+        "names": [
+          "malignant (128)",
+          "malignant (129)"
+        ],
+        "splits": [
+          "test",
+          "train"
+        ]
+      }
+    ],
+    "test_images_affected": [
+      "malignant (128)",
+      "malignant (42)",
+      "malignant (98)"
+    ],
+    "test_set_size": 155,
+    "fraction_of_test_set_affected": 0.0194,
+    "consequence": "The held-out figures were computed on a test set that contains near-duplicates of training images. The group-aware split did not prevent this because the detector that defined the groups did not see these pairs."
+  }
+}

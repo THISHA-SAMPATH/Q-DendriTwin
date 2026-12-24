@@ -1,8 +1,12 @@
-import { Moon, Printer, Sun } from 'lucide-react'
+import { Keyboard, Moon, Printer, Sun } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { ProvenanceLegend } from '@/components/provenance/ProvenanceLegend'
+
+import { HELP_KEY } from './panels'
+import { ShortcutHelp } from './ShortcutHelp'
+import { useShortcuts } from './useShortcuts'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { cn } from '@/lib/utils'
 import type { RunSource } from './runContext'
@@ -64,10 +68,16 @@ export function TopRail({
   backendReachable = null,
 }: TopRailProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
+
+  // `?` from anywhere on the page. The listener is global, so it does not
+  // matter that it is registered from the rail.
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), [])
+  useShortcuts(openShortcuts)
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
@@ -142,6 +152,27 @@ export function TopRail({
             about the run, so they are chrome and do not belong on paper. */}
         <div className="qdt-no-print flex items-center gap-1">
           <ProvenanceLegend />
+          {/* Five panels on one scrolling page is right for comparing them and
+              wrong for reaching the fourth. The digits are the lift; this
+              button is how anyone finds out they exist, since an undiscoverable
+              shortcut is decoration. */}
+          <div className="relative">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShortcutsOpen((open) => !open)}
+              aria-expanded={shortcutsOpen}
+              aria-haspopup="dialog"
+              aria-label={`Keyboard shortcuts (${HELP_KEY})`}
+              title={`Keyboard shortcuts (${HELP_KEY})`}
+            >
+              <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+            <ShortcutHelp
+              open={shortcutsOpen}
+              onClose={() => setShortcutsOpen(false)}
+            />
+          </div>
           {/* The print stylesheet has existed since Milestone 6 and nothing
               could reach it: there was no print control anywhere in the
               application, so the only way to use it was the browser's own

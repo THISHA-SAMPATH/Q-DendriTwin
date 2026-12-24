@@ -228,7 +228,10 @@ class TestEveryPreRegisteredClaimIsReconciled:
     """
 
     #: Claim ids as they appear in the register: "| 1.2 | ... |".
-    CLAIM = re.compile(r"^\|\s*(\d+\.\d+)\s*\|", re.MULTILINE)
+    #: The letter suffix matters: claim 1.2b was added in December and the
+    #: first version of this pattern, `(\d+\.\d+)`, silently skipped it, so
+    #: the tally under-counted FAIL by one and this test still passed.
+    CLAIM = re.compile(r"^\|\s*(\d+\.\d+[a-z]?)\s*\|", re.MULTILINE)
     VERDICTS = ("PASS", "FAIL", "NOT TESTED", "not reconciled")
 
     def _split(self) -> tuple[str, str]:
@@ -307,3 +310,73 @@ class TestEveryPreRegisteredClaimIsReconciled:
         assert f"**{total}** registered" in tally, (
             f"tally does not state {total} registered claims; counted {counted}"
         )
+
+
+class TestTheProductDocDoesNotPromiseWhatTheProductLacks:
+    """PRODUCT.md promised three to eight plain-English rules for months.
+
+    The extractor returns exactly one, as feature algebra, with no IF/THEN
+    structure. A reviewer who reads the product document and then uses the
+    product finds that gap in one click, and it is the cheapest kind of
+    credibility to lose. ADR-0026 and E8 explain why the faithful rule is the
+    ugly one.
+    """
+
+    @property
+    def text(self) -> str:
+        return (DOCS / "PRODUCT.md").read_text(encoding="utf-8")
+
+    def test_the_old_promise_is_never_made_unqualified(self) -> None:
+        # The phrase is still in the file, quoted, because the correction is
+        # worth more than a silent deletion would be. What must never happen
+        # is the phrase appearing without the retraction next to it.
+        text = self.text
+        if "three to eight plain-English" in text:
+            assert "not what the product does" in text, (
+                "PRODUCT.md promises three to eight plain-English rules "
+                "without retracting it; the extractor returns one or two"
+            )
+
+    def test_it_says_how_many_rules_are_actually_served(self) -> None:
+        # Matched on meaning rather than an exact phrase. The first version of
+        # this test pinned the literal "one Boolean rule", so serving a model
+        # that returns two (ADR-0055) failed a test about honesty for being
+        # honest about a different number.
+        lowered = self.text.lower()
+        assert any(
+            phrase in lowered for phrase in ("one boolean rule", "one or two boolean rules")
+        ), "PRODUCT.md must state how many rules a scan actually produces"
+
+    def test_it_admits_the_rules_are_not_plain_english(self) -> None:
+        lowered = self.text.lower()
+        assert "not plain english" in lowered or "feature algebra" in lowered
+
+    def test_it_keeps_the_reason_the_readable_rules_were_rejected(self) -> None:
+        # Without the fidelity figure this reads as an excuse rather than a
+        # measurement, and the measurement is the whole defence.
+        assert "0.442" in self.text
+
+
+class TestNoDocumentStillSaysTheModelWasNeverExternallyEvaluated:
+    """R5 evaluated it on BUS-BRA. Before that, several places said otherwise.
+
+    The API served this claim in its own note to every caller, long after the
+    external validation was run and written up, which is exactly the drift
+    reprodiff's citation check exists to catch in prose.
+    """
+
+    STALE = "never been evaluated on another"
+
+    def test_the_api_note_does_not_say_it(self) -> None:
+        source = (ROOT / "backend" / "app" / "routers" / "diagnostics.py").read_text(
+            encoding="utf-8"
+        )
+        assert self.STALE not in source, (
+            "the diagnostics note claims the model was never externally "
+            "evaluated; R5 evaluated it on BUS-BRA and it did not transfer"
+        )
+
+    def test_no_document_says_it(self) -> None:
+        for path in [README, *sorted(DOCS.glob("*.md"))]:
+            text = path.read_text(encoding="utf-8")
+            assert self.STALE not in text, f"{path.name} still claims it"

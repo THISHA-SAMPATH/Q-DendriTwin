@@ -52,8 +52,40 @@ every glowing decorative element is such a reason. Restraint is the feature.
 What a reviewer should be able to do, start to finish, on this laptop:
 
 1. **Upload a scan.** See a lesion mask, a classification with confidence, and
-   three to eight plain-English `IF … THEN …` rules. See the measured CPU
-   latency, whatever it turns out to be.
+   **one Boolean rule** written over the radiomic features, with the feature
+   values beside it so the rule can be checked rather than taken on trust. See
+   the measured CPU latency, whatever it turns out to be.
+
+   > **This was written as "three to eight plain-English `IF … THEN …` rules"
+   > and that is not what the product does.** Measured across BUSI scans, the
+   > extractor returns exactly one rule whenever a lesion is classified, never
+   > three to eight. A checkpoint that served **two** rules at an uncapped
+   > fidelity of **1.000** was built and withdrawn for generalising worse
+   > (ADR-0057), so the closest this came to the promise arrived by accident
+   > and left the same way. The rule is feature algebra
+   > (`area_fraction > 0.125 AND elongation > 0.093 AND …`), not plain English,
+   > and carries no `IF … THEN` structure. When no rule fires, the
+   > highest-ranked one is shown as context instead, and that one can run to
+   > **14 literals**, which is not readable by any standard this document would
+   > defend.
+   >
+   > The promise is corrected rather than implemented because the honest
+   > version is worth more: the rule that is served is faithful to the model
+   > (0.938 fidelity uncapped, measured on 129 held-out lesions), and the
+   > capped variants that would read better are not — at the old default of 4
+   > literals per branch, fidelity was **0.442**, meaning the explanation
+   > disagreed with the model it claimed to explain more often than it agreed
+   > (ADR-0026, E8). A readable explanation that is wrong is worse than an
+   > ugly one that is right.
+   >
+   > What makes this worse rather than better: **a depth-3 decision tree in the
+   > same ablation already produces exactly what was promised** — one to three
+   > genuine `IF … THEN malignant` rules over named features, in 22 parameters
+   > or fewer, at accuracy within a few points of the dendritic head and above
+   > it on predicted masks (`m3_busi_ablation.json`, conditions A, B and C).
+   > The readable rules are not out of reach; they come from a model the
+   > blueprint did not specify. Serving them instead of, or beside, the
+   > dendritic rule is the obvious fix and has not been done.
 2. **Flip the eavesdropper toggle.** Watch QBER climb, watch the federated round
    abort, read the stated abort reason. See that intercept-resend and
    photon-number-splitting are detected by *different* mechanisms, because they

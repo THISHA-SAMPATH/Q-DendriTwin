@@ -1,0 +1,66 @@
+{
+  "experiment": "e11_clean_split",
+  "provenance": "measured",
+  "grouping": {
+    "kind": "union of dct-phash-64 groups and audit duplicate groups",
+    "phash_groups": 606,
+    "merged_groups": 587
+  },
+  "clean": {
+    "counts": {
+      "train": 318,
+      "validation": 106,
+      "test": 105,
+      "total": 529
+    },
+    "class_balance": {
+      "train": {
+        "benign": 178,
+        "malignant": 97,
+        "normal": 43
+      },
+      "validation": {
+        "benign": 59,
+        "malignant": 32,
+        "normal": 15
+      },
+      "test": {
+        "benign": 59,
+        "malignant": 32,
+        "normal": 14
+      }
+    }
+  },
+  "control": {
+    "counts": {
+      "train": 318,
+      "validation": 106,
+      "test": 105,
+      "total": 529
+    },
+    "class_balance": {
+      "train": {
+        "benign": 170,
+        "malignant": 84,
+        "normal": 64
+      },
+      "validation": {
+        "benign": 59,
+        "malignant": 32,
+        "normal": 15
+      },
+      "test": {
+        "benign": 59,
+        "malignant": 32,
+        "normal": 14
+      }
+    },
+    "defective_images_in_train": 115
+  },
+  "shared_test_images": 105,
+  "excluded": {
+    "clinically_objectionable": 96,
+    "redundant_copies": 193,
+    "kept": 529
+  }
+}

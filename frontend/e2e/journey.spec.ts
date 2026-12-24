@@ -13,7 +13,15 @@ import { expect, test } from '@playwright/test'
 
 const BUSI = 'D:/qdt/datasets/busi_raw'
 const LOCALISES = `${BUSI}/malignant/malignant (1).png`
-const FINDS_NOTHING = `${BUSI}/malignant/malignant (10).png`
+//: Which scan the segmenter fails on is a property of the served checkpoint,
+//: not of the interface, and this fixture has now chased that twice: it was
+//: malignant (10) for v1, moved to (11) for v2, and (11) is localised by v1.
+//: malignant (13) is missed by BOTH checkpoints, so the test no longer breaks
+//: on a swap in either direction (ADR-0057). The behaviour under test -- that
+//: an absence is reported as an absence -- is what must not change. If this
+//: fails after a model swap, check whether the new model localises this scan
+//: before editing the test: a passing lesion is good news, not a broken test.
+const FINDS_NOTHING = `${BUSI}/malignant/malignant (13).png`
 
 //: The dataset lives outside the repository (ADR-0003), so a clone has no
 //: fixtures. Skipping loudly beats failing for a reason that is not a defect.

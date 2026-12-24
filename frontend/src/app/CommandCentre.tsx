@@ -92,23 +92,38 @@ function CommandCentreLayout() {
             'xl:grid-cols-12 xl:grid-rows-[minmax(22rem,34rem)_minmax(26rem,38rem)_auto]',
           ].join(' ')}
         >
-          <div className="order-2 min-h-64 xl:order-1 xl:col-span-7 xl:row-span-1 xl:min-h-[22rem]">
+          <div
+            id="panel-diagnostics"
+            tabIndex={-1}
+            className="order-2 min-h-64 xl:order-1 xl:col-span-7 xl:row-span-1 xl:min-h-[22rem]">
             <DiagnosticsPanel />
           </div>
 
-          <div className="order-3 min-h-64 xl:order-2 xl:col-span-5 xl:row-span-1 xl:min-h-[22rem]">
+          <div
+            id="panel-security"
+            tabIndex={-1}
+            className="order-3 min-h-64 xl:order-2 xl:col-span-5 xl:row-span-1 xl:min-h-[22rem]">
             <SecurityPanel />
           </div>
 
-          <div className="order-1 min-h-80 xl:order-3 xl:col-span-7 xl:row-span-1 xl:min-h-[26rem]">
+          <div
+            id="panel-twin"
+            tabIndex={-1}
+            className="order-1 min-h-80 xl:order-3 xl:col-span-7 xl:row-span-1 xl:min-h-[26rem]">
             <TwinPanel />
           </div>
 
-          <div className="order-4 min-h-64 xl:col-span-5 xl:row-span-1 xl:min-h-[26rem]">
+          <div
+            id="panel-pharmacology"
+            tabIndex={-1}
+            className="order-4 min-h-64 xl:col-span-5 xl:row-span-1 xl:min-h-[26rem]">
             <PharmacologyPanel />
           </div>
 
-          <div className="order-5 xl:col-span-12">
+          <div
+            id="panel-report"
+            tabIndex={-1}
+            className="order-5 xl:col-span-12">
             <ReportPanel />
           </div>
         </div>

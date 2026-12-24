@@ -1,0 +1,88 @@
+{
+ "experiment": "e9_unreconciled_claims",
+ "provenance": "measured",
+ "question": "Can claims 2.5 and 2.7 be resolved rather than left unreconciled?",
+ "seed": 20261222,
+ "platform": {
+  "python": "3.11.9",
+  "numpy": "2.4.6",
+  "system": "Windows"
+ },
+ "vacuum_yield": {
+  "claim": "2.5 -- vacuum yield equals the dark-count rate",
+  "verdict": "holds",
+  "tested": "analytically, at intensity zero, over 5 configurations",
+  "identity_holds_in_every_configuration": true,
+  "yield_n_is_exact_in_every_configuration": true,
+  "gain_agrees_to_rounding_in_every_configuration": true,
+  "worst_gain_absolute_error": 1.1015494072452725e-16,
+  "gain_rounding_note": "gain() computes y0 + 1 - exp(-eta*mu); adding 1 to a value near 1e-06 and subtracting it again discards the low bits, leaving up to 1.10e-16 absolute. yield_n() returns Y_0 bit-for-bit. The stable form for gain is -math.expm1(-eta*mu), which would remove the residue; it is reported rather than silently fixed because changing the simulator would change every committed QKD result.",
+  "configurations": [
+   {
+    "dark_count_rate": 1e-06,
+    "distance_km": 50.0,
+    "gain_at_zero_intensity": 9.999999999177334e-07,
+    "yield_of_zero_photons": 1e-06,
+    "yield_is_exact": true,
+    "gain_absolute_error": 8.226659269441623e-17,
+    "gain_agrees_to_rounding": true
+   },
+   {
+    "dark_count_rate": 1e-05,
+    "distance_km": 10.0,
+    "gain_at_zero_intensity": 1.0000000000065512e-05,
+    "yield_of_zero_photons": 1e-05,
+    "yield_is_exact": true,
+    "gain_absolute_error": 6.55112222065421e-17,
+    "gain_agrees_to_rounding": true
+   },
+   {
+    "dark_count_rate": 5e-07,
+    "distance_km": 120.0,
+    "gain_at_zero_intensity": 5.00000000069889e-07,
+    "yield_of_zero_photons": 5e-07,
+    "yield_is_exact": true,
+    "gain_absolute_error": 6.988900611530754e-17,
+    "gain_agrees_to_rounding": true
+   },
+   {
+    "dark_count_rate": 0.001,
+    "distance_km": 50.0,
+    "gain_at_zero_intensity": 0.0009999999999998899,
+    "yield_of_zero_photons": 0.001,
+    "yield_is_exact": true,
+    "gain_absolute_error": 1.1015494072452725e-16,
+    "gain_agrees_to_rounding": true
+   },
+   {
+    "dark_count_rate": 0.0,
+    "distance_km": 50.0,
+    "gain_at_zero_intensity": 0.0,
+    "yield_of_zero_photons": 0.0,
+    "yield_is_exact": true,
+    "gain_absolute_error": 0.0,
+    "gain_agrees_to_rounding": true
+   }
+  ],
+  "sampled_consistency_note": {
+   "vacuum_pulses": 600000,
+   "vacuum_clicks": 2,
+   "observed_yield": 3.3333333333333333e-06,
+   "expected_clicks_at_this_rate": 0.6,
+   "is_this_informative": false,
+   "why": "0.6 clicks were expected, so this sample cannot distinguish the dark-count rate from several multiples of it. It is reported for completeness, not as evidence. About 1e9 pulses would be needed to make it informative."
+  },
+  "note": "Vacuum pulses carry no photons, so every click is a dark count. At intensity zero the gain expression reduces to Y_0 identically, which is why this is checked as an identity rather than sampled."
+ },
+ "memory_ceiling": {
+  "claim": "2.7 -- peak resident memory below 3.0 GB",
+  "measured": true,
+  "peak_working_set_gb": 0.02962493896484375,
+  "limit_gb": 3.0,
+  "within_limit": true,
+  "headroom_gb": 2.9703750610351562,
+  "measured_during": "one 4,000,000-pulse decoy-state session",
+  "seconds": 0.0,
+  "note": "The high-water mark of this process, which is what the claim is about. It is not the whole platform: the training environment loads torch and is measured separately, and the browser is not counted at all."
+ }
+}

@@ -1,0 +1,31 @@
+{
+  "experiment": "e14_external_v1_vs_v2",
+  "provenance": "measured",
+  "question": "does training on the audit's clean subset improve transfer to another centre, measured on the same external images?",
+  "n_paired": 1875,
+  "v1": {
+    "model": "unet_busi_v1.onnx",
+    "external_dice_mean": 0.5777,
+    "empty_prediction_rate": 0.1131
+  },
+  "v2": {
+    "model": "unet_busi_v2.onnx",
+    "external_dice_mean": 0.5145,
+    "empty_prediction_rate": 0.1483
+  },
+  "v2_minus_v1": {
+    "dice_mean_difference": -0.0632,
+    "ci_low": -0.0756,
+    "ci_high": -0.0506,
+    "wilcoxon_p": 0.0,
+    "images_better": 651,
+    "images_worse": 1051,
+    "images_tied": 173
+  },
+  "internal_busi": {
+    "v1_busi_dice": 0.7183,
+    "v2_busi_dice": 0.6912
+  },
+  "threshold": 0.6,
+  "threshold_note": "0.6 for both, selected on BUSI validation and carried over unchanged; not re-tuned on BUS-BRA for either model"
+}

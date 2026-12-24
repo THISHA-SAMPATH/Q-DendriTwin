@@ -118,8 +118,8 @@ def test_ready_reports_missing_checkpoints_rather_than_claiming_readiness(
     assert body["ready"] is False
     check = next(c for c in body["checks"] if c["name"] == "model_artifacts")
     assert check["ok"] is False
-    assert "unet_busi_v1.onnx" in check["detail"]
-    assert "dendritic_rules_v1.npz" in check["detail"]
+    assert get_settings().segmenter_name in check["detail"]
+    assert get_settings().classifier_name in check["detail"]
 
 
 def test_every_implemented_module_accounts_for_its_artefacts() -> None:

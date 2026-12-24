@@ -25,14 +25,27 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["meta"])
 
+
 #: The trained artefact each implemented module needs on disk. Checked by
 #: /ready, because the files live outside the repository (ADR-0003) and a fresh
 #: checkout has none of them.
-REQUIRED_ARTEFACTS: dict[str, str] = {
-    "segmenter": "unet_busi_v1.onnx",
-    "classifier": "dendritic_rules_v1.npz",
-    "rules": "dendritic_rules_v1.npz",
-}
+def required_artefacts() -> dict[str, str]:
+    """Resolved from settings, so /ready checks what is actually served.
+
+    Frozen as a literal, this reported the v1 files as present while the
+    application loaded v2 ones -- a readiness check that cannot see what it is
+    checking (ADR-0055).
+    """
+    settings = get_settings()
+    return {
+        "segmenter": settings.segmenter_name,
+        "classifier": settings.classifier_name,
+        "rules": settings.classifier_name,
+    }
+
+
+#: Backwards-compatible view for callers that imported the mapping directly.
+REQUIRED_ARTEFACTS: dict[str, str] = required_artefacts()
 
 #: Modules that are implemented but load nothing from disk, with the reason. A
 #: module must appear in exactly one of these two maps: the contract test checks
@@ -228,9 +241,13 @@ def ready(
     # the service reports itself ready and then fails on the first real request.
     if settings.adapters is not AdapterSet.FAKE:
         model_dir = settings.resolved_model_dir
+        # Resolved per request, not at import: the module-level constant is
+        # frozen at the value the settings had when this module was first
+        # imported, which is not necessarily what is being served.
+        artefacts = required_artefacts()
         missing = [
             name
-            for name, artefact in REQUIRED_ARTEFACTS.items()
+            for name, artefact in artefacts.items()
             if REAL_AVAILABLE.get(name) and not (model_dir / artefact).exists()
         ]
         checks.append(
@@ -241,7 +258,7 @@ def ready(
                 if not missing
                 else (
                     f"missing from {model_dir}: "
-                    f"{', '.join(REQUIRED_ARTEFACTS[name] for name in missing)}"
+                    f"{', '.join(artefacts[name] for name in missing)}"
                 ),
             )
         )

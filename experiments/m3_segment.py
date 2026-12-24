@@ -13,6 +13,7 @@ Run:
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -141,7 +142,21 @@ def evaluate(probabilities, masks, classes, threshold: float) -> dict:
 
 def main() -> None:
     results_dir = ROOT / "experiments" / "results"
-    manifest = json.loads((results_dir / "m3_busi_splits.json").read_text(encoding="utf-8"))
+    # Arguments, all defaulting to the original behaviour: this experiment is
+    # cited and must keep reproducing byte for byte when run with no flags.
+    # They exist so a second arm can be trained without touching the
+    # checkpoint the application serves (ADR-0054).
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, default=results_dir / "m3_busi_splits.json")
+    parser.add_argument("--checkpoint", type=Path, default=MODEL_DIR / "unet_busi_v1.pt")
+    parser.add_argument("--out", type=Path, default=results_dir / "m3_segmentation.json")
+    parser.add_argument("--experiment", default="m3_segment")
+    parser.add_argument("--trained-on", default="busi-deduplicated-train-split")
+    parser.add_argument(
+        "--dataset-note", default="BUSI, deduplicated, grouped stratified split"
+    )
+    args = parser.parse_args()
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     print("caching images at", INPUT_SIZE)
     cache = build_cache(manifest)
 
@@ -254,18 +269,18 @@ def main() -> None:
             "state_dict": model.state_dict(),
             "config": {"base_width": 8, "depth": 3, "input_size": INPUT_SIZE},
             "threshold": threshold,
-            "trained_on": "busi-deduplicated-train-split",
+            "trained_on": args.trained_on,
             "best_val_dice": best["dice"],
             "seed": SEED,
         },
-        MODEL_DIR / "unet_busi_v1.pt",
+        args.checkpoint,
     )
-    print(f"\nsaved {MODEL_DIR / 'unet_busi_v1.pt'}")
+    print(f"\nsaved {args.checkpoint}")
 
     payload = {
-        "experiment": "m3_segment",
+        "experiment": args.experiment,
         "provenance": "measured",
-        "dataset": "BUSI, deduplicated, grouped stratified split",
+        "dataset": args.dataset_note,
         "model": {"kind": "unet", "parameters": count_parameters(model), **{"base_width": 8}},
         "epochs": EPOCHS,
         "seed": SEED,
@@ -284,8 +299,8 @@ def main() -> None:
         ),
         "history": history,
     }
-    (results_dir / "m3_segmentation.json").write_text(json.dumps(payload, indent=2))
-    print(f"wrote {results_dir / 'm3_segmentation.json'}")
+    args.out.write_text(json.dumps(payload, indent=2))
+    print(f"wrote {args.out}")
 
 
 if __name__ == "__main__":

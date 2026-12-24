@@ -15,6 +15,7 @@ from PIL import Image
 
 from app.adapters.protocols import SegmentationResult, SegmenterProtocol
 from app.adapters.segmenter import DEFAULT_THRESHOLD, ONNX_NAME, UNetSegmenter
+from app.config import get_settings
 from app.errors import AdapterUnavailableError, UnsupportedMediaError
 
 MODEL_DIR = Path(r"D:\qdt\models")
@@ -48,8 +49,10 @@ def test_missing_model_refuses_rather_than_returning_an_empty_mask(tmp_path, sca
 
 def test_paths_are_derived_from_the_model_directory(tmp_path):
     segmenter = UNetSegmenter(tmp_path)
-    assert segmenter.onnx_path == tmp_path / ONNX_NAME
-    assert segmenter.sidecar_path == tmp_path / "unet_busi_v1.json"
+    # The served name comes from settings; ONNX_NAME is only the fallback.
+    served = get_settings().segmenter_name
+    assert segmenter.onnx_path == tmp_path / served
+    assert segmenter.sidecar_path == tmp_path / Path(served).with_suffix(".json").name
 
 
 def test_default_threshold_is_the_documented_fallback():
@@ -107,7 +110,8 @@ def test_model_version_names_the_training_data(tmp_path, scan):
 
 @exported_only
 def test_threshold_comes_from_the_sidecar_not_a_constant(tmp_path, scan):
-    sidecar = json.loads((MODEL_DIR / "unet_busi_v1.json").read_text(encoding="utf-8"))
+    sidecar_name = Path(get_settings().segmenter_name).with_suffix(".json").name
+    sidecar = json.loads((MODEL_DIR / sidecar_name).read_text(encoding="utf-8"))
     segmenter = UNetSegmenter(MODEL_DIR)
     segmenter.segment(scan, out_dir=tmp_path / "out")
     assert segmenter._threshold == pytest.approx(float(sidecar["threshold"]))

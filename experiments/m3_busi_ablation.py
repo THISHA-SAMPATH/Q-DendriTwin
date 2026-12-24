@@ -27,6 +27,7 @@ Run (needs the U-Net checkpoint for condition C):
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -57,10 +58,12 @@ SHAPE_FEATURES = [s.name for s in FEATURE_SPECS if s.group == "shape"]
 NON_SHAPE = [n for n in FEATURE_NAMES if n not in SHAPE_FEATURES]
 
 
-def load_segmenter():
-    if not CHECKPOINT.exists():
+def load_segmenter(checkpoint: Path | None = None):
+    """Load the U-Net. Defaults to the served checkpoint (ADR-0055)."""
+    checkpoint = checkpoint or CHECKPOINT
+    if not checkpoint.exists():
         return None, 0.5
-    payload = torch.load(CHECKPOINT, map_location="cpu", weights_only=False)
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
     model = build_unet(
         UNetConfig(base_width=payload["config"]["base_width"], depth=payload["config"]["depth"])
     )
@@ -241,8 +244,15 @@ def run_condition(name: str, x_train, y_train, x_test, y_test, names: list[str])
 
 def main() -> None:
     results_dir = ROOT / "experiments" / "results"
-    manifest = json.loads((results_dir / "m3_busi_splits.json").read_text(encoding="utf-8"))
-    segmenter, threshold = load_segmenter()
+    # Defaults reproduce the committed run exactly; the flags let the clean
+    # arm be ablated without disturbing it (ADR-0055).
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, default=results_dir / "m3_busi_splits.json")
+    parser.add_argument("--checkpoint", type=Path, default=CHECKPOINT)
+    parser.add_argument("--out", type=Path, default=results_dir / "m3_busi_ablation.json")
+    args = parser.parse_args()
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    segmenter, threshold = load_segmenter(args.checkpoint)
     payload: dict = {
         "experiment": "m3_busi_ablation",
         "provenance": "measured",
@@ -307,8 +317,8 @@ def main() -> None:
 
     payload["calibration_oracle"] = calibration
     payload["shape_features_excluded_in_B"] = SHAPE_FEATURES
-    (results_dir / "m3_busi_ablation.json").write_text(json.dumps(payload, indent=2))
-    print(f"\nwrote {results_dir / 'm3_busi_ablation.json'}")
+    args.out.write_text(json.dumps(payload, indent=2))
+    print(f"\nwrote {args.out}")
 
 
 if __name__ == "__main__":
