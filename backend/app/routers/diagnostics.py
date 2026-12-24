@@ -43,6 +43,8 @@ router = APIRouter(prefix="/diagnostics", tags=["diagnostics"])
 
 #: The one name a run's mask is served under, whatever the adapter called it.
 MASK_NAME = "mask.png"
+#: Likewise for the probability map, when the adapter produced one.
+PROBABILITY_NAME = "probability.png"
 
 NOTE = (
     "Research demonstration, not a diagnostic device. The segmenter and classifier "
@@ -220,6 +222,20 @@ def analyse(
     # worse than offering none.
     found = segmentation.area_px > 0 and served_mask.is_file()
 
+    # Same treatment as the mask: one canonical name per run, and a URL only
+    # once the file is actually there. The fake adapter infers nothing and so
+    # has no probabilities to show; that is a real difference between the two
+    # and is reported as null rather than faked.
+    served_probability = run_dir / PROBABILITY_NAME
+    source_probability = segmentation.probability_path
+    if (
+        source_probability is not None
+        and source_probability.is_file()
+        and source_probability != served_probability
+    ):
+        source_probability.replace(served_probability)
+    has_probability = found and served_probability.is_file()
+
     # The run row was created before the segmenter was touched, because the run
     # id is what names the directory segmented into. Name the model now that it
     # has actually run, so the rail can say what produced this.
@@ -233,6 +249,20 @@ def analyse(
         width=_derived(width, "px"),
         height=_derived(height, "px"),
         mask_url=f"/api/diagnostics/mask/{run.run_id}" if found else None,
+        probability_url=(
+            f"/api/diagnostics/probability/{run.run_id}" if has_probability else None
+        ),
+        threshold=(
+            _derived(
+                segmentation.threshold,
+                note=(
+                    "the probability above which a pixel is called lesion, "
+                    "selected during training and fixed for every scan"
+                ),
+            )
+            if has_probability and segmentation.threshold is not None
+            else None
+        ),
         model_version=segmenter_version,
         synthetic=segmentation.synthetic,
     )
@@ -339,18 +369,22 @@ def analyse(
     )
 
 
-@router.get("/mask/{run_id}", response_class=FileResponse)
-def mask(run_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
-    """The mask PNG produced by a given run."""
+def _run_png(run_id: str, name: str, what: str, settings: Settings) -> FileResponse:
+    """One PNG from a run directory, with one path check for both routes.
+
+    Written once deliberately. The guard below is the only thing standing
+    between a user-supplied run id and the filesystem, and two copies of it
+    are two chances for one to be weakened without the other.
+    """
     if not is_run_id(run_id):
         msg = f"{run_id!r} is not a run id."
         raise NotFoundError(msg)
 
-    candidate = settings.runs_dir / run_id / MASK_NAME
+    candidate = settings.runs_dir / run_id / name
     resolved = candidate.resolve()
     root = settings.runs_dir.resolve()
     if not resolved.is_file() or root not in resolved.parents:
-        msg = f"no mask recorded for run {run_id}."
+        msg = f"no {what} recorded for run {run_id}."
         raise NotFoundError(msg)
 
     return FileResponse(
@@ -364,3 +398,21 @@ def mask(run_id: str, settings: Settings = Depends(get_settings)) -> FileRespons
             "Cache-Control": "private, max-age=3600",
         },
     )
+
+
+@router.get("/mask/{run_id}", response_class=FileResponse)
+def mask(run_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    """The mask PNG produced by a given run."""
+    return _run_png(run_id, MASK_NAME, "mask", settings)
+
+
+@router.get("/probability/{run_id}", response_class=FileResponse)
+def probability(run_id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
+    """The sigmoid output before thresholding, at model resolution.
+
+    Served so a reader can see how much of the boundary is a decision rather
+    than a measurement. Thresholding this at the `threshold` the analysis
+    reported, then scaling up with nearest-neighbour, reproduces the mask
+    served beside it exactly.
+    """
+    return _run_png(run_id, PROBABILITY_NAME, "probability map", settings)

@@ -289,41 +289,48 @@ def _force_empty_mask(monkeypatch: pytest.MonkeyPatch, client) -> None:
     monkeypatch.setattr(adapters.segmenter, "segment", empty)
 
 
+@pytest.fixture
+def real_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """The app wired to the real adapters and the exported models.
+
+    Module-level rather than nested in a class: two test classes need it, and
+    inheriting it would re-run the first class's tests under the second.
+    """
+    from fastapi.testclient import TestClient
+
+    from app.config import get_settings
+    from app.main import create_app
+
+    if not BUSI.exists():
+        pytest.skip(f"BUSI not present at {BUSI}")
+    monkeypatch.setenv("QDT_ADAPTERS", "real")
+    monkeypatch.setenv("QDT_DATA_ROOT", str(tmp_path))
+    # Runs are written to the temporary root, but the models live where they
+    # were exported to.
+    models = Path("D:/qdt/models")
+    if not models.exists():
+        pytest.skip(f"no exported models at {models}")
+    monkeypatch.setenv("QDT_MODEL_DIR", str(models))
+    get_settings.cache_clear()
+    with TestClient(create_app()) as test_client:
+        yield test_client
+    get_settings.cache_clear()
+
+
+def _real_scan(kind: str) -> Path:
+    found = sorted(
+        path for path in (BUSI / kind).glob("*.png") if "mask" not in path.name.lower()
+    )
+    if not found:
+        pytest.skip(f"no {kind} scans found")
+    return found[0]
+
+
 class TestAgainstRealScans:
     """Exercised against BUSI when it is present; skipped when it is not."""
 
-    @pytest.fixture
-    def real_client(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-        from fastapi.testclient import TestClient
-
-        from app.config import get_settings
-        from app.main import create_app
-
-        if not BUSI.exists():
-            pytest.skip(f"BUSI not present at {BUSI}")
-        monkeypatch.setenv("QDT_ADAPTERS", "real")
-        monkeypatch.setenv("QDT_DATA_ROOT", str(tmp_path))
-        # Runs are written to the temporary root, but the models live where
-        # they were exported to.
-        models = Path("D:/qdt/models")
-        if not models.exists():
-            pytest.skip(f"no exported models at {models}")
-        monkeypatch.setenv("QDT_MODEL_DIR", str(models))
-        get_settings.cache_clear()
-        with TestClient(create_app()) as test_client:
-            yield test_client
-        get_settings.cache_clear()
-
-    def _scan(self, kind: str) -> Path:
-        found = sorted(
-            path for path in (BUSI / kind).glob("*.png") if "mask" not in path.name.lower()
-        )
-        if not found:
-            pytest.skip(f"no {kind} scans found")
-        return found[0]
-
     def test_a_lesion_scan_is_segmented_and_classified(self, real_client) -> None:
-        with self._scan("benign").open("rb") as handle:
+        with _real_scan("benign").open("rb") as handle:
             response = real_client.post(
                 "/api/diagnostics/analyse", files={"file": ("s.png", handle, "image/png")}
             )
@@ -336,7 +343,7 @@ class TestAgainstRealScans:
     def test_a_rule_that_did_not_fire_is_marked_as_context(self, real_client) -> None:
         # The engine falls back to its top rule when none fires. Showing that
         # as the reason for a result would be inventing an explanation.
-        with self._scan("benign").open("rb") as handle:
+        with _real_scan("benign").open("rb") as handle:
             data = real_client.post(
                 "/api/diagnostics/analyse", files={"file": ("s.png", handle, "image/png")}
             ).json()["data"]
@@ -350,9 +357,112 @@ class TestAgainstRealScans:
         # normal scans contain no lesion, and this model has no way to say so.
         # If this ever starts failing, the module gained a no-lesion path and
         # SCIENTIFIC_LIMITATIONS.md needs updating.
-        with self._scan("normal").open("rb") as handle:
+        with _real_scan("normal").open("rb") as handle:
             data = real_client.post(
                 "/api/diagnostics/analyse", files={"file": ("s.png", handle, "image/png")}
             ).json()["data"]
         assert data["segmentation"]["area_px"]["value"] > 0
         assert data["cohort"]["normal_false_positive_area"]["value"] > 0
+
+
+class TestTheProbabilityMapIsServedAsItWasDecided:
+    """The sweep is only honest if it agrees with the mask beside it.
+
+    The threshold is applied at model resolution and only then upscaled with
+    nearest-neighbour. Serving the map at that same resolution is what lets a
+    reader reproduce the served mask exactly; an upscaled map would smooth
+    values the model never produced.
+
+    Skipped without BUSI and the exported models: there is nothing to check
+    unless real probabilities exist.
+    """
+
+    def _segmentation(self, real_client) -> dict:
+        with _real_scan("benign").open("rb") as handle:
+            response = real_client.post(
+                "/api/diagnostics/analyse", files={"file": ("s.png", handle, "image/png")}
+            )
+        assert response.status_code == 200
+        return response.json()["data"]["segmentation"]
+
+    def test_a_real_analysis_offers_a_probability_map(self, real_client) -> None:
+        data = self._segmentation(real_client)
+        assert data["probability_url"] is not None
+        assert data["probability_url"].startswith("/api/diagnostics/probability/")
+
+    def test_it_reports_the_threshold_the_mask_was_made_at(self, real_client) -> None:
+        data = self._segmentation(real_client)
+        assert data["threshold"] is not None
+        assert 0.0 < data["threshold"]["value"] < 1.0
+
+    def test_the_threshold_says_it_came_from_training(self, real_client) -> None:
+        # A number the interface shows a reader carries where it came from
+        # (ADR-0004). This one is a training choice, not a measurement of the
+        # scan being analysed, and the note has to say so.
+        threshold = self._segmentation(real_client)["threshold"]
+        assert threshold["provenance"] == "derived"
+        assert "during training" in threshold["note"]
+
+    def test_the_map_is_greyscale_at_model_resolution(self, real_client) -> None:
+        from io import BytesIO
+
+        from PIL import Image
+
+        from app.adapters.segmenter import INPUT_SIZE
+
+        data = self._segmentation(real_client)
+        response = real_client.get(data["probability_url"])
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "image/png"
+
+        with Image.open(BytesIO(response.content)) as handle:
+            assert handle.mode == "L"
+            assert handle.size == (INPUT_SIZE, INPUT_SIZE)
+
+    def test_thresholding_the_map_reproduces_the_served_mask(self, real_client) -> None:
+        """The assertion the whole feature rests on.
+
+        If this drifts, the sweep shows a boundary the model never drew while
+        the mask beside it shows another, and a reader has no way to tell
+        which one the result came from.
+        """
+        from io import BytesIO
+
+        import numpy as np
+        from PIL import Image
+
+        data = self._segmentation(real_client)
+        probability_png = real_client.get(data["probability_url"]).content
+        mask_png = real_client.get(data["mask_url"]).content
+
+        with Image.open(BytesIO(mask_png)) as handle:
+            served = np.asarray(handle.convert("L")) > 127
+
+        with Image.open(BytesIO(probability_png)) as handle:
+            # The map is stored as rounded bytes, so the comparison is made in
+            # the units the file actually holds rather than in floats it does not.
+            cut = round(data["threshold"]["value"] * 255)
+            small = np.asarray(handle) > cut
+            upscaled = Image.fromarray((small * 255).astype(np.uint8)).resize(
+                (served.shape[1], served.shape[0]), Image.Resampling.NEAREST
+            )
+            rebuilt = np.asarray(upscaled) > 127
+
+        assert rebuilt.shape == served.shape
+        # Exact equality, not a tolerance: the same operation on the same
+        # bytes, and anything looser would hide a real divergence.
+        assert np.array_equal(rebuilt, served)
+
+    def test_a_bad_run_id_cannot_walk_out_of_the_runs_directory(self, real_client) -> None:
+        for attempt in ("..", "not-a-run-id", "%2e%2e"):
+            assert real_client.get(f"/api/diagnostics/probability/{attempt}").status_code == 404
+
+
+class TestTheFakeAdapterOffersNoProbabilities:
+    def test_null_rather_than_a_plausible_gradient(self, client) -> None:
+        # The fake draws its masks instead of inferring them, so it has no
+        # probabilities. Null is the truthful answer; inventing a gradient
+        # would be fabricating a model output.
+        data = _post(client, _noisy_png()).json()["data"]["segmentation"]
+        assert data["probability_url"] is None
+        assert data["threshold"] is None

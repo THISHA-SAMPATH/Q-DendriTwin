@@ -213,7 +213,7 @@ Not the tolerance-band script this section originally described. `reprodiff
 verify` re-runs each recorded experiment and compares the result to what is
 committed, so a refactor cannot silently change a headline figure; `reprodiff
 cite` walks every figure quoted in the documentation and fails if one does not
-appear in the results it claims to come from. 37 cited figures, all verified.
+appear in the results it claims to come from. 60 cited figures, all verified.
 
 ---
 

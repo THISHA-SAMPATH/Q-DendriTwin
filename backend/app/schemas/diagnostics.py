@@ -51,6 +51,26 @@ class SegmentationData(BaseModel):
         default=None,
         description="Where the mask PNG can be fetched. Null when nothing was found.",
     )
+    probability_url: str | None = Field(
+        default=None,
+        description=(
+            "Where the sigmoid output before thresholding can be fetched, as an "
+            "8-bit greyscale PNG at model resolution. Null when the adapter has "
+            "no probabilities, or when nothing was localised."
+        ),
+    )
+    threshold: Quantity | None = Field(
+        default=None,
+        description=(
+            "The threshold the served mask was made at, read from the model's "
+            "sidecar. Thresholding `probability_url` at this value and scaling "
+            "the result up with nearest-neighbour reproduces the served mask. "
+            "A Quantity rather than a bare float because the interface shows "
+            "it to a reader, and under ADR-0004 a number on screen carries "
+            "where it came from: this one was chosen during training, not "
+            "measured from the scan being analysed."
+        ),
+    )
     model_version: str
     synthetic: bool
 

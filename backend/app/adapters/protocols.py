@@ -25,6 +25,18 @@ class SegmentationResult:
     area_px: int
     latency_ms: float
     synthetic: bool
+    #: The sigmoid output before thresholding, saved at model resolution as an
+    #: 8-bit greyscale PNG. None when the adapter has no probabilities to show
+    #: (the fake adapter draws its masks rather than inferring them).
+    #:
+    #: Served so a reader can see how much of the boundary is a decision. The
+    #: threshold is applied at model resolution and only then upscaled with
+    #: nearest-neighbour, so thresholding this map and upscaling the same way
+    #: reproduces the served mask exactly -- the sweep cannot drift from what
+    #: the model actually did.
+    probability_path: Path | None = None
+    #: The threshold the served mask was made at, from the model's sidecar.
+    threshold: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

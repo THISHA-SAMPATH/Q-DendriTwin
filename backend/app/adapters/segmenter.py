@@ -130,6 +130,14 @@ class UNetSegmenter:
         mask_path = out_dir / f"{image_path.stem}_mask.png"
         mask_image.save(mask_path)
 
+        # Saved at model resolution, not upscaled: the threshold is applied
+        # here, before the nearest-neighbour resize above, so this is the array
+        # the decision was actually made on. Upscaling it first would smooth
+        # values the model never produced and let a sweep disagree with the
+        # mask beside it.
+        probability_path = out_dir / f"{image_path.stem}_probability.png"
+        Image.fromarray((probability * 255).round().astype(np.uint8)).save(probability_path)
+
         latency_ms = (time.perf_counter() - started) * 1000
         area = int(mask.sum())
         if area == 0:
@@ -140,4 +148,6 @@ class UNetSegmenter:
             area_px=area,
             latency_ms=latency_ms,
             synthetic=False,
+            probability_path=probability_path,
+            threshold=self._threshold,
         )

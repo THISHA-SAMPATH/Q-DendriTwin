@@ -1,0 +1,96 @@
+{
+  "description": "How much of the segmentation boundary is the threshold rather than the model, measured on every BUSI lesion scan.",
+  "provenance": "MEASURED",
+  "configuration": {
+    "model": "unet_busi_v1.onnx",
+    "trained_threshold": 0.6,
+    "input_size": 128,
+    "n_scans": 647,
+    "undecided_band": [
+      0.1,
+      0.9
+    ],
+    "sensitivity_pair": [
+      0.25,
+      0.75
+    ],
+    "sweep": [
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95
+    ],
+    "note": "Dice is computed at model resolution, where the threshold is applied, not at the scan's own resolution. Normal scans are excluded: they have no boundary for a threshold to move."
+  },
+  "saturation": {
+    "undecided_pixel_share": {
+      "n": 647,
+      "n_not_finite": 0,
+      "mean": 0.04302704942281685,
+      "median": 0.02520751953125,
+      "p05": 0.0029296875,
+      "p95": 0.14989624023437498,
+      "min": 0.0,
+      "max": 0.3924560546875
+    },
+    "note": "Share of pixels with probability strictly between 0.1 and 0.9. A small number means the surface is saturated and the boundary is stable wherever the line is drawn."
+  },
+  "area_sensitivity": {
+    "ratio_low_over_high": {
+      "n": 634,
+      "n_not_finite": 13,
+      "mean": 1.3431265054477304,
+      "median": 1.1796535696128985,
+      "p05": 1.0774570083606205,
+      "p95": 2.01526605626327,
+      "min": 1.0403907570918656,
+      "max": 13.454545454545455
+    },
+    "note": "Area at threshold 0.25 divided by area at 0.75. This is the figure the diagnostics panel quotes to a reader."
+  },
+  "dice_by_threshold": {
+    "0.05": 0.7316853195462772,
+    "0.1": 0.7459669050942086,
+    "0.15": 0.751369508854111,
+    "0.2": 0.7541522985782154,
+    "0.25": 0.756028306235535,
+    "0.3": 0.7570984204881704,
+    "0.35": 0.757530745849164,
+    "0.4": 0.7575596287218532,
+    "0.45": 0.7571982973291471,
+    "0.5": 0.7567590303202322,
+    "0.55": 0.7561070365271577,
+    "0.6": 0.7551631142566154,
+    "0.65": 0.7538782817847712,
+    "0.7": 0.7516394416278811,
+    "0.75": 0.7485290362662056,
+    "0.8": 0.7412128281277162,
+    "0.85": 0.7263172994412863,
+    "0.9": 0.6984615949498996,
+    "0.95": 0.6360147173291733
+  },
+  "findings": {
+    "mean_dice_at_trained_threshold": 0.7551631142566154,
+    "best_mean_dice": 0.7575596287218532,
+    "best_threshold_on_this_set": 0.4,
+    "dice_lost_to_the_trained_threshold": 0.002396514465237809,
+    "scans_whose_own_best_threshold_is_the_trained_one": 17,
+    "dice_spread_across_the_whole_sweep": 0.12154491139267998
+  },
+  "runtime_seconds": 10.594758499995805
+}

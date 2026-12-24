@@ -1079,4 +1079,4 @@ load 160 kB gzipped; zero axe violations across 31 rules.
 ### Tests
 
 686 backend (serve) · 378 backend (training) · 104 reprodiff · 248 front-end
-unit · 82 browser. 37 cited figures verified.
+unit · 82 browser. 60 cited figures verified.

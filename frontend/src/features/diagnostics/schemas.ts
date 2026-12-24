@@ -52,6 +52,12 @@ const segmentationSchema = z
     width: quantitySchema,
     height: quantitySchema,
     mask_url: z.string().nullish(),
+    probability_url: z.string().nullish(),
+    //: Null together with probability_url, never on its own: a sweep with no
+    //: marked threshold could not say which mask the result came from. A
+    //: Quantity, not a bare number: it is shown to a reader, so it carries
+    //: where it came from.
+    threshold: quantitySchema.nullish(),
     model_version: z.string(),
     synthetic: z.boolean(),
   })
@@ -62,6 +68,8 @@ const segmentationSchema = z
     width: s.width,
     height: s.height,
     maskUrl: s.mask_url ?? null,
+    probabilityUrl: s.probability_url ?? null,
+    threshold: s.threshold ?? null,
     modelVersion: s.model_version,
     synthetic: s.synthetic,
   }))

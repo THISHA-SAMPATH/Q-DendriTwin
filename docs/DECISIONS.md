@@ -3647,3 +3647,114 @@ production weight added by this milestone is the error boundary itself, 0.8 kB.
   one.
 * Nothing was measured on real integrated-graphics hardware. These figures come
   from Chromium on this machine, which is the honest limit of the claim.
+
+---
+
+## ADR-0065 — Animate the threshold, not the result
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+Part 5 of the directive asks for a segmentation animation. The obvious reading
+is a mask fading in over the scan, which would be decoration: the result is
+already on screen and nothing about its arrival is informative.
+
+The audit found something better. The segmenter computes a probability for
+every pixel and discards it on the next line:
+
+```python
+probability = 1.0 / (1.0 + np.exp(-logits))
+mask_small = (probability > self._threshold).astype(np.uint8) * 255
+```
+
+From that point the mask looks exactly as certain as a hand tracing. It is
+not, and that is the one thing in Module 1 a still picture cannot show.
+
+### Decision
+
+Animate the **parameter**, not the result. The probability map is served and a
+reader can sweep the threshold, watching the boundary move.
+
+### Why this is faithful rather than merely plausible
+
+The server thresholds at model resolution and only then scales up with
+nearest-neighbour. The sweep does the same operation, in the same order, in
+the same 8-bit units. At the trained threshold the drawing **is** the served
+mask, pixel for pixel, and `test_thresholding_the_map_reproduces_the_served_mask`
+asserts exact equality rather than a tolerance.
+
+This matters more than it might seem. A sweep that merely resembled the mask
+would be worse than no sweep at all: a reader would have two boundaries on
+screen and no way to tell which one the result came from.
+
+Consequently the map is served at model resolution, not upscaled. Upscaling
+first would smooth values the model never produced.
+
+### What measuring it changed
+
+The first version disabled the sweep when the mask barely moved, on the view
+that an animation showing nothing is worse than a sentence. A throwaway script
+over 11 scans put the ratio of area at 0.25 to area at 0.75 between 1.09 and
+1.25, so **every scan would have been called confident** and the feature would
+never have run.
+
+The cutoff was removed, and the measurement was then done properly over all
+647 BUSI lesion scans as experiment E15:
+
+| ratio of area at 0.25 to area at 0.75 | |
+|---|---|
+| median | **1.180** |
+| p05 – p95 | 1.077 – 2.015 |
+| max | 13.455 |
+| nothing survives 0.75 | 13 scans |
+
+The 11-scan sample had missed the tail entirely. One scan in twenty roughly
+doubles, and on 13 scans the mask disappears above 0.75. Had the copy shipped
+as first written — "saturated, so the boundary is stable" — it would have said
+that on a scan whose mask had just doubled in front of the reader. The panel
+now reads the per-scan figure and says one of three things instead.
+
+The saturation is real at the median: half the scans have under 2.5% of their
+pixels undecided between 0.1 and 0.9. But it is a median, not a guarantee, and
+the panel states the figure for the scan on screen rather than a claim about
+the dataset.
+
+E15 also answered the question that could have embarrassed the project. Mean
+Dice at the trained 0.60 is **0.7552**; the best threshold on this set, 0.40,
+scores **0.7576**. The trained choice costs **0.0024** Dice, which is noise,
+and every threshold from 0.15 to 0.75 scores within 0.006 of the best. The
+threshold is not where this model's error lives — on BUS-BRA the same model
+loses 0.14 Dice (ADR-0057), and E15 shows that failure is not threshold
+choice.
+
+So the measured figure leads and the animation serves it. The control stays
+enabled so a reader can check the claim instead of taking it on trust.
+
+The trained threshold is **0.60**, not the 0.5 a reader would assume. That
+alone is worth surfacing.
+
+### Consequences
+
+* `GET /api/diagnostics/probability/{run_id}`, an 8-bit greyscale PNG at
+  128×128, about 16 kB per run.
+* `SegmentationData` gains `probability_url` and `threshold`, null together.
+  The fake adapter infers nothing, so it reports null rather than a plausible
+  gradient — a fabricated model output is the one thing this project must not
+  produce, and a test asserts the null.
+* The two file routes now share one path-traversal guard. It was duplicated;
+  two copies are two chances for one to be weakened without the other.
+* 16 unit tests on the thresholding arithmetic, 10 backend, 8 browser.
+* The sweep steps 0.05–0.95 rather than 0–1: a linear sweep over the full
+  range spends most of its time where nothing changes.
+* It stops at the end rather than looping. There is nothing periodic about a
+  threshold, and a loop invites watching rather than reading.
+
+### Not done
+
+* The dataset-level summary is committed as E15 and checked by `reprodiff`,
+  but the interface shows only the per-scan figure; a reader cannot see where
+  the scan in front of them sits in that distribution.
+* `sensitivity()` is computed on the model-resolution map, so it is a property
+  of the probability surface rather than of the final mask's pixel count.

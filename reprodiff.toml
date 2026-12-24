@@ -434,3 +434,158 @@ document = "docs/EXPERIMENTS.md"
 source = "experiments/results/e14_external_v2.json"
 path = "overall.dice_mean"
 display = "{:.4f}"
+
+[[experiment]]
+name = "e15_threshold_sensitivity"
+command = [
+    "D:/qdt/envs/qdt-serve/Scripts/python.exe",
+    "experiments/e15_threshold_sensitivity.py",
+]
+produces = "experiments/results/e15_threshold_sensitivity.json"
+# ONNX Runtime and Pillow only, so it runs in the serve environment. One
+# forward pass per lesion scan over 647 scans, then 19 thresholds scored
+# against ground truth: about a minute.
+tags = ["fast"]
+estimated_minutes = 1.2
+
+# E15. The threshold sensitivity figures quoted in EXPERIMENTS.md, including the
+# one that does not flatter the critique: the trained threshold is near-optimal.
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.mean_dice_at_trained_threshold"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.best_mean_dice"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.dice_lost_to_the_trained_threshold"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.dice_spread_across_the_whole_sweep"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.best_threshold_on_this_set"
+display = "{:.2f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.scans_whose_own_best_threshold_is_the_trained_one"
+display = "{}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "saturation.undecided_pixel_share.median"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "saturation.undecided_pixel_share.p05"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "saturation.undecided_pixel_share.p95"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "saturation.undecided_pixel_share.max"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.median"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.p05"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.p95"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.max"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.n_not_finite"
+display = "{}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "configuration.n_scans"
+display = "{}"
+
+# ADR-0065 quotes the same E15 figures to justify the design; if the experiment
+# moves, the decision record must move with it.
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.median"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.p05"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.p95"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "area_sensitivity.ratio_low_over_high.max"
+display = "{:.3f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.mean_dice_at_trained_threshold"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.best_mean_dice"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e15_threshold_sensitivity.json"
+path = "findings.dice_lost_to_the_trained_threshold"
+display = "{:.4f}"

@@ -121,7 +121,7 @@ claim: nothing here was measured on real integrated-graphics hardware.
 | `reprodiff` | 104 passed |
 | Front end, unit | 248 passed, 20 files |
 | Front end, browser | 82 passed |
-| `reprodiff cite` | 37 cited figures, all verified |
+| `reprodiff cite` | 60 cited figures, all verified |
 
 ---
 

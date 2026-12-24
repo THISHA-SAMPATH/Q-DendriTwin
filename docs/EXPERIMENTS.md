@@ -1383,3 +1383,83 @@ them. **All three results are replications.**
 **What survives:** the composition-versus-generalisation separation (R6) and
 the bimodal shape of the failure. The search found no equivalent of either.
 Both are refinements of a known result, not findings.
+
+---
+
+## E15 — How much of the segmentation boundary is the threshold?
+
+**Script:** `experiments/e15_threshold_sensitivity.py`
+**Result:** `experiments/results/e15_threshold_sensitivity.json`
+**Status:** MEASURED. 647 BUSI lesion scans, every one, served model
+`unet_busi_v1.onnx`. Reproduces exactly (`reprodiff verify --tag fast`).
+
+### The question
+
+The segmenter turns a probability surface into a mask with one comparison,
+`probability > threshold`, and the mask then looks exactly as definite as a
+hand tracing. Three things follow that a reader cannot otherwise check:
+
+1. How saturated is the surface?
+2. How much does the mask move as the threshold moves?
+3. **Was 0.60 a good choice?**
+
+The third is the one that could embarrass the project, which is why it was
+asked.
+
+### Was 0.60 a good choice — yes
+
+| | mean Dice |
+|---|---|
+| at the trained threshold, 0.60 | **0.7552** |
+| at the best threshold on this set, 0.40 | **0.7576** |
+| lost to the trained choice | **0.0024** |
+
+0.0024 Dice is noise. The threshold was chosen sensibly, and the honest thing
+is to say so rather than only publish the findings that flatter a critique.
+
+The curve is flat where it matters. Every threshold from 0.15 to 0.75 scores
+within 0.006 Dice of the best; the full sweep from 0.05 to 0.95 spans 0.1215,
+so the choice only costs anything at the extremes.
+
+Only 17 of 647 scans have 0.60 as their own best threshold. Per-scan optima
+vary widely and it does not matter, because the curve is flat.
+
+### How saturated — very, usually
+
+Share of pixels with probability strictly between 0.1 and 0.9:
+
+| median | p05 | p95 | max |
+|---|---|---|---|
+| **0.0252** | 0.0029 | 0.1499 | 0.3925 |
+
+The median scan has 2.5% of its pixels undecided. The model drives almost
+everything to 0 or 1.
+
+### How much the mask moves — and the tail that matters
+
+Area at threshold 0.25 divided by area at 0.75:
+
+| median | p05 | p95 | max | no area at 0.75 |
+|---|---|---|---|---|
+| **1.180** | 1.077 | 2.015 | 13.455 | 13 scans |
+
+**The tail is the finding.** The median scan grows 18% across half the
+probability range, which is stable. But p95 is 2.0 — one scan in twenty
+roughly doubles — and on 13 scans nothing survives 0.75 at all.
+
+This corrected the interface. An earlier version of the diagnostics panel said
+"saturated, so the boundary is stable" on every scan, which on a doubling scan
+would have read "grows by 100% ... so the boundary is stable". The copy is now
+conditional on the scan in front of the reader (ADR-0065).
+
+### Method notes
+
+* Dice is computed at **model resolution**, where the threshold is applied,
+  not at the scan's own resolution. Comparing after the nearest-neighbour
+  upscale would not be the Dice the threshold controls.
+* Normal scans are excluded: with no lesion, Dice against an empty mask is 1
+  or 0 and says nothing about where a boundary should sit.
+* This is the training dataset, not a held-out split. It answers "is this
+  threshold sane for this model on this data", not "will it generalise" —
+  and ADR-0057 already records that this model does not generalise to
+  BUS-BRA. Whatever that failure is, E15 shows it is not threshold choice.

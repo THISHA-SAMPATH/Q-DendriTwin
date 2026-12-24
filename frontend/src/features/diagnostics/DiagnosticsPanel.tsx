@@ -16,6 +16,7 @@ import { CohortPanel } from './CohortPanel'
 import { RuleList } from './RuleList'
 import { ScanPicker } from './ScanPicker'
 import { ScanView } from './ScanView'
+import { ThresholdSweep } from './ThresholdSweep'
 import { Verdict } from './Verdict'
 import { useAnalyse } from './queries'
 import type { Analysis } from './schemas'
@@ -66,6 +67,25 @@ export function DiagnosticsPanel() {
   const urlRef = useRef<string | null>(null)
 
   const analysis = analyse.data?.data
+
+  //: Everything the sweep needs, or nothing. Derived here rather than tested
+  //: inline so the JSX does not carry four null checks, and so the reason for
+  //: each one stays written down.
+  const segmentation = analysis?.segmentation
+  const sweep =
+    segmentation &&
+    segmentation.probabilityUrl !== null &&
+    segmentation.threshold?.value != null &&
+    segmentation.width.value !== null &&
+    segmentation.height.value !== null
+      ? {
+          probabilityUrl: segmentation.probabilityUrl,
+          threshold: segmentation.threshold.value,
+          frameWidth: segmentation.width.value,
+          frameHeight: segmentation.height.value,
+        }
+      : null
+
   const run = analyse.data?.run
 
   useEffect(() => {
@@ -203,6 +223,22 @@ export function DiagnosticsPanel() {
 
             <section className="flex flex-col gap-2" aria-label="Scan and mask">
               <ScanView analysis={analysis} objectUrl={objectUrl} />
+
+              {/* Four conditions, all of them real. The adapter must have
+                  produced probabilities at all -- the fake one draws its masks,
+                  and a sweep over an invented gradient would be a fabricated
+                  model output -- and the frame must have known dimensions,
+                  since a Quantity may legitimately carry no value and a canvas
+                  cannot be sized from a guess. */}
+              {sweep !== null ? (
+                <ThresholdSweep
+                  key={sweep.probabilityUrl}
+                  probabilityUrl={sweep.probabilityUrl}
+                  threshold={sweep.threshold}
+                  frameWidth={sweep.frameWidth}
+                  frameHeight={sweep.frameHeight}
+                />
+              ) : null}
               <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
                 <div className="flex flex-col gap-0.5">
                   <span className="qdt-label text-[10px]">Lesion area</span>
