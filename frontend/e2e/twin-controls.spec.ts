@@ -151,7 +151,7 @@ test.describe('the 3D workspace controls', () => {
   }) => {
     await openTwin(page)
     const twin = page.getByRole('region', { name: /bio-digital twin/i })
-    const overlay = twin.getByRole('checkbox', { name: /mask overlay/i })
+    const overlay = twin.getByRole('checkbox', { name: /show predicted mask/i })
     await expect(overlay).toBeChecked()
     await overlay.uncheck()
     await expect(overlay).not.toBeChecked()

@@ -9,6 +9,7 @@
  * misreading.
  */
 
+import { ViewportBoundary } from '@/components/ViewportBoundary'
 import { Pause, Play, X } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
@@ -102,6 +103,15 @@ export function StructureView({
         <>
           <div className="flex flex-col gap-3 lg:flex-row">
             <div className="min-h-56 flex-1">
+<ViewportBoundary
+                fallback={
+              <p className="m-0 p-4 text-[11px] leading-relaxed text-ink-2">
+                This browser could not create a WebGL context, so the structure cannot
+                be drawn. The composition, bonds and descriptors below come
+                from the same record and are unaffected.
+              </p>
+                }
+              >
               <Suspense fallback={<Skeleton className="h-56" />}>
                 <MoleculeViewer
                   molecule={molecule}
@@ -111,6 +121,7 @@ export function StructureView({
                   description={describe(molecule)}
                 />
               </Suspense>
+              </ViewportBoundary>
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-2 lg:w-56">

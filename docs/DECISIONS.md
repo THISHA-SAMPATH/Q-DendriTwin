@@ -3467,3 +3467,183 @@ something explicitly pressed would be the wrong way round.
   Resuming the attacked run at round 11 because the honest one happened to be
   there compares nothing with nothing.
 * The segmentation animation Part 5 also asks for is **not** done.
+
+---
+
+## ADR-0063 — One name per control, and the rail gives way before the controls do
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+Milestone G is the accessibility and visual refinement pass. An automated audit
+was added (`@axe-core/playwright`, dev dependency, 3.4 MB) and the result is
+worth stating plainly because it is unusual: **zero violations** across WCAG
+2.1 A and AA, in both themes, in the empty and populated states.
+
+That is not a vacuous pass. Axe examined real content — 31 rules, contrast
+across 162 nodes, button names across 47, `aria-hidden-focus` across 66 — and
+returned nothing incomplete. The earlier critique milestones did their job.
+
+An automated pass is a floor, not a verdict. The two defects found here were
+both found by hand.
+
+### Finding 1 — one mask, two names
+
+The diagnostics view and the twin's source frame show the same predicted mask
+from the same run. They called the control "Show predicted mask" and "Mask
+overlay".
+
+The overlay itself had been copied too: the same opacity, the same blend mode
+and the same `sepia(1) saturate(6) hue-rotate(120deg)` tint chain, written out
+twice. That is how two views of one mask end up disagreeing about what it looks
+like — someone adjusts the tint where they are working and never learns there
+is a second copy.
+
+Both now come from `components/MaskOverlay.tsx`. The name is **"Show predicted
+mask"** in both places: it says what the control does, and it says the boundary
+is the model's guess rather than a radiologist's tracing, which the directive
+asks for wherever a prediction could be mistaken for ground truth.
+
+The two views keep **separate state**. Turning the mask off in diagnostics must
+not blank it in the twin, where it is the evidence the reconstruction was
+traced from. Shared component, shared vocabulary, independent controls.
+
+### Finding 2 — the page scrolled sideways on a phone
+
+At 375px the header ran **58px past the viewport** and put the whole document
+into horizontal scroll. TypeScript compiled, 248 unit tests passed, 59 browser
+tests passed, and the application was awkward to use with one thumb. Exactly
+the class of defect the directive means by "do not stop when the build
+succeeds".
+
+Fixed by measuring rather than guessing, in four passes: the brand block was
+147px, the control cluster 288px, against 359px of usable width.
+
+What gave way, in order of how little it costs:
+
+1. **The provenance button's label** collapses to its icon below 640px. The
+   words stay in the DOM as screen-reader text, so the button is still called
+   "Provenance key" at both widths — a screen reader hears the same thing;
+   only the pixels differ. An `aria-label` would have worked and could drift
+   from the visible label; `sr-only` text cannot.
+2. **Rail padding and gap** tighten (`px-2`/`gap-2` below 640px).
+3. **"Clinical Instrument"**, the widest single item at 118px, is hidden below
+   640px. It is a tagline; the four controls beside it are function.
+
+What did **not** give way: the API status pill. Its own contract says a status
+never renders icon-only, because meaning must never be carried by hue alone.
+Collapsing it to a coloured dot would have saved 78px and quietly bypassed a
+documented decision to buy back layout.
+
+### Consequences
+
+* `e2e/accessibility.spec.ts`: 17 tests — axe in both themes and both states,
+  landmark and heading structure, focus rings across the first 15 tab stops,
+  the vocabulary assertions, and no-sideways-scroll at 375 / 414 / 768 / 1280,
+  plus the populated state at 375.
+* A test asserts the brand and the full label **return** at 1280, so the narrow
+  layout cannot quietly become the only layout.
+* The full tab order was walked: 44+ stops, every one focusable with a visible
+  ring, none off-screen, panels reached in reading order.
+* `@axe-core/playwright` is dev-only and never ships.
+
+### Not done
+
+* Tabbing past the ranked-candidates table costs 25 stops, one per compound.
+  Not a violation, and the panel is a named landmark so assistive technology
+  can skip it, but a keyboard-only sighted user cannot. A skip link would fix
+  it and is not built.
+
+---
+
+## ADR-0064 — A failing GPU must not take the application with it
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+Milestone H is performance. The directive's instruction was to measure rather
+than assume, so this records numbers, and the one defect the numbers found.
+
+### What was measured, and found healthy
+
+**Bundle.** 160 kB gzipped on first load. three.js (943 kB raw / 249 kB gzip)
+and the ECharts canvas renderer (532 kB / 180 kB) are already split out and
+load only when a 3D view or a chart mounts. `react-router` looked like dead
+weight for a single-screen application and is not: it serves `/` and `/design`.
+
+**GPU lifetime.** Across four consecutive scans the twin holds a flat 2
+geometries, 1 texture, 2 programs, with the JS heap flat at 117 MB. Triangle
+counts vary with the lesion (156 / 324 / 864 / 1,164), which is the geometry
+tracking the mask rather than accumulating. Nothing leaks. This was worth
+checking rather than assuming: r3f disposes what it creates declaratively, and
+this scene builds its geometry by hand.
+
+**Frame cost.** Orbiting the twin: **16.7 ms median**, 16.8 ms at p95, one
+frame over 33 ms in 162 — 60fps on the integrated-graphics target, in **2 draw
+calls**.
+
+**The triangle budget.** The panel tells the reader "≤ 8,000 triangles". That
+is a claim on screen, so it now has a test. Measured worst case: 1,164.
+
+### The defect: the whole page went blank without WebGL
+
+With WebGL unavailable, `THREE.WebGLRenderer: Error creating WebGL context`
+escaped as a React render error. Nothing caught it, so the entire tree
+unmounted: **zero landmarks, an empty `<main>`**.
+
+Not a broken viewport — no diagnosis, no security panel, no molecular results,
+on a machine perfectly capable of showing all three. The target is an 8GB
+laptop on Intel integrated graphics, where a blocklisted driver, a remote
+session or an exhausted context pool is ordinary. The application was one GPU
+failure away from a blank page.
+
+React Three Fiber's own `fallback` prop does not cover this. It renders when
+the Canvas reports itself unsupported; a renderer that *throws* mid-creation is
+a different path, and only an error boundary catches a throw. The prop was
+there, it looked like the fallback was handled, and it was not.
+
+### Decision
+
+`ViewportBoundary` wraps both 3D viewports. On failure each renders text that
+says why the picture is missing and points at the figures, which are unchanged.
+
+This costs a reader nothing, and that is by design rather than by luck: the 3D
+views are illustrative (ADR-0029) and every number they stand for is printed
+beside them. The geometry was never the only way to read a result — but that
+only holds if the text survives the picture failing.
+
+The boundary logs rather than swallows. A reader seeing the fallback deserves a
+developer able to find out why.
+
+### Reading `renderer.info` at all
+
+The counts above live in `renderer.info`, which r3f keeps in React state where
+a test cannot reach it. `lib/glProbe.ts` is the smallest thing that exposes it:
+a registry written on the Canvas's `onCreated` and cleared on unmount, so a
+disposed viewport does not read as a live one holding nothing.
+
+It is guarded by `import.meta.env.DEV` and **verified absent from the
+production bundle** — `__qdtGL` occurs zero times in `dist/`. The only
+production weight added by this milestone is the error boundary itself, 0.8 kB.
+
+### Consequences
+
+* `e2e/performance.spec.ts`: 6 tests. Each states the figure measured when it
+  was written, so a regression reads as a changed number rather than a vague
+  slowdown.
+* The frame-budget assertions are deliberately looser than the measurement
+  (median < 34 ms against 16.7 ms observed) — a loaded CI machine must not
+  produce a red build that means nothing.
+* 82 browser tests now, up from 59 at the start of Milestone F.
+
+### Not done
+
+* The molecular viewport's geometry count varies with the molecule (4–6) and
+  was not pinned to a budget; unlike the twin's, no number on screen promises
+  one.
+* Nothing was measured on real integrated-graphics hardware. These figures come
+  from Chromium on this machine, which is the honest limit of the claim.

@@ -49,14 +49,28 @@ test.beforeEach(async ({ page }) => {
 test('every container that scrolls is a tab stop, and every one that does not is not', async ({
   page,
 }) => {
-  const containers = await page.evaluate(() =>
-    [...document.querySelectorAll('.overflow-auto')].map((el) => ({
-      scrolls: el.scrollHeight - el.clientHeight > 1,
-      focusable: el.getAttribute('tabindex') === '0',
-      label: el.getAttribute('aria-label'),
-    })),
-  )
+  const read = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.overflow-auto')].map((el) => ({
+        scrolls: el.scrollHeight - el.clientHeight > 1,
+        focusable: el.getAttribute('tabindex') === '0',
+        label: el.getAttribute('aria-label'),
+      })),
+    )
 
+  //: The attribute is attached by a measurement, not by the markup: the hook
+  //: sets it once a ResizeObserver or MutationObserver reports the element
+  //: overflowing. Panels whose contents arrive from a query therefore become
+  //: focusable a frame or two after they become visible, so reading the DOM
+  //: the instant a heading appears can catch one mid-measurement. Poll until
+  //: every container agrees with itself rather than asserting on one snapshot.
+  await expect
+    .poll(async () => (await read()).filter((c) => c.scrolls !== c.focusable).length, {
+      timeout: 10_000,
+    })
+    .toBe(0)
+
+  const containers = await read()
   expect(containers.length).toBeGreaterThan(0)
   for (const container of containers) {
     //: Both directions matter. A scrollable region that is not focusable is

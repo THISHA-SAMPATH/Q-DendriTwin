@@ -63,15 +63,33 @@ frontend/src/
 │   ├── provenance/
 │   │   ├── QuantityValue.tsx the ONLY way a number renders
 │   │   └── ProvenanceBadge.tsx
+│   ├── MaskOverlay.tsx       the predicted mask + its toggle, used by two
+│   │                         panels; one tint, one name (ADR-0063)
+│   ├── ViewportBoundary.tsx  keeps a failing GPU from blanking the page
+│   │                         (ADR-0064)
 │   └── ui/                   Panel, Button, buttonVariants, StatusPill,
 │                             EmptyState, Skeleton
 ├── features/
 │   ├── diagnostics/          M3
-│   ├── security/             M4
-│   ├── pharmacology/         M5
-│   └── twin/                 M6
+│   ├── security/             M4 + the federated replay (ADR-0062)
+│   │   ├── FederatedReplay.tsx  15 recorded rounds, play/pause/step
+│   │   └── replay.ts            which client was refused, and why
+│   ├── pharmacology/         M5 + molecular structures (ADR-0061)
+│   │   ├── StructureView.tsx    composition, atoms, descriptors
+│   │   ├── MoleculeViewer.tsx   ball-and-stick, instanced
+│   │   └── molecule.ts          CPK table, bond placement
+│   └── twin/                 M6 + the 3D workspace (ADR-0059, ADR-0060)
+│       ├── ViewControls.tsx     presets, wireframe, opacity, source
+│       ├── RegionInspector.tsx  per-region figures
+│       ├── SourceFrame.tsx      the frame the geometry was traced from
+│       └── viewState.ts         the reducer behind all of it
 ├── design/tokens.ts          CSS tokens readable from JS, render budget
-├── lib/utils.ts              cn(), number formatting
+├── lib/
+│   ├── utils.ts              cn(), number formatting
+│   ├── useScrollable.ts      a scroll container reachable by keyboard
+│   ├── useReducedMotion.ts   subscribes; the setting can change live
+│   └── glProbe.ts            dev-only window onto renderer.info; stripped
+│                             from production (ADR-0064)
 ├── types/provenance.ts       mirrors the backend enum
 └── index.css                 all design tokens live here
 ```

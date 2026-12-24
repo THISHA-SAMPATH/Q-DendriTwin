@@ -1,3 +1,4 @@
+import { MaskOverlay, MaskToggle } from '@/components/MaskOverlay'
 import { useState } from 'react'
 
 import { asPercent } from '@/types/quantity'
@@ -37,30 +38,12 @@ export function ScanView({
           className="block max-h-56 w-auto max-w-full object-contain"
         />
         {maskUrl && showMask ? (
-          <img
-            src={maskUrl}
-            // Decorative: the boundary it marks is described in the caption and
-            // quantified in the figures beside it, so announcing the bitmap
-            // twice would add nothing.
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute inset-0 block size-full opacity-45 mix-blend-screen"
-            style={{ filter: 'sepia(1) saturate(6) hue-rotate(120deg)' }}
-          />
+          <MaskOverlay maskUrl={maskUrl} show={showMask} />
         ) : null}
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-ink-2">
-          <input
-            type="checkbox"
-            checked={showMask}
-            disabled={!maskUrl}
-            onChange={(event) => setShowMask(event.target.checked)}
-            className="size-3 accent-accent"
-          />
-          Show predicted mask
-        </label>
+        <MaskToggle show={showMask} onChange={setShowMask} disabled={!maskUrl} />
         {synthetic ? (
           <span className="qdt-label text-[10px] text-warning">synthetic mask</span>
         ) : null}

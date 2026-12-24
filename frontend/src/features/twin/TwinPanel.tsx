@@ -1,3 +1,4 @@
+import { ViewportBoundary } from '@/components/ViewportBoundary'
 import { Box, TriangleAlert } from 'lucide-react'
 import { lazy, Suspense, useReducer, useState } from 'react'
 
@@ -144,6 +145,15 @@ export function TwinPanel() {
                 className={`flex min-h-0 gap-3 ${fullscreen ? 'flex-1' : ''} flex-col sm:flex-row`}
               >
                 <div className={fullscreen ? 'min-h-0 flex-1' : 'min-h-56 flex-1'}>
+<ViewportBoundary
+                    fallback={
+                      <p className="m-0 p-4 text-[11px] leading-relaxed text-ink-2">
+                        This browser could not create a WebGL context, so the reconstruction
+                        cannot be drawn. Every figure it stands for is listed below:
+                        the geometry was never the only way to read this result.
+                      </p>
+                    }
+                  >
                   <Suspense fallback={<Skeleton className="h-56" />}>
                     <TwinViewer
                       mesh={mesh.data}
@@ -154,6 +164,7 @@ export function TwinPanel() {
                       onSelect={(index) => dispatch({ type: 'select', index })}
                     />
                   </Suspense>
+                  </ViewportBoundary>
                 </div>
                 {sourceUrl && view.showSource ? (
                   <SourceFrame

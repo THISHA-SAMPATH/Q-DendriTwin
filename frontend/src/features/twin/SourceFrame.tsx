@@ -16,6 +16,7 @@
  * boundary against.
  */
 
+import { MaskOverlay, MaskToggle } from '@/components/MaskOverlay'
 import { useState } from 'react'
 
 export function SourceFrame({
@@ -41,29 +42,17 @@ export function SourceFrame({
           alt="The ultrasound frame this reconstruction was built from."
           className="block w-full object-contain"
         />
-        {maskUrl && showMask ? (
-          <img
-            src={maskUrl}
-            // Decorative: the boundary is described in the caption and
-            // quantified in the figures beside it.
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute inset-0 block size-full opacity-45 mix-blend-screen"
-            style={{ filter: 'sepia(1) saturate(6) hue-rotate(120deg)' }}
-          />
-        ) : null}
+        <MaskOverlay maskUrl={maskUrl} show={showMask} />
       </div>
 
-      <label className="flex cursor-pointer items-center gap-1.5 text-[10px] text-ink-2">
-        <input
-          type="checkbox"
-          checked={showMask}
-          disabled={!maskUrl}
-          onChange={(event) => setShowMask(event.target.checked)}
-          className="size-3 accent-accent"
-        />
-        Mask overlay
-      </label>
+      {/* Smaller here than in diagnostics -- this frame is a thumbnail beside
+          the reconstruction -- but the same words. */}
+      <MaskToggle
+        show={showMask}
+        onChange={setShowMask}
+        disabled={!maskUrl}
+        className="gap-1.5 text-[10px]"
+      />
 
       <p className="m-0 text-[10px] leading-relaxed text-ink-3">
         The object beside this was traced from the mask shown here. Everything

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { KeyRound, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
@@ -66,7 +66,13 @@ export function ProvenanceLegend() {
         aria-haspopup="dialog"
         title="What the provenance labels on every number mean"
       >
-        <span className="qdt-label text-[10px]">Provenance key</span>
+        {/* The icon is the whole control on a phone, where the four header
+            buttons plus the brand ran 39px past a 375px viewport and put the
+            entire page into horizontal scroll. The words stay in the DOM as
+            screen-reader text, so the button keeps its accessible name instead
+            of needing an aria-label that could drift from the visible label. */}
+        <KeyRound className="h-3.5 w-3.5 shrink-0 sm:hidden" aria-hidden="true" />
+        <span className="qdt-label max-sm:sr-only text-[10px]">Provenance key</span>
       </Button>
 
       {open ? (

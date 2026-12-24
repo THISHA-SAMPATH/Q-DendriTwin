@@ -1,13 +1,23 @@
 # Testing Strategy
 
-Status: **implemented.** 631 tests in the serve environment, 346 in the
-training environment and 128 on the front end. The two Python environments are
-deliberately split (ADR-0002) and test different halves of the project, so both
-must be run for full coverage.
+Status: **implemented.** Last run 2026-12-24, after the 3D and visual
+milestones:
 
-Playwright was installed in Milestone 8 and runs separately, from `frontend/`:
-`npm run test:e2e`. It drives the real browser against the real models, so it
-is not part of `npm test`.
+| Suite | Command | Result |
+|---|---|---|
+| Backend, serve env | `pytest` in `backend/` | **686 passed, 13 skipped** |
+| Backend, training env | same, qdt-train interpreter | **378 passed, 1 skipped** |
+| `reprodiff` | `pytest tools/reprodiff/tests/` | **104 passed** |
+| Front end, unit | `npm test -- --run` | **248 passed**, 20 files |
+| Front end, browser | `npm run test:e2e` | **82 passed** |
+
+The two Python environments are deliberately split (ADR-0002) and test
+different halves of the project, so both must be run for full coverage. The
+skips are that split, not failures: each names the package it needs.
+
+Playwright runs separately, from `frontend/`: `npm run test:e2e`. It drives the
+real browser against the real API and the real models, so it is not part of
+`npm test`.
 
 ---
 
@@ -84,7 +94,7 @@ Component tests for the provenance renderer, including the assertion that a
 `Quantity` **cannot** render without its badge. Formatters, the WebSocket client,
 and state reducers.
 
-### 8. End-to-end tests (Playwright) — **installed, 21 tests**
+### 8. End-to-end tests (Playwright) — **implemented, 82 tests**
 
 Installed in Milestone 8, two milestones after it was promised. Milestones 1 and
 2 deferred it on the grounds that there was no end-to-end journey to test, which
@@ -149,22 +159,61 @@ multi-photon pulse and introduces no errors, so QBER does not move. A test that
 checked only for an abort would pass while the interface repeated the
 blueprint's claim.
 
-### 9. Accessibility
+### 9. Accessibility — **implemented, 17 tests** (ADR-0063)
 
-`axe` run against the command-centre shell. Keyboard-only traversal of the 3D
-viewport. Contrast verified against WCAG AA.
+`e2e/accessibility.spec.ts`. `@axe-core/playwright` against the rendered page,
+WCAG 2.1 A and AA, in both themes and in both the empty and populated states.
 
-### 10. Performance gates
+Result: **zero violations**. That is reported here with the evidence that it
+is not a vacuous pass -- axe examined 31 rules over real content, including
+contrast across 162 nodes, button names across 47 and `aria-hidden-focus`
+across 66, with nothing returned as incomplete.
 
-`pytest-benchmark` on CPU inference latency, and a frame-rate measurement for the
-3D viewport. Because this machine is far slower than the blueprint assumed
-(ADR-0001), these gates record measurements rather than asserting the blueprint's
-original thresholds.
+An automated pass is a floor. The same file also asserts what a scanner cannot
+judge: landmark and heading structure, a visible focus ring at each of the
+first 15 tab stops, one name per control across panels, and no horizontal
+scroll at 375 / 414 / 768 / 1280px. Both defects Milestone G fixed were found
+by hand, not by axe.
 
-### 11. Scientific regression suite
+The 3D canvases are excluded from the scan by rule rather than by accident: a
+WebGL canvas has no accessible content, and both viewports are `aria-hidden`
+with the description in a `figcaption` beside them (ADR-0059, ADR-0061).
 
-A script asserting that headline metrics stay within tolerance bands, so a
-refactor cannot silently degrade Dice or rule fidelity without failing.
+### 10. Performance gates — **implemented, 6 tests** (ADR-0064)
+
+`e2e/performance.spec.ts`. Each test states the figure measured when it was
+written, so a regression reads as a changed number rather than a vague
+slowdown. Measured on Chromium on the development machine:
+
+| Gate | Measured | Asserted |
+|---|---|---|
+| Frame time while orbiting | 16.7 ms median, 16.8 ms p95 | median < 34 ms |
+| Draw calls | 2 | <= 8 |
+| Triangles | 156-1,164 | <= 8,000, the figure the panel shows |
+| GPU across 4 scans | flat: 2 geometries, 1 texture, 2 programs | unchanged |
+| First load | 160 kB gzipped | not gated |
+
+The assertions are deliberately looser than the measurements. A gate that goes
+red on a loaded CI machine teaches people to ignore gates.
+
+Two of these are about honesty rather than speed. The triangle budget is a
+number the interface shows a reader, so it is tested like any other claim. The
+GPU check guards a leak that is invisible by eye -- the picture stays correct
+while buffers accumulate until the browser drops the context.
+
+`renderer.info` is reachable only through `lib/glProbe.ts`, a registry guarded
+by `import.meta.env.DEV` and verified absent from `dist/`.
+
+**Not implemented:** `pytest-benchmark` on CPU inference latency, promised by
+an earlier revision of this section. Inference timing is still unmeasured.
+
+### 11. Scientific regression suite — **implemented as `reprodiff`**
+
+Not the tolerance-band script this section originally described. `reprodiff
+verify` re-runs each recorded experiment and compares the result to what is
+committed, so a refactor cannot silently change a headline figure; `reprodiff
+cite` walks every figure quoted in the documentation and fails if one does not
+appear in the results it claims to come from. 37 cited figures, all verified.
 
 ---
 

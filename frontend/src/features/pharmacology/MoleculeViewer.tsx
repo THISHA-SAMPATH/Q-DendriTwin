@@ -12,6 +12,7 @@
  * cost that does not show up until a laptop fan does.
  */
 
+import { registerRenderer, unregisterRenderer } from '@/lib/glProbe'
 import { OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
@@ -264,6 +265,11 @@ export function MoleculeViewer({
   spinning: boolean
   description: string
 }) {
+
+  //: Dev-only bookkeeping (see lib/glProbe). The renderer is gone once this
+  //: unmounts, so the entry has to go with it or a disposed viewport reads
+  //: as a live one holding zero geometries.
+  useEffect(() => () => unregisterRenderer('molecule'), [])
   const centre = useMemo(() => centroid(molecule.positions), [molecule])
   const radius = useMemo(
     () => boundingRadius(molecule.positions, centre),
@@ -277,6 +283,7 @@ export function MoleculeViewer({
           content is carried by the figures and the atom list beside it. */}
       <div aria-hidden className="h-full w-full">
         <Canvas
+          onCreated={({ gl }) => registerRenderer('molecule', gl)}
           frameloop="demand"
           dpr={RENDER_BUDGET.maxDevicePixelRatio}
           gl={{

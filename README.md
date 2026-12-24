@@ -454,12 +454,13 @@ application serves.
 | [`PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | What is actually built, right now |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, module boundaries, API contracts |
 | [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) | Measured hardware, environments, constraints |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (62 ADRs) |
+| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (64 ADRs) |
 | [`SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) | What this project does not prove |
 | [`DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) | Datasets, licences, preprocessing |
 | [`EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Pre-registered claims and recorded outcomes |
 | [`SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) | Threat model and what the simulation does not cover |
 | [`DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Visual identity, tokens, components |
+| [`3D_VISUAL_REPORT.md`](docs/3D_VISUAL_REPORT.md) | The 3D twin and visual work: what was measured, and the gaps |
 | [`TESTING.md`](docs/TESTING.md) | Test layers and quality gates |
 | [`CHANGELOG.md`](docs/CHANGELOG.md) | Milestone history |
 | [`RESEARCH_ROADMAP.md`](docs/RESEARCH_ROADMAP.md) | Where this work stands against the literature, and what is not a contribution |

@@ -100,11 +100,16 @@ export function TopRail({
   return (
     <header
       className={cn(
-        'flex h-[var(--qdt-rail-h)] shrink-0 items-stretch gap-4',
-        'border-b border-hairline bg-surface-1 px-3',
+        'flex h-[var(--qdt-rail-h)] shrink-0 items-stretch',
+        'border-b border-hairline bg-surface-1',
+        //: The rail is a fixed height, so it cannot wrap; at 375px the
+        //: brand plus the four controls ran past the viewport and put the
+        //: whole page into horizontal scroll. The padding and gap give the
+        //: last 16px back on a phone rather than any control giving way.
+        'gap-2 px-2 sm:gap-4 sm:px-3',
       )}
     >
-      <div className="flex items-center gap-2 pr-2">
+      <div className="flex shrink-0 items-center gap-2 sm:pr-2">
         <div
           aria-hidden="true"
           className="h-4 w-1 rounded-full bg-accent"
@@ -113,7 +118,11 @@ export function TopRail({
           <span className="text-[13px] font-semibold tracking-tight text-ink-1">
             Q-DendriTwin
           </span>
-          <span className="qdt-label text-[9px]">Clinical Instrument</span>
+          {/* The widest thing in the brand block at 118px, and a tagline.
+              Below 640px the four controls beside it are function and this is
+              decoration, so this is what gives way. The wordmark still names
+              the application, and the subtitle returns with the room for it. */}
+          <span className="qdt-label max-sm:hidden text-[9px]">Clinical Instrument</span>
         </div>
       </div>
 

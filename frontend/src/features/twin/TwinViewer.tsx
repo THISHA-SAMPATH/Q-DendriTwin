@@ -1,3 +1,4 @@
+import { registerRenderer, unregisterRenderer } from '@/lib/glProbe'
 import { OrbitControls } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
@@ -279,6 +280,11 @@ export function TwinViewer({
   view: ViewState
   onSelect: (index: number | null) => void
 }) {
+
+  //: Dev-only bookkeeping (see lib/glProbe). The renderer is gone once this
+  //: unmounts, so the entry has to go with it or a disposed viewport reads
+  //: as a live one holding zero geometries.
+  useEffect(() => () => unregisterRenderer('twin'), [])
   const theme = useTheme()
 
   return (
@@ -294,6 +300,7 @@ export function TwinViewer({
           is why the geometry is never the only way to read a result. */}
       <div aria-hidden className="h-full w-full">
         <Canvas
+          onCreated={({ gl }) => registerRenderer('twin', gl)}
           frameloop="demand"
           dpr={RENDER_BUDGET.maxDevicePixelRatio}
           gl={{

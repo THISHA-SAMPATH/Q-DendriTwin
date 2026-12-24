@@ -966,3 +966,51 @@ selection, composition, and computed descriptors.
   would 404, so `test_every_ranked_compound_can_be_drawn` walks every arm's
   whole ranking and asserts each one is drawable. A stale conformer file fails
   the suite rather than surfacing as a dead control.
+
+---
+
+## 3D twin and advanced visual experience — complete (2026-12-24)
+
+Milestones A–I of the execution directive, Parts 3–7. Full report with every
+measurement: [`3D_VISUAL_REPORT.md`](3D_VISUAL_REPORT.md).
+
+### Where this leaves the platform
+
+All four modules now have an interface that shows what the recording actually
+contains rather than a summary of it. The twin is a workspace with the source
+frame beside it; molecular candidates can be inspected as structures; the
+federated run replays its 15 rounds instead of showing one number.
+
+### What the milestones found, as opposed to built
+
+Three defects, none of which a build or a type-check would have caught:
+
+1. **The mesher silently filled enclosed holes.** Real data in the mask,
+   removed by the picture. Measured prevalence 2.5–8.1% of BUSI masks and 7.7%
+   of the served model's predictions; magnitude negligible (≤0.2% of
+   cross-section). Disclosed rather than quietly fixed.
+2. **A failing GPU blanked the whole application.** Not the viewport — the
+   page. The Canvas had a `fallback` prop, which made it look handled; that
+   prop does not catch a throw.
+3. **The top rail scrolled the page sideways on a phone**, by 58px.
+
+### Honest status of the claims
+
+Unchanged by this work, and worth restating because 3D makes claims feel more
+real than they are:
+
+* The reconstruction is an extruded 2D mask. It is not volumetric imaging.
+* No stiffness, stress or strain is computed or displayed (ADR-0029 retained).
+* Molecular geometry is a computed conformer, not a measured structure, and
+  ranking establishes nothing about efficacy.
+* The BB84 is a statistical simulation. There is no quantum channel, which is
+  why none is drawn.
+
+### Open
+
+Listed in full in §6 of the report. The ones most worth a next session:
+
+* The segmentation animation (Part 5) and molecular comparison (Part 4).
+* Inference latency is still unmeasured.
+* A skip link past the 25-stop ranked-candidates table.
+* No measurement on real integrated-graphics hardware.

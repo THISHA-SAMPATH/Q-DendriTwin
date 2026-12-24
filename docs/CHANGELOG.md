@@ -1035,3 +1035,48 @@ Recorded with reasoning in `docs/DECISIONS.md`:
 - `Impeccable` and `Taste` do not exist as installable packages.
 - Module 3's prediction task remains undecided.
 - Repository is not yet under Git.
+
+---
+
+## 3D twin and advanced visual experience (Milestones A–I)
+
+**2026-12-23 to 2026-12-24.** Parts 3–7 of the execution directive. Full
+account with measurements in [`3D_VISUAL_REPORT.md`](3D_VISUAL_REPORT.md).
+
+### Added
+
+* **Twin workspace** (ADR-0059) — camera presets reachable from the keyboard,
+  wireframe, surface opacity with a floor, region selection, reset, fullscreen.
+* **Source frame** (ADR-0060) — the ultrasound frame beside the reconstruction
+  it was traced from, carried as the user's own blob rather than re-fetched.
+* **Molecular structures** (ADR-0061) — ball-and-stick from conformers embedded
+  offline by RDKit and committed; `GET /api/screening/molecule/{cid}`.
+* **Federated replay** (ADR-0062) — 15 recorded rounds with play, pause and a
+  round slider; `GET /api/security/federated/progression`.
+* **Interior hole detection** (ADR-0058) — holes the surface used to fill
+  silently are now counted and disclosed.
+* **Accessibility suite** (ADR-0063) — `@axe-core/playwright`, 17 tests.
+* **Performance suite** (ADR-0064) — 6 tests with stated budgets.
+* `ViewportBoundary`, `MaskOverlay`, `useReducedMotion`, `lib/glProbe.ts`.
+
+### Fixed
+
+* **A failing GPU blanked the entire application.** With WebGL unavailable the
+  three.js context error escaped as a React render error and unmounted the
+  whole tree — zero landmarks, empty `<main>`, no diagnosis or results of any
+  kind. Now caught, with the figures kept and the absence explained.
+* **The page scrolled sideways at 375px**, by 58px, because of the top rail.
+* **One control, two names** — the predicted-mask toggle was "Show predicted
+  mask" in diagnostics and "Mask overlay" in the twin, with the tint chain
+  copied into both.
+* A measurement race in `keyboard.spec.ts` that made the suite order-dependent.
+
+### Measured
+
+Frame time 16.7 ms median in 2 draw calls; GPU flat across four scans; first
+load 160 kB gzipped; zero axe violations across 31 rules.
+
+### Tests
+
+686 backend (serve) · 378 backend (training) · 104 reprodiff · 248 front-end
+unit · 82 browser. 37 cited figures verified.
