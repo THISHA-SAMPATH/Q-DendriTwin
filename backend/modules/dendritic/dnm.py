@@ -125,6 +125,28 @@ class DNMConfig:
     away cleanly. This is what makes the extracted rules short."""
     seed: int = 20261222
 
+    log_theta: bool = False
+    """Parameterise the soma threshold logarithmically.
+
+    Off by default, so every result recorded before E22 is reproduced exactly.
+
+    The soma compares `log v` against `log theta`, and `log v` falls roughly
+    linearly with fan-in because `v` is built from products of synapses: about
+    -2.6 at 4 inputs, -28 at 16, -129 at 64 (E22). So the threshold that puts
+    the soma anywhere near its active region decays exponentially -- 7.1e-02 at
+    4 inputs, 7.1e-13 at 16, 1.0e-56 at 64.
+
+    Updating `theta` additively cannot follow that. The update clamps it at
+    1e-6, which is already above what 16 inputs need, and the gradient divides
+    by `theta`, so as it approaches the floor the step explodes and pins it
+    there. The model is then saturated: every input receives the same answer.
+
+    With this on, the step is taken on `log theta` instead. The chain rule
+    makes the exploding division cancel exactly -- `dL/dlog(theta)` is
+    `-(d_pre * k_soma).sum()`, with no division at all -- and the reachable
+    range becomes about 1e-87 to the branch count.
+    """
+
 
 @dataclass
 class ForwardCache:
@@ -261,6 +283,7 @@ class DendriticNeuron:
         velocity_w = np.zeros_like(self.w)
         velocity_q = np.zeros_like(self.q)
         velocity_theta = 0.0
+        velocity_log_theta = 0.0
         momentum = 0.9
         self.history = []
 
@@ -275,7 +298,25 @@ class DendriticNeuron:
 
             self.w += velocity_w
             self.q += velocity_q
-            self.theta = float(np.clip(self.theta + velocity_theta, 1e-6, cfg.n_branches))
+            if cfg.log_theta:
+                #: dL/dlog(theta) = dL/dtheta * theta, which cancels the
+                #: division by theta inside grad_theta.
+                velocity_log_theta = (
+                    momentum * velocity_log_theta
+                    - cfg.learning_rate * grad_theta * self.theta
+                )
+                log_theta = float(
+                    np.clip(
+                        np.log(max(self.theta, 1e-300)) + velocity_log_theta,
+                        -200.0,
+                        float(np.log(cfg.n_branches)),
+                    )
+                )
+                self.theta = float(np.exp(log_theta))
+            else:
+                self.theta = float(
+                    np.clip(self.theta + velocity_theta, 1e-6, cfg.n_branches)
+                )
 
             record = {
                 "epoch": float(epoch),

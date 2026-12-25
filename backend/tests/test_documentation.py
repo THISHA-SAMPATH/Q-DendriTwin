@@ -415,9 +415,16 @@ def _register_verdict(claim_id: str) -> str | None:
 
 
 def test_the_overview_page_tally_matches_the_register() -> None:
-    tally = re.search(r"\*\*(\d+) PASS · (\d+) FAIL", EXPERIMENTS.read_text(encoding="utf-8"))
+    #: All four counts, not just the first two. An earlier version summed PASS
+    #: and FAIL for the total, which would have made the page understate the
+    #: register by one the moment a claim was recorded NOT TESTED -- hiding
+    #: exactly the state this register exists to make visible.
+    tally = re.search(
+        r"\*\*(\d+) PASS · (\d+) FAIL · (\d+) not reconciled · (\d+) NOT TESTED",
+        EXPERIMENTS.read_text(encoding="utf-8"),
+    )
     assert tally is not None, "EXPERIMENTS.md no longer states a tally in the expected form"
-    passes, fails = tally.group(1), tally.group(2)
+    passes, fails, unreconciled, untested = tally.groups()
 
     page = _landing()
     assert f"{passes} pass, {fails} fail" in page, (
@@ -425,7 +432,7 @@ def test_the_overview_page_tally_matches_the_register() -> None:
         "The register moved and the page did not follow."
     )
 
-    total = int(passes) + int(fails)
+    total = int(passes) + int(fails) + int(unreconciled) + int(untested)
     assert f"of {total} registered claims" in page, (
         f"the overview page does not say 'of {total} registered claims'"
     )
@@ -433,7 +440,11 @@ def test_the_overview_page_tally_matches_the_register() -> None:
 
 @pytest.mark.parametrize(
     ("claim_id", "verdict"),
-    re.findall(r"id: '([\d.]+[a-z]?)',.*?pass: (true|false),", LANDING.read_text(encoding="utf-8"), re.DOTALL),
+    re.findall(
+        r"id: '([\d.]+[a-z]?)',.*?pass: (true|false),",
+        LANDING.read_text(encoding="utf-8"),
+        re.DOTALL,
+    ),
 )
 def test_every_claim_quoted_on_the_overview_page_matches_the_register(
     claim_id: str, verdict: str

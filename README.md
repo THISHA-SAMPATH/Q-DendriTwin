@@ -460,7 +460,7 @@ application serves.
 | [`PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | What is actually built, right now |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, module boundaries, API contracts |
 | [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) | Measured hardware, environments, constraints |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (76 ADRs) |
+| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (78 ADRs) |
 | [`SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) | What this project does not prove |
 | [`DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) | Datasets, licences, preprocessing |
 | [`EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Pre-registered claims and recorded outcomes |
@@ -474,6 +474,15 @@ application serves.
 | [`PRESENTATION.md`](docs/PRESENTATION.md) | Talk structure, question bank, and claims that must not be made |
 
 ## Licence and attribution
+
+The code is **Apache License 2.0** ([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)).
+That grants the right to use, modify and redistribute it with attribution. It
+does not make this an open-contribution project: there is no contribution
+process and one person commits to it (ADR-0068). `tools/reprodiff/` carries the
+same licence separately so that it stays self-contained if extracted.
+
+**Datasets are not redistributed here.** They are obtained separately under
+their own terms.
 
 This project uses the **BUSI** breast ultrasound dataset of Al-Dhabyani, Gomaa,
 Khaled and Fahmy (*Data in Brief* 28:104863, 2020), published open access under

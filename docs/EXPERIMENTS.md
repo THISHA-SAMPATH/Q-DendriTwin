@@ -42,6 +42,32 @@ A `FAIL` stays in this file. It is not deleted or rewritten.
 | 1.6 | CPU inference latency on **this** machine | measure and report; no target asserted in advance (ADR-0001) | — | — |
 | 1.7 | Each dendritic compartment contributes | ablation of synaptic gate / branch product / membrane sum each degrades performance measurably | — | — |
 | 1.8 | ONNX export is faithful | max abs difference vs PyTorch < 1e-4 | — | — |
+| 1.9 | The harm from the branch product **scales with fan-in** | under gradient training, the AUC gained by replacing the branch product with a mean grows monotonically with the number of features, across at least 4 of 5 fan-in points | — | — |
+| 1.10 | Gradients, not the architecture, are the obstacle | under **gradient-free** training the same substitution gains no more than 0.05 AUC at the largest fan-in, where gradient training gains more | — | — |
+| 1.11 | The gradient reaching a synapse decays with fan-in | median \|∂L/∂w\| at initialisation falls by at least one order of magnitude from the smallest to the largest fan-in | — | — |
+
+**1.9 to 1.11 were registered before E21 was run**, on 2026-12-25, with the
+trainer already written and tested (`test_evolutionary.py`) and no results in
+hand. They exist because 1.7 produced a finding nobody predicted — removing the
+branch product *improves* AUC — and a finding nobody predicted is the kind most
+easily explained after the fact. The mechanism below is stated in advance so it
+can fail.
+
+The reasoning: a branch's output is a product of its synapses, so
+`∂L/∂w` for every synapse in a branch is proportional to that product, which
+decays geometrically with fan-in (`m3_underflow`: 9.5e-07 at 20 synapses,
+8.9e-16 at 50). The forward pass survives this because it is computed in log
+space; the backward pass cannot. If that is the whole story, a gradient-free
+optimiser should not share the problem — which is what 1.10 tests, and what
+would distinguish "this architecture is bad" from "this architecture cannot be
+trained this way".
+
+**What would falsify the hypothesis**: 1.9 failing (the harm does not grow with
+fan-in) would mean the BUSI and breast-cancer results are task artefacts.
+1.10 failing — the substitution helping just as much without gradients — would
+mean the branch product is a poor component regardless of optimiser, which is a
+*stronger* claim about the architecture and a weaker one about this project's
+training. Either outcome gets recorded.
 
 Notes:
 
@@ -143,6 +169,9 @@ Figures here are read from `experiments/results/*.json`, not retyped from prose.
 | 1.6 | measure CPU latency, no target | 8.81 ms PyTorch, **2.46 ms** ONNX Runtime (3.48×), single scan; characterised over 200 timed passes in E16, where the model is 16% of the segmentation stage | **PASS** (measured) |
 | 1.7 | each compartment contributes | measured by removing each one at matched parameter count (E19): the synaptic gate contributes (**−0.2405** AUC without it), the membrane sum is not distinguishable from zero, and removing the **dendritic branch product raises** test AUC from 0.6859 to **0.8197** | **FAIL** — one compartment of three contributes; the conjunction costs accuracy and buys the rules (ADR-0071) |
 | 1.8 | ONNX parity < 1e-4 | **1.23e-5** max abs; 0 of 524,288 mask pixels disagree | **PASS** |
+| 1.9 | the branch product's harm grows with fan-in, 4 of 5 points | gain from removing it, by fan-in on a fixed task: **+0.120, −0.075, −0.201, −0.075, −0.124** — only **1 of 4** steps increases | **FAIL** — refuted, and the sign is wrong: on a conjunctive target the product *helps* above 4 inputs |
+| 1.10 | gradient-free training gains ≤ 0.05 where gradient training gains more | **NOT TESTED** — E21's evolutionary arm had not finished when this row was written; the gradient half is in 1.9 | **NOT TESTED** |
+| 1.11 | median \|∂L/∂w\| falls an order of magnitude from least to greatest fan-in | branch output falls from 8.6e-05 to **7.8e-75** (70 orders), and the gradient does **not fall at all**: 0.045, 0.050, 0.135, 0.049, 0.093 | **FAIL** — refuted by its own measurement; the log-space forward pass and the normalised branch weight cancel the decay (ADR-0078) |
 
 ### Module 2 — Federated learning and simulated QKD
 
@@ -202,7 +231,7 @@ never updated to say so.
 
 ### Tally
 
-**24 PASS · 15 FAIL · 0 not reconciled · 0 NOT TESTED**, of **39** registered
+**24 PASS · 17 FAIL · 0 not reconciled · 1 NOT TESTED**, of **42** registered
 claims. A test asserts these five numbers against the rows above, because the
 first version of this line was counted by hand and was wrong.
 
@@ -213,6 +242,24 @@ at the start of the project, and the pattern that counts these rows read ids as
 FAIL by one while the test went on passing**. A check that cannot see a row is
 indistinguishable from a check that approves of it. The pattern now accepts a
 letter suffix.
+
+**1.9 and 1.11 are the register's first pre-registered refutations.** Both were
+written down before E21 ran, with the mechanism stated and a falsification
+condition attached, and both were refuted by their own first measurement: the
+gradient does not decay with fan-in, and the branch product's harm does not
+grow with it. What the investigation found instead was a defect nobody had
+registered a claim about — the soma threshold is clipped to a floor above the
+value 16 inputs already need, so the model saturates (ADR-0078, E22).
+
+One caution about 1.9 that its FAIL does not capture. The task was a two-literal
+conjunction padded with noise, chosen so that fan-in would be the only thing
+varying. It is also the one target a product of synapses is ideally suited to,
+so the comparison was not neutral between the arms: it held the architecture's
+best case fixed while varying fan-in. That is a flaw in the design, not in the
+recording, and it is why the measured sign disagrees with E19 on BUSI and with
+E22 on Breast Cancer Wisconsin, where the target is not conjunctive. The
+defensible reading across all three is that the branch product's value depends
+on whether the target is conjunctive, which is not what 1.9 asked.
 
 Three rows here postdate their own measurement in the sense that they were
 registered once the external-validation work was scoped. That is weaker than

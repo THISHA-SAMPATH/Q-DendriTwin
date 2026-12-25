@@ -146,15 +146,15 @@ export function Landing() {
           <p className="lede mt-5">
             Every claim was written down with its pass condition{' '}
             <em>before</em> the experiment ran, and the verdict is whatever came
-            back. Six of the thirty-nine are below, passes and failures
+            back. Six of the forty-two are below, passes and failures
             together.
           </p>
 
           <p className="num mt-8 text-[2.75rem] leading-none text-[color:var(--teal)]">
-            24 pass, 15 fail
+            24 pass, 17 fail
           </p>
           <p className="mt-2 text-sm text-[color:var(--ink-3)]">
-            of 39 registered claims. None untested, none left unreconciled.
+            of 42 registered claims. One untested, none left unreconciled.
           </p>
 
           <div className="mt-10 overflow-x-auto">

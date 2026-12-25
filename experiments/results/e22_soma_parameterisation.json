@@ -1,0 +1,129 @@
+{
+  "experiment": "e22_soma_parameterisation",
+  "provenance": "measured",
+  "seed_base": 20261225,
+  "n_branches": 4,
+  "clip_floor_in_dnm": 1e-06,
+  "platform": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel"
+  },
+  "a_soma_demand": [
+    {
+      "fan_in": 4,
+      "median_log_v": -2.063720933354999,
+      "median_soma_pre": -2.7411475055901073,
+      "output_dynamic_range": 0.9024238560603469,
+      "theta_needed": 0.12698060339576986,
+      "reachable_under_clip_floor": true
+    },
+    {
+      "fan_in": 8,
+      "median_log_v": -7.6413641040626885,
+      "median_soma_pre": -13.896433847005486,
+      "output_dynamic_range": 0.7229471910990105,
+      "theta_needed": 0.00048017299916808454,
+      "reachable_under_clip_floor": true
+    },
+    {
+      "fan_in": 16,
+      "median_log_v": -25.48183258891121,
+      "median_soma_pre": -49.57737081670253,
+      "output_dynamic_range": 1.3309277862536038e-06,
+      "theta_needed": 8.577894842279055e-12,
+      "reachable_under_clip_floor": false
+    },
+    {
+      "fan_in": 32,
+      "median_log_v": -68.74571212409843,
+      "median_soma_pre": -136.10512988707697,
+      "output_dynamic_range": 1.0042679176697769e-19,
+      "theta_needed": 1.3935307936009456e-30,
+      "reachable_under_clip_floor": false
+    },
+    {
+      "fan_in": 64,
+      "median_log_v": -144.51155742986788,
+      "median_soma_pre": -287.63682049861586,
+      "output_dynamic_range": 1.0248504573673029e-38,
+      "theta_needed": 1.7355136626687068e-63,
+      "reachable_under_clip_floor": false
+    }
+  ],
+  "b_parameterisation_sweep": [
+    {
+      "fan_in": 4,
+      "seeds": 3,
+      "linear_mean": 0.7671084104938272,
+      "linear_std": 0.21639283150066393,
+      "linear_final_theta_median": 1.9232241264451482,
+      "log_mean": 0.9416049382716049,
+      "log_std": 0.08258308827191033,
+      "log_final_theta_median": 0.0561953583157424,
+      "change": 0.1744965277777777
+    },
+    {
+      "fan_in": 8,
+      "seeds": 3,
+      "linear_mean": 0.9466343709200852,
+      "linear_std": 0.07383660864346643,
+      "linear_final_theta_median": 1.3266741134674078,
+      "log_mean": 0.9476543209876542,
+      "log_std": 0.07402796919088796,
+      "log_final_theta_median": 0.9167999538033673,
+      "change": 0.0010199500675690532
+    },
+    {
+      "fan_in": 16,
+      "seeds": 3,
+      "linear_mean": 0.9138553594016389,
+      "linear_std": 0.11307630971232181,
+      "linear_final_theta_median": 2.8250612952509635,
+      "log_mean": 0.9503644796421566,
+      "log_std": 0.0433130630798896,
+      "log_final_theta_median": 1.0470175384285847,
+      "change": 0.03650912024051778
+    },
+    {
+      "fan_in": 32,
+      "seeds": 3,
+      "linear_mean": 0.6887592101385205,
+      "linear_std": 0.22218622998988755,
+      "linear_final_theta_median": 1.7486928344919155,
+      "log_mean": 0.952090204389055,
+      "log_std": 0.06695245630787607,
+      "log_final_theta_median": 0.041054916280455656,
+      "change": 0.2633309942505345
+    },
+    {
+      "fan_in": 64,
+      "seeds": 3,
+      "linear_mean": 0.6112880437612392,
+      "linear_std": 0.14516536416213002,
+      "linear_final_theta_median": 2.1057245459471674,
+      "log_mean": 0.7929019350351695,
+      "log_std": 0.2520886247131512,
+      "log_final_theta_median": 0.885028165068325,
+      "change": 0.18161389127393024
+    }
+  ],
+  "c_branch_penalty": {
+    "dataset": "breast_cancer_wisconsin",
+    "fan_in": 30,
+    "n_samples": 569,
+    "seeds": 5,
+    "full__linear_mean": 0.7644859813084113,
+    "full__linear_std": 0.09704476238300715,
+    "full__log_mean": 0.8324766355140186,
+    "full__log_std": 0.198502833272283,
+    "sum-branch__linear_mean": 0.9796728971962617,
+    "sum-branch__linear_std": 0.008936820444179124,
+    "sum-branch__log_mean": 0.9804030373831776,
+    "sum-branch__log_std": 0.008427424671435216,
+    "penalty_linear": 0.21518691588785044,
+    "penalty_log": 0.14792640186915895,
+    "penalty_explained_by_parameterisation": 0.06726051401869149
+  },
+  "wall_clock_seconds": 129.09497220000048
+}

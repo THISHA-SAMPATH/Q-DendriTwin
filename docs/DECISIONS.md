@@ -4741,3 +4741,177 @@ No clinical reading was validated on either surface. The claim here is that the
 imagery keeps the viewing condition it had, not that either chrome is better
 for reading a scan — nobody has tested that, and this project does not have the
 radiologists to test it with.
+
+---
+
+## ADR-0077 — The repository is licensed, and CI runs what it honestly can
+
+**Date:** 2026-12-25. **Status:** accepted.
+**Closes:** the open licence question left by ADR-0067.
+
+### The licence
+
+ADR-0067 licensed `tools/reprodiff/` and noted that the repository containing
+it had no licence at all. That stayed open for two days. Without a `LICENSE`
+file the default is exclusive copyright: a reader who likes the work and checks
+cannot legally use, copy or build on any of it. For a project whose purpose is
+to be read and assessed, that is a self-inflicted wound.
+
+The root is now **Apache-2.0**, matching reprodiff so the two do not diverge.
+The text is the canonical one, byte-identical to `tools/reprodiff/LICENSE`
+(verified with `cmp`), with the ASF's placeholders left in the appendix as
+Apache intends; `NOTICE` carries the real copyright line.
+
+A licence grants use. It does not invite contributions, and ADR-0068's decision
+that this is not an open-contribution project is unchanged — `NOTICE` says so
+explicitly, because the two are routinely confused.
+
+### CI, and what it deliberately does not run
+
+Only `reprodiff` had a workflow. The other 991 tests ran on one laptop and
+nowhere else, which is the condition where a suite quietly stops being true.
+`.github/workflows/ci.yml` now runs, on every push:
+
+* **backend** — install `requirements.txt` (the serving environment only; the
+  training environment pulls torch and the API never needs it, ADR-0002),
+  `ruff check`, `ruff format --check`, `pytest`.
+* **frontend** — `npm ci`, `tsc -b`, `oxlint`, the unit suite, the production
+  build.
+
+**There is no end-to-end job, and that is a decision rather than an omission.**
+Six of the twelve Playwright specs upload a real BUSI frame and assert on what
+the trained models return. The dataset is not redistributable and the
+checkpoints are large binaries, so neither is in the repository. The layer
+could be made to run against the fake adapters, and it would then be a green
+tick on the one suite whose entire purpose is to check the real pipeline — the
+exact substitution of a signal for its appearance this project exists to avoid.
+
+The honest cost is stated rather than hidden: **a frontend regression can reach
+`main` unless the end-to-end suite is run locally first.** That is a worse
+position than a project that can run everything in CI, and it is the position
+the data licence puts this project in.
+
+`playwright.config.ts` no longer hardcodes the interpreter: `QDT_PYTHON`,
+`QDT_ADAPTERS` and `QDT_MODEL_DIR` are overridable, defaulting to this
+machine's values. The layer is now portable to any machine that has the data,
+which is the most that can be done without the data.
+
+### Two defects this found
+
+Writing the workflow ran `ruff` over the backend for the first time since the
+landing page landed, and it failed: an `E501` and an unformatted block, both in
+the register cross-check appended to `test_documentation.py` earlier the same
+day. The frontend gates had been run; the backend linter had not. A gate that
+is only run sometimes is a gate that is not run — which is the argument for
+this workflow, made by its own construction.
+
+### Verified
+
+`ruff check` and `ruff format --check` clean over 104 files; the backend suite
+exits 0 from `backend/` as the workflow invokes it; `tsc`, `oxlint`, 291 unit
+tests and the production build all pass as the frontend job runs them. The
+workflow YAML parses and declares the two jobs.
+
+**Not verified: the workflow has never executed on GitHub.** Nothing here
+proves a clean Linux install resolves `requirements.txt`, or that the runner's
+Node 24 matches this machine's. The first run is the test of that, and it may
+fail on something this check cannot see.
+
+---
+
+## ADR-0078 — The soma threshold is parameterised logarithmically
+
+**Status:** accepted · **Date:** 2026-12-25 · **Supersedes nothing. Qualifies
+ADR-0071.**
+
+### Context
+
+E21 was registered to test whether gradient descent, rather than the
+architecture, was the reason a dendritic neuron loses to its own ablations at
+higher fan-in. Claims 1.9 to 1.11 were written before the run, on a stated
+mechanism: a branch is a product of its synapses, so the gradient to each
+synapse is proportional to that product, which decays geometrically with
+fan-in.
+
+**The first measurement refuted it.** Across fan-in 4 to 64 the median branch
+output falls from 8.6e-05 to 7.8e-75 — 70 orders of magnitude, as
+`m3_underflow` predicted — and the median `|dL/dw|` does not fall at all,
+staying between 0.045 and 0.135. The forward pass is computed in log space and
+the soma normalises the branch weight by `log v`, so the decay cancels before
+it reaches a synapse. Whoever wrote that forward pass defended against exactly
+this, and the defence holds.
+
+### What is actually wrong
+
+Three lines in `dnm.py`:
+
+```
+soma_pre  = k_soma * (log v - log theta)
+grad_theta = -(d_pre * k_soma / theta).sum()
+theta      = clip(theta + velocity_theta, 1e-6, n_branches)
+```
+
+`log v` falls about linearly with fan-in, so the threshold that puts the soma
+anywhere near its active region decays exponentially (E22, measured):
+
+| fan-in | median `log v` | output dynamic range | `theta` needed | under the 1e-6 floor? |
+|---|---|---|---|---|
+| 4 | -2.06 | 9.0e-01 | 1.3e-01 | reachable |
+| 8 | -7.64 | 7.2e-01 | 4.8e-04 | reachable |
+| 16 | -25.48 | **1.3e-06** | 8.6e-12 | **below** |
+| 32 | -68.75 | 1.0e-19 | 1.4e-30 | **below** |
+| 64 | -144.51 | 1.0e-38 | 1.7e-63 | **below** |
+
+By 16 inputs the output has no dynamic range left: every sample receives the
+same answer. The clip floor of 1e-6 is already above what 16 inputs need, so
+the viable region is not merely hard to reach, it is excluded. And because the
+gradient divides by `theta`, a step toward the floor explodes as it approaches
+it and pins it there.
+
+### Decision
+
+`DNMConfig.log_theta` takes the step on `log theta` instead, where the chain
+rule cancels the division exactly. **It defaults to off**, so every result
+recorded before this ADR reproduces unchanged.
+
+### Measured effect (E22, conjunction task, fan-in the only variable)
+
+| fan-in | linear | logarithmic | change |
+|---|---|---|---|
+| 4 | 0.767 | 0.942 | +0.174 |
+| 8 | 0.947 | 0.948 | +0.001 |
+| 16 | 0.914 | 0.950 | +0.037 |
+| 32 | **0.689** | **0.952** | **+0.263** |
+| 64 | 0.611 | 0.793 | +0.182 |
+
+The logarithmic step holds about 0.95 to fan-in 32, where the linear step has
+collapsed to 0.689.
+
+**It does not work by reaching a tiny threshold.** The final `theta` is of
+order 0.04 to 1.0, not 1e-30. Freed from the exploding step, the network
+instead adapts `w` and `q` to keep `log v` in range. The defect was the
+conditioning of the update, not the reachability of a value — a correction to
+the mechanism stated above, made by the data.
+
+### What this does *not* overturn
+
+ADR-0071 recorded that removing the branch product **raises** AUC. On 30 real
+features (Breast Cancer Wisconsin, 5 seeds) that penalty is:
+
+| | `full` | `sum-branch` | penalty |
+|---|---|---|---|
+| linear `theta` | 0.764 ± 0.097 | 0.980 ± 0.009 | **+0.215** |
+| logarithmic `theta` | 0.832 ± 0.199 | 0.980 ± 0.008 | **+0.148** |
+
+The fix recovers 0.067 of the 0.215 — about a third. **Two thirds survive**,
+and `full`'s variance more than doubles (±0.097 to ±0.199), so it is less bad
+on average and less stable. ADR-0071 stands; part of what it measured was this
+defect, and most of it was not.
+
+### Consequence for claims 1.9 to 1.11
+
+1.11 is **FAIL** — refuted by its own measurement, which is the outcome
+pre-registration exists to make possible. 1.9 and 1.10 are settled by E21,
+still running when this was written. The register will not pass until all
+three are filled in; `test_documentation.py` currently fails for that reason,
+by design.
