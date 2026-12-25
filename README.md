@@ -433,7 +433,7 @@ whatever happens, so an interrupted run cannot leave the repository holding
 numbers that disagree with its own documentation.
 
 What is checked is declared in [`reprodiff.toml`](reprodiff.toml), and the tool
-itself is [`tools/reprodiff`](tools/reprodiff/README.md) — no dependencies, 101
+itself is [`tools/reprodiff`](tools/reprodiff/README.md) — no dependencies, 111
 tests of its own, and a **Non-goals** section that says plainly what passing
 does and does not establish. For the citations alone, which takes a second:
 
@@ -454,10 +454,11 @@ application serves.
 | [`PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | What is actually built, right now |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, module boundaries, API contracts |
 | [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) | Measured hardware, environments, constraints |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (65 ADRs) |
+| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (72 ADRs) |
 | [`SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) | What this project does not prove |
 | [`DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) | Datasets, licences, preprocessing |
 | [`EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Pre-registered claims and recorded outcomes |
+| [`RELATED_WORK.md`](docs/RELATED_WORK.md) | Where this sits in the literature, and what it adds |
 | [`SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) | Threat model and what the simulation does not cover |
 | [`DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Visual identity, tokens, components |
 | [`3D_VISUAL_REPORT.md`](docs/3D_VISUAL_REPORT.md) | The 3D twin and visual work: what was measured, and the gaps |

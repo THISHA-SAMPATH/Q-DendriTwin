@@ -118,10 +118,10 @@ claim: nothing here was measured on real integrated-graphics hardware.
 |---|---|
 | Backend, serve env | 686 passed, 13 skipped |
 | Backend, training env | 378 passed, 1 skipped |
-| `reprodiff` | 104 passed |
+| `reprodiff` | 111 passed |
 | Front end, unit | 248 passed, 20 files |
 | Front end, browser | 82 passed |
-| `reprodiff cite` | 60 cited figures, all verified |
+| `reprodiff cite` | 78 cited figures, all verified |
 
 ---
 
@@ -157,14 +157,17 @@ Suppressing an explicit press would be the wrong way round.
 
 Stated rather than left for a reader to find.
 
-* The segmentation animation in Part 5 was not built.
+* ~~The segmentation animation in Part 5 was not built.~~ Built afterwards as
+  the threshold sweep (ADR-0065, E15).
 * Side-by-side comparison of two molecular structures (Part 4) was not built.
 * In-scene annotations and lighting controls (Part 3B) were not built.
 * The `no_mask` state carries a source frame and does not render it.
 * Tabbing past the ranked-candidates table costs 25 stops; a skip link would
   fix it.
-* Inference latency is unmeasured; `pytest-benchmark` was promised in an
-  earlier revision of `TESTING.md` and never built.
+* ~~Inference latency is unmeasured.~~ Measured afterwards as E16 (ADR-0066):
+  median 66.9 ms to segment and classify, of which the network is 16% of the
+  segmentation half. Still unmeasured: end-to-end request latency, and
+  anything on the target laptop class.
 * The molecular viewport has no triangle budget, unlike the twin's.
 * No measurement on real integrated-graphics hardware.
 

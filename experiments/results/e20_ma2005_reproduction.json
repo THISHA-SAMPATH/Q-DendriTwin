@@ -1,0 +1,196 @@
+{
+  "experiment": "e20_ma2005_reproduction",
+  "claim": "2.1",
+  "provenance": "SIMULATED \u2014 a simulation compared against published simulated values",
+  "reference": {
+    "citation": "X. Ma, B. Qi, Y. Zhao, H.-K. Lo, 'Practical decoy state for quantum key distribution', Phys. Rev. A 72, 012326 (2005); arXiv:quant-ph/0503005v5",
+    "parameters_source": "Table 1, GYS row; f(e) from section 3.6",
+    "max_distance_source": "Figure 2 caption",
+    "vacuum_weak_max_distance_km": 140.55,
+    "perfect_decoy_max_distance_km": 142.05,
+    "mu": 0.48,
+    "nu1": 0.05,
+    "nu2": 0.0,
+    "note": "Values taken from the paper's text and figure captions, which are quotable. The key-rate curve itself was NOT digitised and no value is read off a plot."
+  },
+  "paper_parameters": {
+    "loss_db_per_km": 0.21,
+    "detector_efficiency": 0.045,
+    "dark_count_rate": 1.7e-06,
+    "e_detector": 0.033,
+    "error_correction_efficiency": 1.22
+  },
+  "findings": {
+    "reproduced_max_distance_km": 140.615234375,
+    "reference_max_distance_km": 140.55,
+    "ratio_to_reference": 1.0004641364283173,
+    "relative_error": 0.00046413642831724384,
+    "within_order_of_magnitude": true,
+    "project_default_max_distance_km": 188.45703125
+  },
+  "curve_under_paper_parameters": [
+    {
+      "distance_km": 10,
+      "key_rate_per_pulse": 0.0014791913703187884,
+      "gain_signal": 0.013231831399476607,
+      "qber_signal": 0.033060055345903304,
+      "y1_lower": 0.008126583085295961,
+      "e1_upper": 0.0351888604496523
+    },
+    {
+      "distance_km": 20,
+      "key_rate_per_pulse": 0.0009077640595184205,
+      "gain_signal": 0.008180149950741344,
+      "qber_signal": 0.03309710809906935,
+      "y1_lower": 0.005010167393330588,
+      "e1_upper": 0.035222539339044484
+    },
+    {
+      "distance_km": 30,
+      "key_rate_per_pulse": 0.0005573830980521089,
+      "gain_signal": 0.00505242757561687,
+      "qber_signal": 0.033157188467208915,
+      "y1_lower": 0.0030891167450712996,
+      "e1_upper": 0.03526189096100035
+    },
+    {
+      "distance_km": 40,
+      "key_rate_per_pulse": 0.0003420880080358188,
+      "gain_signal": 0.0031189757638219366,
+      "qber_signal": 0.03325459475789294,
+      "y1_lower": 0.001904804383287112,
+      "e1_upper": 0.0353162523168381
+    },
+    {
+      "distance_km": 50,
+      "key_rate_per_pulse": 0.0002096241458642914,
+      "gain_signal": 0.0019249469364427067,
+      "qber_signal": 0.03341248300371356,
+      "y1_lower": 0.001174638951663642,
+      "e1_upper": 0.03539855273482521
+    },
+    {
+      "distance_km": 60,
+      "key_rate_per_pulse": 0.00012805795776824148,
+      "gain_signal": 0.00118800205514245,
+      "qber_signal": 0.033668320857037394,
+      "y1_lower": 0.0007244514575458753,
+      "e1_upper": 0.035528365428937746
+    },
+    {
+      "distance_km": 70,
+      "key_rate_per_pulse": 7.780900115156388e-05,
+      "gain_signal": 0.000733334357536087,
+      "qber_signal": 0.03408264536714376,
+      "y1_lower": 0.0004468790950354281,
+      "e1_upper": 0.03573652585824081
+    },
+    {
+      "distance_km": 80,
+      "key_rate_per_pulse": 4.6846361324473324e-05,
+      "gain_signal": 0.0004528853821513768,
+      "qber_signal": 0.034753038059581604,
+      "y1_lower": 0.0002757335498098813,
+      "e1_upper": 0.036072369751375115
+    },
+    {
+      "distance_km": 90,
+      "key_rate_per_pulse": 2.7768711278380286e-05,
+      "gain_signal": 0.00027992271893374104,
+      "qber_signal": 0.03583619568765887,
+      "y1_lower": 0.00017020765485184516,
+      "e1_upper": 0.03661520293209695
+    },
+    {
+      "distance_km": 100,
+      "key_rate_per_pulse": 1.60199710608759e-05,
+      "gain_signal": 0.00017325988891709422,
+      "qber_signal": 0.03758218938892761,
+      "y1_lower": 0.00010514152132875596,
+      "e1_upper": 0.03749244665116466
+    }
+  ],
+  "curve_under_project_defaults": [
+    {
+      "distance_km": 10,
+      "key_rate_per_pulse": 0.006112126250618669,
+      "gain_signal": 0.031056394287917954,
+      "qber_signal": 0.015015631751287051,
+      "y1_lower": 0.018587166766903043,
+      "e1_upper": 0.01702079579491388
+    },
+    {
+      "distance_km": 20,
+      "key_rate_per_pulse": 0.0038431705543958894,
+      "gain_signal": 0.019709535149114596,
+      "qber_signal": 0.015024622378186626,
+      "y1_lower": 0.011718695399646227,
+      "e1_upper": 0.01705872649148804
+    },
+    {
+      "distance_km": 30,
+      "key_rate_per_pulse": 0.0024190621650615717,
+      "gain_signal": 0.012481879160539234,
+      "qber_signal": 0.015038871327556972,
+      "y1_lower": 0.00739041302307795,
+      "e1_upper": 0.017087487418944575
+    },
+    {
+      "distance_km": 40,
+      "key_rate_per_pulse": 0.001523535549894472,
+      "gain_signal": 0.00789414226370364,
+      "qber_signal": 0.015061452958541688,
+      "y1_lower": 0.004661659605796339,
+      "e1_upper": 0.017113066609855246
+    },
+    {
+      "distance_km": 50,
+      "key_rate_per_pulse": 0.0009597102835989924,
+      "gain_signal": 0.004988515819796791,
+      "qber_signal": 0.015097238303001533,
+      "y1_lower": 0.0029408234096282458,
+      "e1_upper": 0.01714089602549641
+    },
+    {
+      "distance_km": 60,
+      "key_rate_per_pulse": 0.0006044465631902015,
+      "gain_signal": 0.0031508124619254083,
+      "qber_signal": 0.015153943547290341,
+      "y1_lower": 0.0018554067748382825,
+      "e1_upper": 0.017176944967951545
+    },
+    {
+      "distance_km": 70,
+      "key_rate_per_pulse": 0.00038048499067375527,
+      "gain_signal": 0.0019895540615613634,
+      "qber_signal": 0.015243788212500919,
+      "y1_lower": 0.001170698287507061,
+      "e1_upper": 0.01722897481823169
+    },
+    {
+      "distance_km": 80,
+      "key_rate_per_pulse": 0.0002392534220155353,
+      "gain_signal": 0.001256153594001683,
+      "qber_signal": 0.015386114269496983,
+      "y1_lower": 0.000738733599626658,
+      "e1_upper": 0.017308196460319482
+    },
+    {
+      "distance_km": 90,
+      "key_rate_per_pulse": 0.00015017519954652433,
+      "gain_signal": 0.0007931319012164367,
+      "qber_signal": 0.015611514782406008,
+      "y1_lower": 0.00046620511070438606,
+      "e1_upper": 0.01743167220338695
+    },
+    {
+      "distance_km": 100,
+      "key_rate_per_pulse": 9.398612326372071e-05,
+      "gain_signal": 0.0005008745209556059,
+      "qber_signal": 0.015968321361608116,
+      "y1_lower": 0.0002942603491304924,
+      "e1_upper": 0.01762596443892988
+    }
+  ],
+  "runtime_seconds": 0.0009989000009227311
+}

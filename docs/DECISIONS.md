@@ -3758,3 +3758,536 @@ alone is worth surfacing.
   the scan in front of them sits in that distribution.
 * `sensitivity()` is computed on the model-resolution map, so it is a property
   of the probability surface rather than of the final mask's pixel count.
+
+---
+
+## ADR-0066 — A timing is a measurement of a machine, not of the code
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+
+`docs/TESTING.md` promised `pytest-benchmark` on CPU inference latency across
+several revisions and never delivered it. Two single-sample figures existed
+(claim 1.6, 2.46 ms for the ONNX model on one scan; claim 5.1, 111 ms observed
+on one run), which is enough to show the order of magnitude and not enough to
+say anything about a pipeline: no distribution, no tail, and no attribution of
+the cost to a stage. The project's central resource claim — that this
+architecture runs on modest CPU-only hardware — was therefore supported by two
+anecdotes.
+
+Two things had to be decided to close it: where the measurement lives, and
+what reproducibility can mean for a number that depends on the machine.
+
+### Decision 1 — a recorded experiment, not a benchmark plugin
+
+`pytest-benchmark` would have put a timing assertion in the unit suite. A
+timing assertion on a developer laptop running a browser and a dev server is a
+flaky test, and a flaky test in a suite that is otherwise green teaches people
+to ignore red.
+
+E16 is a recorded experiment instead. It is run deliberately, its output is
+committed, and nothing in CI goes red because a background process stole a
+core.
+
+### Decision 2 — verify the shape, not the stopwatch
+
+`reprodiff verify` compares fields at a relative tolerance of 1e-9. No timing
+survives that, so E16 declares `ignore_paths` over every timing field.
+
+This makes E16's verification weaker than every other experiment's, and the
+manifest says so in a comment rather than letting a green tick imply more than
+it proves. What verification still establishes for E16:
+
+* the script runs to completion against the real adapters;
+* it still writes the structure the documents read figures out of;
+* the machine block has not changed, so the committed figures still belong to
+  the environment they were measured in — a Python or onnxruntime upgrade
+  fails verification, which is correct, because it means the numbers are
+  stale;
+* the classifier still refuses exactly 5 of the 40 sampled scans. That is a
+  property of the model, not of the clock, and it is checked.
+
+The alternative — leaving E16 out of `reprodiff` entirely — would have meant a
+script nothing ever ran again.
+
+### What the measurement found
+
+| stage | median | p95 |
+|---|---|---|
+| segmentation | 16.3 ms | 44.9 ms |
+| of which the model | 2.6 ms | 8.1 ms |
+| classification | 48.9 ms | 81.5 ms |
+| both | 66.9 ms | 120.3 ms |
+
+**The model is 16% of segmentation.** This contradicts the natural assumption
+and it changes what optimisation would be worth doing: pruning or quantising
+the U-Net, which the blueprint anticipates as the performance lever for
+Module 1, would buy a few milliseconds of a 67 ms pipeline. The cost is image
+decoding, resizing, mask upscaling and writing two PNGs, and the single most
+expensive stage is radiomic feature extraction in the classifier.
+
+No optimisation is warranted. 67 ms is below the threshold where an interface
+feels delayed, and recording that it was measured rather than assumed is the
+point.
+
+### Consequences
+
+* The figures are a **floor** on request latency: HTTP, the upload, the SQLite
+  write and the browser are excluded, and the write-up says so rather than
+  presenting an inference time as a response time.
+* They were measured on a 2014 quad-core desktop with 3.69 GB of RAM, not on
+  the 8 GB laptop that `CLAUDE.md` section 5 describes. The result file records
+  the machine and states the mismatch; a figure attributed to the wrong
+  hardware is worse than no figure.
+
+  Corrected 2026-12-25: this bullet used to say "not on the 8 GB laptop **with
+  integrated graphics**". The machine has integrated graphics, and they are the
+  Intel HD 4600 the project targets (ADR-0069, E17). E16 measures CPU inference
+  and never touches the GPU, so nothing in its numbers changes; the phrasing
+  claimed a gap that was not there. The CPU and memory mismatch is real and
+  stands.
+* Session creation ranged from 112 ms to 384 ms across runs with the OS file
+  cache cold or warm, so it is reported as an order of magnitude, not a value.
+
+### Not done
+
+* No measurement on the target laptop class, which is the machine the claim is
+  actually about.
+* End-to-end request latency, which is what a user waits for, is still
+  unmeasured.
+* Module 2, Module 3 and the browser rendering path are not covered here; the
+  rendering figures live in ADR-0064.
+
+---
+
+## ADR-0067 — reprodiff is Apache-2.0, and the licence text is downloaded, not typed
+
+**Date:** 2026-12-25
+**Status:** Accepted
+
+### Context
+
+JOSS requires an OSI-approved licence, and `reprodiff` had none — nor does the
+repository it currently lives in. The owner chose **Apache License 2.0**.
+
+### Decision
+
+`tools/reprodiff/LICENSE` is the canonical Apache 2.0 text, fetched from
+`https://www.apache.org/licenses/LICENSE-2.0.txt` (11,358 bytes) and copied
+unmodified, including the appendix placeholders the Apache Software Foundation
+ships. `NOTICE` carries the copyright line, which section 4(d) requires
+derivative works to reproduce.
+
+The text was downloaded rather than written out. A licence reproduced from
+memory can be subtly wrong, and a subtly wrong licence is worse than none: it
+reads as though terms were chosen when they were only misremembered. This is
+the same rule the rest of the project applies to figures.
+
+### Why Apache-2.0 rather than MIT
+
+The owner's call. The practical difference is that Apache 2.0 grants patent
+rights explicitly and requires derivative works to state what they changed,
+which suits a tool whose whole subject is attribution of results to the thing
+that produced them.
+
+### Consequences
+
+* `pyproject.toml` declares the SPDX expression `license = "Apache-2.0"` with
+  `license-files`, and carries **no** `License ::` classifier: PEP 639 tools
+  reject both together, so its absence is deliberate.
+* Apache 2.0 conventionally puts a short header in each source file. None were
+  added — the files are unmarked, and a reader of a single file cannot see the
+  terms. Worth doing before release.
+
+### Not done
+
+* The host repository is still unlicensed. Every claim about reuse of this
+  research project, as opposed to the tool, is therefore undefined, and that is
+  a separate decision for the owner.
+* Dependency licences are not audited. The tool has no runtime dependencies,
+  so this is currently vacuous, which is one more reason to keep it that way.
+
+---
+
+## ADR-0068 — Licensed for use, not opened for contribution
+
+**Date:** 2026-12-25
+**Status:** Accepted
+
+### Context
+
+ADR-0067 put `reprodiff` under Apache-2.0 to satisfy JOSS, and a
+`CONTRIBUTING.md` was written alongside it because JOSS requires community
+guidelines covering contribution, issue reporting and support.
+
+The owner does not want a project that anyone contributes to.
+
+### Decision
+
+Apache-2.0 is retained. `CONTRIBUTING.md` is deleted, and the README states
+plainly that this is not a community project and that pull requests are not
+solicited. Every source file now carries the Apache header, so the terms are
+visible in each file rather than only in `LICENSE`.
+
+### What this does and does not change
+
+Apache-2.0 is an open-source licence, and keeping it means **anyone may use,
+modify, fork and redistribute the tool, with attribution**. What has been
+removed is an invitation to contribute, which is a separate thing from the
+permission to use. Nobody gains or loses a right here; the author simply does
+not undertake to review anyone's changes.
+
+Restricting *use* would require a different licence — source-available rather
+than open-source — which would put the tool outside OSI approval entirely. That
+was not asked for and has not been done.
+
+### Consequence for JOSS — this closes that route as it stands
+
+JOSS requires community guidelines for contributing, reporting issues and
+seeking support. Deleting `CONTRIBUTING.md` removes a stated submission
+requirement, so the paper drafted in `tools/reprodiff/paper/` cannot be
+submitted as the repository now stands. The paper, its verified bibliography
+and the CI matrix are kept: they cost nothing to retain and the decision is
+reversible by restoring one file.
+
+The owner is aware of this trade and chose it. It is recorded here rather than
+worked around, because a submission that quietly omitted a requirement would
+waste a reviewer's time.
+
+### Not done
+
+* The ORCID and affiliation in `paper/paper.md` are still placeholders. The
+  copyright owner is filled in: `Thisha Sampath`, in the 13 source headers,
+  `NOTICE`, `pyproject.toml` and `paper/paper.md`.
+* The host repository is still unlicensed (ADR-0067).
+
+**Updated 2026-12-25.** The `Homepage` and `Issues` TODOs are filled, and the
+package was built and installed for the first time, which until now had never
+been done — `qdt-serve` has no `hatchling`, so nothing in this repository could
+have caught a broken build.
+
+It was not broken. In an isolated build environment `python -m build` produces
+`reprodiff-0.1.0.tar.gz` and `reprodiff-0.1.0-py3-none-any.whl`; the wheel
+installs into a clean virtual environment, the `reprodiff` console script
+resolves, and the installed copy runs `cite` against this repository and checks
+all 112 figures — so the packaged module set is complete and not merely
+importable. `LICENSE` and `NOTICE` both ship under `dist-info/licenses/`, and
+the metadata carries the Apache-2.0 SPDX expression with no runtime
+dependencies, which was the point of declaring none.
+
+`.github/workflows/reprodiff.yml` was also run step by step by hand, because it
+has never run on GitHub: the `.github/` directory is still untracked, so no
+push has ever triggered it. Install, `ruff check`, `ruff format --check`,
+`pytest tests/` (111 passed) and the console-script smoke test all pass.
+
+**What that does not cover.** The matrix names Python 3.11, 3.12 and 3.13 on
+both `ubuntu-latest` and `windows-latest`. Only **3.11 on Windows** exists on
+this machine, so five of the six cells are unverified, and the Linux cells are
+the ones most likely to find something, since the tool's path and encoding
+handling was written on Windows. The first real run of this workflow will be
+the first time those cells execute.
+
+## ADR-0069 — Light the 3D viewports for colour, not for brightness
+
+**Date:** 2026-12-25
+**Status:** Accepted
+
+### Context
+
+Both 3D viewports encode information in colour. The twin's surface carries the
+curvature ramp, the one quantitative thing that viewport shows, with a CSS
+legend beside it naming the ends. The molecule viewer uses CPK element colour,
+which is how an oxygen is told from a nitrogen.
+
+Both looked washed out, and a first guess blamed React Three Fiber's default
+ACES Filmic tone mapping: a photographic curve applied to a false-colour
+scientific render, where the legend beside it is CSS and no curve touches it.
+
+### What measuring it showed
+
+The guess was wrong, and an arithmetic error made it look right. Applying the
+ACES fit to the ramp's sRGB hex values predicted that the high end would leave
+the legend at `#a0d8e4` and reach the screen as `#788f94`. Three applies tone
+mapping to linear radiance before the sRGB encode, not to the encoded value, so
+that calculation described nothing.
+
+Measured instead on a real scan, reading the drawing buffer back with the tone
+mapping toggled on the identical scene:
+
+| tone mapping | brightest lit pixel | peak luma |
+| --- | --- | --- |
+| ACES Filmic (the default) | `#a7b7ba` | 180 |
+| none | `#94a9ad` | 165 |
+
+Against a legend high end of `#a0d8e4`, ACES is the *closer* of the two. Turning
+it off would have moved the surface further from its own legend while claiming
+to fix exactly that. It stays on.
+
+The real cause was the lighting. Ambient light adds the same quantity to every
+channel of every face, which is flat white, so a high ambient term carries any
+hue towards grey. Sweeping the rig on the same scan, with no pixel clipped at
+any setting:
+
+| ambient / key / fill | mean saturation | mean luma |
+| --- | --- | --- |
+| 0.55 / 1.5 / 0.35 (before) | 0.189 | 160 |
+| 0.25 / 1.10 / 0.28 | 0.244 | 127 |
+| 0.20 / 1.30 / 0.25 | 0.236 | 133 |
+| **0.12 / 1.55 / 0.30 (chosen)** | **0.229** | **138** |
+| 0.35 / 0.78 / 0.22 | 0.254 | 119 |
+
+Saturation and luminance trade off monotonically: there is no setting that is
+both brighter and more saturated than another. `0.12 / 1.55 / 0.30` keeps most
+of the brightness for a fifth more chroma, and the flat facets separate, since
+shading now comes from the key light rather than being filled in by ambient.
+
+The molecule viewer's rig summed to 3.7 at the lit face (ambient 1.5, key 2.2,
+fill 0.7), which took the CPK colours most of the way to white — oxygen read as
+pale salmon rather than red. It is now 0.35 / 1.5 / 0.4, keeping slightly more
+ambient than the twin because a sphere's terminator goes dead black without it.
+
+### Decision
+
+Tone mapping stays at the ACES Filmic default in both viewports, with the
+measurement recorded in a comment beside it so the same wrong fix is not
+attempted again. The twin is lit 0.12 / 1.55 / 0.30 and the molecule viewer
+0.35 / 1.5 / 0.4.
+
+### Consequences
+
+The twin's surface is about 22 luma points darker on average and a fifth more
+saturated; the curvature ramp and the CPK colours both read closer to the
+values they encode. Nothing about the geometry, the ramp, the legend or any
+reported figure changed: this is a lighting change only.
+
+### A second rewrite that was reverted
+
+The same pass rewrote the federated replay's travelling marker from an animated
+`left` to `transform: translateX(100%)`, on the usual ground that transforms are
+composited and `left` is not.
+
+It was wrong, and the end-to-end suite caught it. A percentage translate
+resolves against the element's own width, so covering the wire needs a
+full-width element moved by 100% of itself, which finishes one wire-width to
+the right of where it started. Wrapping it in `overflow: hidden` hides the
+escape but does not shrink the box: `getBoundingClientRect` still reports it,
+and `accessibility.spec.ts` flagged an element past the viewport edge at 414px
+and 768px. The failure was intermittent -- it depended on where the 900ms
+animation sat when the assertion ran -- which made it look like flake rather
+than the real layout bug it was.
+
+Reverted to `left`. Three six-pixel absolutely positioned dots, animated once
+per round change, are not what the no-layout-animation rule defends against.
+The bar beside them, which transitioned `height` on every frame for three
+clients at once, is, and that fix stands.
+
+### Not done
+
+* The rig was chosen on one scan. A lesion whose curvature is uniformly low
+  sits at the ramp's dim end, where the saturation gain will be smaller.
+* Measured on this development desktop, not on the Intel HD 4600 target named
+  in `CLAUDE.md` §5. Lighting changes cost no additional draw calls, so the
+  frame budget should be unaffected, but that is reasoning rather than a
+  measurement.
+
+  **Corrected 2026-12-25.** The second clause was wrong, and so is the same
+  caveat where it appears in E16, ADR-0066 and `PROJECT_STATUS.md`. Nobody had
+  asked the machine what GPU it has. It is an `Intel(R) HD Graphics 4600`,
+  driver 20.19.15.4835 -- the exact adapter the target names -- reached through
+  `ANGLE (Intel, ... Direct3D11)`. What remains true is narrower: this is a
+  desktop i5-4440 with 3.69 GB of RAM, not the 8 GB laptop `CLAUDE.md` §5
+  describes, so the CPU and memory side of the target is still unmeasured. The
+  GPU side is not: E17 measures it directly, and the frame budget above is
+  unaffected, now as a measurement rather than as reasoning.
+
+---
+
+## ADR-0070 — Give the molecular viewport the triangle budget it was said to have
+
+**Date:** 2026-12-25. **Status:** accepted. **Supersedes:** nothing.
+
+### Context
+
+`MoleculeViewer.tsx` carried a comment stating that its atoms were tessellated
+"enough to read as round ... and no more", and that "the whole molecule stays
+under the same budget Module 4 works to" -- the twin's 8,000 triangles. The
+twin has had that budget, a panel subtitle promising it to the reader, and an
+end-to-end test asserting it since Module 4. The molecular viewport had the
+sentence and neither of the other two.
+
+The sentence was false. A three.js sphere at w×h segments is 2·w·(h−1)
+triangles, so at 16×12 each atom was 352, and a capped 8-segment cylinder is 32
+per bond. BACE_45, the first compound in the ranking, has 40 heavy atoms and 44
+bonds: 14,080 + 1,408 = 15,488. `renderer.info` reports exactly that, through
+the same dev-only registry the twin's test reads. Nearly twice the budget the
+comment claimed, in the one place nobody had instrumented.
+
+### Decision
+
+Spheres drop to 12×8 (168 triangles) and bond cylinders to 6 segments with
+`openEnded: true` (12 triangles, down from 32). Bond caps are drawn inside the
+atom spheres, where no camera position can see them, so removing them costs
+nothing visible. 40·168 + 44·12 = **7,248**, measured, inside the budget.
+
+`performance.spec.ts` now asserts that budget and the draw-call count for the
+molecular viewport, so the claim on the page is a tested claim in both
+viewports rather than in one.
+
+### Why not raise the budget instead
+
+That was the alternative: 8,000 is Module 4's number, chosen for the twin's
+lesion mesh, and nothing says a molecule must share it. But the budget exists
+because the project targets integrated graphics, the two viewports can be open
+at once, and a ranked set contains conformers larger than BACE_45 -- triangle
+count grows linearly with atoms and bonds, so the first compound is not the
+worst case. Keeping one number for both viewports also keeps one sentence true
+for a reader. The tessellation was not carrying any of the quality the comment
+claimed for it: at the size an atom is drawn, 12×8 and 16×12 are not
+distinguishable, which was checked on screen before the change was kept.
+
+### What this did not do
+
+It did not fix a frame-rate problem, and an earlier draft of this entry said it
+did. A sample of the molecular viewport had read 33.3ms and 29.9 FPS, under the
+30 FPS line claim 4.2 draws. That sample was taken with the browser pane hidden
+and at a canvas 2.4× the area of the controlled runs, and it did not reproduce
+once either condition was fixed: at 1920×1080 on the real adapter the viewport
+holds 16.7ms with nothing dropped, as E17 records. Triangle count is reported
+by `renderer.info` and no timing condition affects it, so the over-budget
+finding stands on its own; the frame-rate story did not, and is not claimed.
+
+---
+
+## ADR-0071 — Keep the branch product, and publish what it costs
+
+**Date:** 2026-12-25. **Status:** accepted. **Supersedes:** nothing.
+
+### Context
+
+E19 removed each of the dendritic model's three compartments at matched
+parameter count. The synaptic gate earns its place: without saturation the
+model falls to 0.4454 test AUC, worse than guessing. The membrane sum is not
+distinguishable from zero. The dendritic branch product — the soft AND that the
+word *dendritic* refers to, and the thing this project is named after — is
+**worse than its absence**. Replacing `z_j = Π_i y_ij` with `z_j = mean_i y_ij`
+raises test AUC from 0.6859 to 0.8197 and tuned balanced accuracy from 0.6808
+to 0.7334, paired over eight seeds, with a bootstrap interval on the difference
+that excludes zero.
+
+This is not an isolated reading. Claim 1.4 already records that a
+parameter-matched MLP beats the dendritic head, 0.752 against 0.654. E19
+identifies which compartment is responsible.
+
+### The decision
+
+Keep the product. Serve the architecture as it is, and record the price in the
+claims ledger and in E19 rather than anywhere softer.
+
+### Why not take the accuracy
+
+Because the product is not paying for accuracy; it is paying for the
+explanation, and the explanation is the thing this module is for.
+`extract_rules` reads each branch as a conjunction of Boolean literals, which is
+only meaningful because a branch fires when **all** of its synapses do. Replace
+the product with a mean and a branch becomes "these features are high on
+average", which is not a rule, cannot be written as one, and cannot be checked
+for fidelity against the network. Claims 1.5 and 1.6 — the rule set, its size,
+its fidelity — are claims about the product. Taking the 0.13 AUC means deleting
+them.
+
+So the choice is not "a better model or a worse one". It is a readable model at
+0.686 AUC or an unreadable one at 0.820, and a diagnostic aid that cannot say
+why it said anything is the wrong trade for this project, whose stated purpose
+is explainable dendritic inference.
+
+### Why not hide it
+
+The alternative considered and rejected: leave claim 1.7 at NOT TESTED, where
+it had sat since the ledger was written, and let the ablation that varies the
+input continue to stand in for an ablation of the architecture. Nobody would
+have noticed.
+
+A project that reports an architecture's cost against its own premise is worth
+more than one that reports 39 greens. The number is in the ledger as a FAIL, in
+E19 with its method, and here.
+
+### What would change this decision
+
+* A rule-extraction method that reads a non-conjunctive branch. If a mean-branch
+  model could be made to yield checkable rules, the product would be paying for
+  nothing and should go.
+* The same ablation on another feature set or another cohort reversing the sign.
+  E19 is 125 test scans on one representation, and says so.
+* A hyperparameter sweep per arm. `k_syn`, `k_soma` and the learning rate were
+  tuned for the full architecture and inherited unchanged; the comparison is at
+  the served configuration, not at each arm's best.
+
+---
+
+## ADR-0072 — Restate claim 2.6 in the metric its experiment can report, and keep the bar
+
+**Date:** 2026-12-25. **Status:** accepted. **Supersedes:** nothing.
+
+### Context
+
+Claim 2.6 reads "federated reaches ≥ 90% of centralised **Dice**". The
+experiment behind it, `m4_federated.py`, federates the **dendritic label
+classifier** over non-IID BUSI shards and reports **ROC AUC**. Dice is a
+region-overlap score between two masks; the federated experiment produces no
+masks. The claim was not merely unreconciled with its evidence, it named a
+quantity the experiment cannot produce, and it sat at NOT TESTED for that
+reason.
+
+Nothing federates the segmenter. Making the claim true as written would mean
+building federated U-Net training, which is not what Module 2 was scoped to do
+and is not what any of its other claims describe.
+
+### The decision
+
+Read claim 2.6 as what it was evidently drafted to ask — *does federation cost
+much?* — and evaluate it in the metric the federated experiment legitimately
+reports, with the **90% threshold unchanged**.
+
+Restating a metric after seeing the result is the move that destroys a claims
+ledger, so the boundary matters: the threshold is not touched, the experiment is
+not re-run, and the arithmetic is on figures already committed. What changes is
+only the name of the quantity, from one that cannot exist for this task to the
+one the experiment measures.
+
+### How the threshold translates, which decides the verdict
+
+A ratio bar is not metric-independent, because the two metrics have different
+floors. Dice is 0 when two masks do not overlap. AUC is **0.5** when a ranker
+has no skill. "90% of centralised" against a floor of 0 is a much stronger
+requirement than the same words against a floor of 0.5.
+
+Both readings, dendritic model, central against FedAvg non-IID:
+
+| reading | arithmetic | result | verdict |
+|---|---|---|---|
+| raw ratio | 0.7021 / 0.7349 | **95.5%** | passes |
+| skill above chance | (0.7021 − 0.5) / (0.7349 − 0.5) | **86.0%** | fails |
+
+The faithful translation is the second. A bar written against Dice's zero floor
+means "keeps 90% of the performance it had", and the analogue of *no
+performance* is 0.5 for AUC, not 0. Taking the raw ratio would import a 0.5
+free allowance that the original claim never granted.
+
+**Claim 2.6 is therefore FAIL at 86.0% against a 90% bar.** The raw reading is
+recorded beside it so a reader can see that the verdict turns on the floor and
+not on a close call, and can disagree with the translation on the open figures.
+
+### What else the same numbers show
+
+* The logistic control clears the bar on either reading (101.5% raw, 103.7%
+  above chance) — FedAvg over three non-IID shards costs it nothing measurable.
+  Federation is not what is hurting the dendritic model.
+* The dendritic arms are unstable in a way the logistic arms are not: standard
+  deviation across seeds of **0.1435** centralised and **0.1298** federated,
+  against 0.0002 and 0.0000 for logistic. A 0.033 AUC gap between arms with
+  that much seed variance is weak evidence on its own, which is why the cost of
+  federation is reported as a measured difference and not as a precise price.
+  ADR-0054's seed sweep is the experiment that would settle it, and it has not
+  been run.

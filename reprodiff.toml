@@ -589,3 +589,406 @@ document = "docs/DECISIONS.md"
 source = "experiments/results/e15_threshold_sensitivity.json"
 path = "findings.dice_lost_to_the_trained_threshold"
 display = "{:.4f}"
+
+[[experiment]]
+name = "e16_inference_latency"
+command = [
+    "D:/qdt/envs/qdt-serve/Scripts/python.exe",
+    "experiments/e16_inference_latency.py",
+]
+produces = "experiments/results/e16_inference_latency.json"
+# 40 scans x 5 repeats through both halves of Module 1: about half a minute.
+#
+# Verification here is weaker than for every other experiment, and deliberately
+# so. A timing cannot reproduce to 1e-9 on a machine that is also running a
+# browser, so every timing field is ignored. What is still checked is that the
+# script runs, that it still writes the shape it claims to, that the machine it
+# was measured on has not changed underneath the figures, and that the
+# classifier still refuses exactly 5 of the 40 sampled scans -- which is a
+# property of the model, not of the clock (ADR-0066).
+tags = ["fast"]
+estimated_minutes = 0.6
+ignore_paths = [
+    "cold_start_ms.*",
+    "steady_state_ms.*",
+    "findings.median_segment_ms",
+    "findings.median_model_only_ms",
+    "findings.model_share_of_segment",
+    "findings.median_pipeline_ms",
+    "findings.p95_pipeline_ms",
+]
+
+
+# E16. The latency figures quoted in the testing and experiment docs. These are
+# machine-specific: a citation that stops holding here means the numbers were
+# re-measured and a document was not updated with them.
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.median_segment_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.median_model_only_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.model_share_of_segment"
+display = "{:.0%}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.median_pipeline_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.p95_pipeline_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "steady_state_ms.classify.median"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "steady_state_ms.segment.p95"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "cold_start_ms.session_creation_ms"
+display = "{:.0f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "cold_start_ms.first_segment_ms"
+display = "{:.0f}"
+
+# The same figures are quoted in the testing document's section 10.
+[[citation]]
+document = "docs/TESTING.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.median_segment_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/TESTING.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.median_pipeline_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/TESTING.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.p95_pipeline_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/TESTING.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.model_share_of_segment"
+display = "{:.0%}"
+
+# ADR-0066 argues from the same figures: if they move, the decision moves.
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.median_segment_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.median_model_only_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.median_pipeline_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.p95_pipeline_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e16_inference_latency.json"
+path = "findings.model_share_of_segment"
+display = "{:.0%}"
+
+
+# E18. End-to-end request latency.
+#
+# There is deliberately no [[experiment]] block for E18, only citations. Every
+# other experiment here is a script reprodiff can run; E18 measures an HTTP
+# request, so it needs the API already running with real adapters on a known
+# port. `reprodiff verify` cannot stand that up, and an experiment that fails
+# whenever the server happens to be down would make a red run mean nothing.
+#
+# What is still enforced is the part that can go stale silently: the figures
+# quoted in the documents must match the result file. Re-measure and the
+# citations fail until the prose is updated with the new numbers -- the same
+# protection E16 gets, minus the re-run.
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e18_request_latency.json"
+path = "findings.median_round_trip_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e18_request_latency.json"
+path = "findings.median_inference_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e18_request_latency.json"
+path = "findings.median_overhead_ms"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e18_request_latency.json"
+path = "findings.inference_share_of_request"
+display = "{:.0%}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e18_request_latency.json"
+path = "steady_state_ms.round_trip.p95"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e18_request_latency.json"
+path = "steady_state_ms.round_trip.max"
+display = "{:.1f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e18_request_latency.json"
+path = "first_request.total_ms"
+display = "{:.1f}"
+
+
+# E19. The compartment ablation behind claim 1.7.
+#
+# Fully reproducible, unlike E16 and E18: the arms are deterministic given the
+# seeds, trained with full-batch gradient descent on a committed feature cache
+# and a committed split, and nothing is timed. Only `runtime_seconds` is
+# ignored. If an architecture figure here moves, the ablation changed.
+[[experiment]]
+name = "e19_compartment_ablation"
+command = [
+    "D:/qdt/envs/qdt-serve/Scripts/python.exe",
+    "experiments/e19_compartment_ablation.py",
+]
+produces = "experiments/results/e19_compartment_ablation.json"
+tags = ["fast"]
+estimated_minutes = 2.0
+ignore_paths = ["runtime_seconds"]
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.full.mean_roc_auc"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.linear-synapse.mean_roc_auc"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.sum-branch.mean_roc_auc"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.max-membrane.mean_roc_auc"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.full.mean_balanced_accuracy_tuned"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.sum-branch.mean_balanced_accuracy_tuned"
+display = "{:.4f}"
+
+# ADR-0071 decides from these same two figures: if the gap moves, so does it.
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.full.mean_roc_auc"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.sum-branch.mean_roc_auc"
+display = "{:.4f}"
+
+
+# ADR-0072 translates claim 2.6 from these two figures. The ratio in the
+# document is arithmetic on them, so pinning the inputs pins the verdict.
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/m4_federated.json"
+path = "conditions.central_dendritic.mean"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/m4_federated.json"
+path = "conditions.fedavg_dendritic_noniid.mean"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/m4_federated.json"
+path = "conditions.central_dendritic.stdev_across_seeds"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/DECISIONS.md"
+source = "experiments/results/m4_federated.json"
+path = "conditions.fedavg_dendritic_noniid.stdev_across_seeds"
+display = "{:.4f}"
+
+
+# E20. The Ma et al. (2005) reproduction behind claim 2.1.
+#
+# Deterministic: a closed-form rate at fixed parameters, found by bisection.
+# Nothing is sampled and nothing is timed, so every field but the runtime must
+# reproduce exactly. If the maximal distance moves, the channel model changed.
+[[experiment]]
+name = "e20_ma2005_reproduction"
+command = [
+    "D:/qdt/envs/qdt-serve/Scripts/python.exe",
+    "experiments/e20_ma2005_reproduction.py",
+]
+produces = "experiments/results/e20_ma2005_reproduction.json"
+tags = ["fast"]
+estimated_minutes = 0.1
+ignore_paths = ["runtime_seconds"]
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e20_ma2005_reproduction.json"
+path = "findings.reproduced_max_distance_km"
+display = "{:.2f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e20_ma2005_reproduction.json"
+path = "findings.reference_max_distance_km"
+display = "{:.2f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e20_ma2005_reproduction.json"
+path = "findings.project_default_max_distance_km"
+display = "{:.2f}"
+
+[[citation]]
+document = "docs/EXPERIMENTS.md"
+source = "experiments/results/e20_ma2005_reproduction.json"
+path = "findings.ratio_to_reference"
+display = "{:.4f}"
+
+
+# RELATED_WORK.md quotes this project's own figures when positioning it against
+# the literature. A related-work section that misquotes its own results is
+# worse than none, so it is held to the same check as every other document.
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.full.mean_roc_auc"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.sum-branch.mean_roc_auc"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.linear-synapse.mean_roc_auc"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.full.mean_balanced_accuracy_tuned"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/e19_compartment_ablation.json"
+path = "arms.sum-branch.mean_balanced_accuracy_tuned"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/e20_ma2005_reproduction.json"
+path = "findings.reproduced_max_distance_km"
+display = "{:.2f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/e20_ma2005_reproduction.json"
+path = "findings.reference_max_distance_km"
+display = "{:.2f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/m4_federated.json"
+path = "conditions.central_dendritic.mean"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/m4_federated.json"
+path = "conditions.fedavg_dendritic_noniid.mean"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/m4_federated.json"
+path = "conditions.central_dendritic.stdev_across_seeds"
+display = "{:.4f}"
+
+[[citation]]
+document = "docs/RELATED_WORK.md"
+source = "experiments/results/m4_federated.json"
+path = "conditions.fedavg_dendritic_noniid.stdev_across_seeds"
+display = "{:.4f}"

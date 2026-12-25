@@ -7,6 +7,86 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — Every claim evaluated, and the architecture's own premise measured
+
+The four claims that had never been tested are closed. Two pass, two fail, none
+by moving a threshold, and the register now reads **24 PASS · 15 FAIL · 0 not
+reconciled · 0 NOT TESTED, of 39**.
+
+### Added
+
+- `experiments/e19_compartment_ablation.py` — removes each dendritic
+  compartment at matched parameter count (289 parameters in every arm), on real
+  BUSI condition-C features over eight seeds. Every ablated backward pass is
+  checked against finite differences before training and the check ships in the
+  result file.
+
+  **Result:** the synaptic gate carries the model (**0.4454** AUC without it);
+  the membrane sum is not distinguishable from zero; and the **dendritic branch
+  product is worse than its absence** — **0.6859** AUC with it against
+  **0.8197** without, paired, interval excluding zero. Claim 1.7 **FAILS**: one
+  compartment of three contributes. ADR-0071 keeps the product for the rule
+  extraction it buys and records the 0.13 AUC it costs.
+
+- `experiments/e20_ma2005_reproduction.py` — the key-rate simulation run at the
+  GYS parameters and operating point of Ma et al. (2005). **140.62 km** against
+  the paper's stated **140.55 km**, a relative error of 0.05%. Claim 2.1
+  **PASSES**. The previously recorded 175–190 km is explained: it was this
+  project's own, more optimistic, default receiver (188.46 km).
+
+- `experiments/e18_request_latency.py` — end-to-end `POST /analyse` latency over
+  60 requests. **117.9 ms** median round trip, 154.3 ms p95; the two models are
+  **57.8 ms** of it, or **49%**. Claim 5.1 now rests on a distribution rather
+  than one observation of 111 ms.
+
+- **E17** — the 3D frame budget measured on the real adapter. Claim 4.2
+  **PASSES**: 16.70 ms median, 0 of 97 frames over 33.4 ms, both viewports, at
+  1920×1080.
+
+- `docs/RELATED_WORK.md` — where this project sits in the literature of each
+  module, including the Toyama lineage of the dendritic neuron model it
+  implements, and an honest statement of what it adds (in medical imaging,
+  nothing; in research infrastructure, possibly something; in dendritic
+  computation, one negative result).
+
+- A skip link past the 25 interactive rows of the ranked-candidates table, and
+  an end-to-end test for it.
+
+- A triangle-budget test for the molecular viewport, which had a budget written
+  in a comment and no test.
+
+### Changed
+
+- **The molecular viewport draws 7,248 triangles instead of 15,488.** A source
+  comment claimed it stayed inside the twin's 8,000 budget; `renderer.info` said
+  otherwise. Spheres 16×12 → 12×8, bond cylinders capped → open-ended, which
+  removes caps drawn inside the atoms where nothing can see them (ADR-0070).
+
+- **Claim 2.6 restated in AUC** at the unchanged 90% bar. It named Dice for a
+  task that produces no masks. **FAILS** at 86.0% of centralised skill above
+  chance (ADR-0072).
+
+- The twin panel renders the uploaded frame when the segmenter localises
+  nothing. It carried that frame in state and never showed it, having just told
+  the reader that an empty mask is not evidence of a normal scan.
+
+- `reprodiff` builds, installs and runs as a wheel for the first time; its
+  `Homepage` and `Issues` URLs are filled in.
+
+### Fixed
+
+- **A provenance error in the frame-rate figures.** Playwright renders WebGL on
+  SwiftShader, so the "16.7 ms" in `performance.spec.ts` was a software figure
+  and could not settle a claim about a GPU. Labelled, with E17 measuring the
+  real adapter.
+
+- **Three stale hardware caveats.** E16, ADR-0066 and ADR-0069 said the
+  measurements were not made on the Intel HD 4600 this project targets. The
+  machine *is* an Intel HD 4600. The CPU and memory mismatch is real and stands;
+  the GPU half was wrong.
+
+---
+
 ## [Unreleased] — R3: the deep-model arm, which closed the last opening
 
 The one claim the literature did not already contain, tested and settled against
@@ -1079,4 +1159,34 @@ load 160 kB gzipped; zero axe violations across 31 rules.
 ### Tests
 
 686 backend (serve) · 378 backend (training) · 104 reprodiff · 248 front-end
-unit · 82 browser. 60 cited figures verified.
+unit · 82 browser. 78 cited figures verified.
+
+## CPU inference latency measured (E16, ADR-0066)
+
+`TESTING.md` had promised a latency benchmark for several revisions without
+building one. Two single-sample figures existed (claims 1.6 and 5.1) but no
+distribution and no stage attribution, so the project's central resource claim
+rested on two anecdotes. E16 measures both halves of Module 1 on the real
+adapters: 40 BUSI lesion scans,
+5 timed repeats each, after a discarded warm-up.
+
+Median 16.3 ms to segment and 66.9 ms to segment and classify, p95 120.3 ms,
+cold start about 112 ms of session creation plus 72 ms for the first scan.
+
+The finding that matters is that **the network is 16% of segmentation**. The
+rest is PNG decoding, resizing, mask upscaling and file writing, and the single
+most expensive stage in the pipeline is radiomic feature extraction in the
+classifier at 48.9 ms. Pruning or quantising the U-Net — the performance lever
+the blueprint anticipates for Module 1 — would buy a few milliseconds of a 67 ms
+pipeline. No optimisation is warranted; recording that it was measured rather
+than assumed is the point.
+
+Timings do not reproduce across machines, so E16 declares `ignore_paths` over
+every timing field and `reprodiff` checks only that the script runs, that the
+result keeps its shape, that the machine has not changed under the figures, and
+that the classifier still refuses exactly 5 of the 40 sampled scans. That is
+weaker verification than any other experiment gets and the manifest says so.
+
+The figures were measured on a 2014 quad-core desktop, not on the 8 GB laptop
+with integrated graphics `CLAUDE.md` section 5 describes; the result file
+records the machine and the mismatch. 78 cited figures verified.

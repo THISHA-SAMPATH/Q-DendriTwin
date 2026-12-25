@@ -7,7 +7,7 @@ milestones:
 |---|---|---|
 | Backend, serve env | `pytest` in `backend/` | **686 passed, 13 skipped** |
 | Backend, training env | same, qdt-train interpreter | **378 passed, 1 skipped** |
-| `reprodiff` | `pytest tools/reprodiff/tests/` | **104 passed** |
+| `reprodiff` | `pytest tools/reprodiff/tests/` | **111 passed** |
 | Front end, unit | `npm test -- --run` | **248 passed**, 20 files |
 | Front end, browser | `npm run test:e2e` | **82 passed** |
 
@@ -204,8 +204,14 @@ while buffers accumulate until the browser drops the context.
 `renderer.info` is reachable only through `lib/glProbe.ts`, a registry guarded
 by `import.meta.env.DEV` and verified absent from `dist/`.
 
-**Not implemented:** `pytest-benchmark` on CPU inference latency, promised by
-an earlier revision of this section. Inference timing is still unmeasured.
+**CPU inference latency — measured, as E16 rather than `pytest-benchmark`.**
+A benchmark plugin would have put a timing assertion in the unit suite, and a
+timing assertion on a developer laptop is a flaky test. The measurement is a
+recorded experiment instead: 40 scans x 5 repeats through both halves of
+Module 1, median **16.3 ms** to segment and **66.9 ms** to segment and classify,
+p95 **120.3 ms**. The network is **16%** of segmentation; the rest is image
+handling and file writing. Full figures, the machine they came from and what
+they exclude are in `docs/EXPERIMENTS.md`.
 
 ### 11. Scientific regression suite — **implemented as `reprodiff`**
 
@@ -213,7 +219,7 @@ Not the tolerance-band script this section originally described. `reprodiff
 verify` re-runs each recorded experiment and compares the result to what is
 committed, so a refactor cannot silently change a headline figure; `reprodiff
 cite` walks every figure quoted in the documentation and fails if one does not
-appear in the results it claims to come from. 60 cited figures, all verified.
+appear in the results it claims to come from. 78 cited figures, all verified.
 
 ---
 

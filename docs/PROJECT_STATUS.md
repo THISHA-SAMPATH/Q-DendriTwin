@@ -1,11 +1,56 @@
 # Project Status
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-25
 **Current milestone:** 8 — Final quality and research audit (**complete**).
 Research extension **R1** under way; see `docs/RESEARCH_ROADMAP.md`.
 **Next milestone:** none. All eight milestones are built; what remains are the
 open items listed under "Known problems" and "Next actions", several of which
 are the owner's to decide.
+
+---
+
+## 2026-12-25 — the claim register is fully evaluated
+
+**24 PASS · 15 FAIL · 0 not reconciled · 0 NOT TESTED, of 39.** Every
+registered claim now has a measured outcome. The four that had never been
+tested were closed by four new experiments — two as passes, two as failures,
+and none by moving a threshold.
+
+| claim | closed by | outcome |
+|---|---|---|
+| 4.2 — ≥ 30 FPS on Intel HD 4600 | **E17** | **PASS** — 16.70 ms median, 0 of 97 frames over 33.4 ms, on the named adapter |
+| 2.1 — within an order of magnitude of Ma et al. (2005) | **E20** | **PASS** — 140.62 km against the paper's 140.55 km, 0.05% error |
+| 1.7 — each dendritic compartment contributes | **E19** | **FAIL** — one of three does |
+| 2.6 — federated ≥ 90% of centralised | ADR-0072 | **FAIL** — 86.0% of skill above chance |
+
+Three things are worth keeping from how they closed.
+
+**E19 is the significant one.** Removing each compartment at matched parameter
+count shows the synaptic gate carrying the model (0.4454 AUC without it) and
+the **dendritic branch product being worse than its absence** — 0.6859 AUC with
+it, 0.8197 without. The compartment the project is named after costs accuracy
+and buys the rule extraction. ADR-0071 keeps it and publishes the price.
+
+**Two of the four were blocked by nothing.** Claim 4.2 names the Intel HD 4600
+and this machine *is* an Intel HD 4600 — a fact recorded in this very document
+under Milestone 1 since the WebGL check, and never connected to the claim.
+Claim 2.1 was thought to need a figure digitised; the paper states its
+parameters in a table and its maximal distance in a caption, both quotable. A
+register entry can sit unevaluated because of an obstacle nobody re-examined.
+
+**One measurement was nearly reported wrongly.** A first reading of the
+molecular viewport gave 29.9 FPS, under claim 4.2's line. It was taken with the
+browser pane hidden and at a different canvas size and did not reproduce.
+E17 records it as not reproduced rather than quietly dropping it. What *was*
+real, because `renderer.info` does not depend on timing: that viewport drew
+15,488 triangles against a source comment claiming it stayed inside the twin's
+8,000 budget. It is 7,248 now, and tested (ADR-0070).
+
+Also closed: `reprodiff` builds, installs and runs as a wheel for the first
+time, and its CI workflow was executed step by step by hand (Python 3.11 on
+Windows only — five of its six matrix cells are still unverified). A
+`RELATED_WORK.md` now exists, with the project positioned against the
+literature of each module it touches.
 
 ---
 
@@ -1010,7 +1055,11 @@ real than they are:
 
 Listed in full in §6 of the report. The ones most worth a next session:
 
-* The segmentation animation (Part 5) and molecular comparison (Part 4).
-* Inference latency is still unmeasured.
+* Molecular comparison (Part 4), side by side.
 * A skip link past the 25-stop ranked-candidates table.
 * No measurement on real integrated-graphics hardware.
+* End-to-end request latency, and any latency figure from the target laptop
+  class. Inference itself is now measured (E16, ADR-0066).
+
+Closed since the report: the segmentation animation, built as the threshold
+sweep (ADR-0065, E15), and CPU inference latency (E16, ADR-0066).

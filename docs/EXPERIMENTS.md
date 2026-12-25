@@ -140,20 +140,20 @@ Figures here are read from `experiments/results/*.json`, not retyped from prose.
 | 1.3 | within 2 points of a parameter-matched baseline | dendritic 0.654 accuracy vs MLP 0.752 (−9.8) and logistic regression 0.717 (−6.3, with 15× fewer parameters) | **FAIL** |
 | 1.4 | rule fidelity ≥ 0.90 | **0.938**, uncapped (3 branches, 20 literals) | **PASS**, uncapped only |
 | 1.5 | ≤ 8 rules covering ≥ 80% | no cap satisfies 1.4 and 1.5 at once — see E8 | **FAIL** |
-| 1.6 | measure CPU latency, no target | 8.81 ms PyTorch, **2.46 ms** ONNX Runtime (3.48×) | **PASS** (measured) |
-| 1.7 | each compartment contributes | the ablation that exists varies the *input* — shape features withheld, oracle vs predicted masks — not the dendritic model's compartments. It cannot answer this claim | **NOT TESTED** — the ablation tests a different thing |
+| 1.6 | measure CPU latency, no target | 8.81 ms PyTorch, **2.46 ms** ONNX Runtime (3.48×), single scan; characterised over 200 timed passes in E16, where the model is 16% of the segmentation stage | **PASS** (measured) |
+| 1.7 | each compartment contributes | measured by removing each one at matched parameter count (E19): the synaptic gate contributes (**−0.2405** AUC without it), the membrane sum is not distinguishable from zero, and removing the **dendritic branch product raises** test AUC from 0.6859 to **0.8197** | **FAIL** — one compartment of three contributes; the conjunction costs accuracy and buys the rules (ADR-0071) |
 | 1.8 | ONNX parity < 1e-4 | **1.23e-5** max abs; 0 of 524,288 mask pixels disagree | **PASS** |
 
 ### Module 2 — Federated learning and simulated QKD
 
 | # | Target | Measured | Verdict |
 |---|---|---|---|
-| 2.1 | within an order of magnitude of Ma et al. (2005) | curve reproduced; key stops between **175–190 km**. A numerical comparison needs the reference curve digitised from the published figure, which was not done and is not guessed at here | **NOT TESTED** — no reference values were obtained |
+| 2.1 | within an order of magnitude of Ma et al. (2005) | run at the paper's own GYS parameters and operating point, the maximal secure distance is **140.62 km** against the **140.55 km** its Figure 2 caption states — a relative error of **0.05%** (E20). The project's own defaults give 188.46 km because its receiver is more optimistic | **PASS** — three orders of magnitude inside the bar |
 | 2.2 | IR drives QBER → 0.25 ± 0.01 | **0.2575** ± 0.0012 over 200 sessions | **PASS** |
 | 2.3 | PNS detected with no QBER rise | PNS QBER **0.015036**, honest channel **0.015036** — identical to six figures; decoy criterion aborts **100%**, QBER rule **0%** | **PASS** |
 | 2.4 | key-rate criterion aborts 100% | **1.00** under the key-rate test | **PASS** |
 | 2.5 | vacuum yield = dark-count rate | tested analytically over 5 configurations (E9): `yield_n(0)` returns Y₀ bit-for-bit; `gain(0)` agrees to 1.1e-16 absolute, a cancellation residue from `y0 + 1 − exp(−ηµ)` | **PASS** |
-| 2.6 | federated ≥ 90% of centralised | cost of federation **−0.0125 AUC**. The claim was written in Dice and the experiment reports AUC, and the two do not convert: Dice is a region-overlap score on a mask, AUC is a ranking score on a label. The claim as written cannot be evaluated by this experiment | **NOT TESTED** — unevaluable as written, not merely unreconciled |
+| 2.6 | federated ≥ 90% of centralised | the claim named Dice for a task that has no Dice: what is federated is the label classifier, not the segmenter. Restated in AUC at the unchanged 90% bar (ADR-0072) — dendritic central **0.7349** → federated **0.7021**, which is 95.5% of the raw score but **86.0%** of the skill above chance | **FAIL** — 86.0% against a 90% bar, on the floor-preserving reading |
 | 2.7 | peak RSS below 3.0 GB | **0.030 GB** peak working set during a 4,000,000-pulse decoy-state session (E9). Covers the serving process only: the training environment loads torch and is not measured here, and the browser is not counted | **PASS** |
 | 2.8 | AES-256-GCM round-trips bit-exactly | asserted in the test suite | **PASS** |
 
@@ -177,7 +177,7 @@ never updated to say so.
 | # | Target | Measured | Verdict |
 |---|---|---|---|
 | 4.1 | ≤ 8,000 triangles | 864 on a representative malignant frame | **PASS** |
-| 4.2 | ≥ 30 FPS on Intel HD 4600 | — | **NOT TESTED** |
+| 4.2 | ≥ 30 FPS on Intel HD 4600 | measured on the named adapter (E17): **16.7ms median, 59.9 FPS**, 0 of 97 frames over 33.4ms while orbiting | **PASS** |
 | 4.3 | WebGL2 available | verified in Milestone 1 | **PASS** |
 | 4.4 | no `Quantity` renders without its badge | contract test walks every response model | **PASS** |
 
@@ -185,7 +185,7 @@ never updated to say so.
 
 | # | Target | Measured | Verdict |
 |---|---|---|---|
-| 5.1 | measure per-scan path latency | 111 ms inference recorded per run | **PASS** (measured) |
+| 5.1 | measure per-scan path latency | measured end to end over 60 requests (E18): **117.9 ms** median round trip, **154.3 ms** p95, of which the two models are **57.8 ms** (49%) and everything else 58.8 ms; inference alone characterised in E16 | **PASS** (measured) |
 | 5.2 | a one-command reproduction completes green | `scripts/reproduce.ps1` (not `reproduce_all.ps1`) re-runs 5 experiments, diffs every field against the committed results and checks 13 cited figures; exits 0 | **PASS** (ADR-0051) |
 | 5.3 | BUS-BRA shares no image with BUSI before it is used as a test set | 10 of 1,462,500 pairs flagged by perceptual hash; none survived correlation calibration or visual inspection | **PASS** (ADR-0046) |
 | 5.4 | the external drop is a harder sample, not a worse model | BUS-BRA lesions are *larger* (median area 0.0621 vs 0.0547) and the model still fails more within matched size strata | **FAIL** — it is a genuine generalisation failure (ADR-0048) |
@@ -202,7 +202,7 @@ never updated to say so.
 
 ### Tally
 
-**22 PASS · 13 FAIL · 0 not reconciled · 4 NOT TESTED**, of **39** registered
+**24 PASS · 15 FAIL · 0 not reconciled · 0 NOT TESTED**, of **39** registered
 claims. A test asserts these five numbers against the rows above, because the
 first version of this line was counted by hand and was wrong.
 
@@ -218,24 +218,51 @@ Three rows here postdate their own measurement in the sense that they were
 registered once the external-validation work was scoped. That is weaker than
 pre-registration and is marked as such rather than presented as the same thing.
 
-**`not reconciled` is now empty, and that is not the same as everything being
-answered.** Five rows carried it as a standing excuse. Two were measurable and
-had simply never been run — 2.5 and 2.7, resolved in E9 for the cost of one
-script, which is the least flattering way a register entry can be closed. Three
-were not resolvable and are now **NOT TESTED** with the reason stated: 1.7's
-ablation varies the input rather than the model's compartments, 2.1 needs
-reference values nobody digitised, and 2.6 is written in Dice against an
-experiment that reports AUC, which do not convert. A claim that cannot be
-evaluated as written is a flaw in the claim, and saying so is worth more than
-an em dash.
+**`not reconciled` is now empty, and so is `NOT TESTED`.** Five rows carried
+`not reconciled` as a standing excuse. Two were measurable and had simply never
+been run — 2.5 and 2.7, resolved in E9 for the cost of one script, which is the
+least flattering way a register entry can be closed. Three looked unresolvable
+and were moved to NOT TESTED with the reason stated: 1.7's ablation varied the
+input rather than the model's compartments, 2.1 needed reference values nobody
+had digitised, and 2.6 was written in Dice against an experiment that reports
+AUC. A fourth, 4.2, had never been measured on the hardware it names.
 
-The four FAIL rows are **1.2, 1.3, 1.5 and 3.3** — and they are not scattered
-misses. They are the claims carrying the blueprint's central premises: that the
+All four are now closed, and three of the four reasons turned out to be
+narrower than they looked:
+
+* **4.2** was measurable all along. Nobody had asked the machine what GPU it
+  has; it is the Intel HD 4600 the claim names. E17 → **PASS**.
+* **2.1** did not need the figure digitised. The paper states its parameters in
+  Table 1 and its maximal secure distance in the Figure 2 caption, and those are
+  quotable. Run at the paper's own parameters the simulation lands 0.05% away
+  from its published 140.55 km. E20 → **PASS**.
+* **1.7** needed an ablation that had never been written: each compartment
+  removed at matched parameter count. E19 → **FAIL**, and the most informative
+  failure in the register. The dendritic branch product — the compartment the
+  project is named after — costs accuracy rather than buying it.
+* **2.6** was a genuine drafting error: it named Dice for a task that produces
+  no masks. Restated in AUC at the unchanged 90% bar (ADR-0072) → **FAIL** at
+  86.0% of centralised skill above chance.
+
+Two of the four closed as passes, two as failures, and none by relaxing a
+threshold. A claim that cannot be evaluated as written is a flaw in the claim;
+leaving it unevaluated when it can be is a different flaw, and both are worth
+more said than hidden behind an em dash.
+
+The founding FAIL rows are **1.2, 1.3, 1.5 and 3.3** — and they are not
+scattered misses. They are the claims carrying the blueprint's central premises: that the
 segmenter would be accurate enough, that the dendritic model would hold its own
 against a matched baseline, that its rules would be both faithful and readable,
 and that the quantum kernel would not concentrate. Every one of them was tested
 properly and every one of them failed. That is the project's principal result,
 stated in one place rather than assembled from nine narrative sections.
+
+E19 has since added a fifth of the same kind, and it belongs with them: the
+dendritic branch product, the architecture's defining compartment, is **worse
+than its absence** on this task — 0.6859 AUC with it against 0.8197 without.
+The premise under the project's own name is now measured, and it did not hold
+either. ADR-0071 keeps the compartment anyway, for the explanation it buys, and
+publishes the price.
 
 ---
 
@@ -1463,3 +1490,450 @@ conditional on the scan in front of the reader (ADR-0065).
   threshold sane for this model on this data", not "will it generalise" —
   and ADR-0057 already records that this model does not generalise to
   BUS-BRA. Whatever that failure is, E15 shows it is not threshold choice.
+
+---
+
+## E16 — What a reader actually waits for: CPU inference latency
+
+**Script:** `experiments/e16_inference_latency.py`
+**Result:** `experiments/results/e16_inference_latency.json`
+**Status:** MEASURED on one machine. 40 BUSI lesion scans × 5 timed repeats
+through both halves of Module 1, after a discarded warm-up pass.
+
+### Why this exists
+
+`docs/TESTING.md` promised a latency benchmark for several revisions and never
+had one. Latency was not wholly unmeasured before this: claim 1.6 records
+2.46 ms for the ONNX model on a single scan, and claim 5.1 records 111 ms
+observed on one run. But a single sample is not a measurement of a pipeline.
+There was no distribution, no p95, and no attribution of the cost to a stage —
+so the figure that mattered, how much of the wait is the model, was unknown,
+and `CLAUDE.md` section 5's resource constraint was being satisfied on faith.
+
+### The machine
+
+`Intel(R) Core(TM) i5-4440 CPU @ 3.10GHz`, 4 logical cores, Windows 10,
+Python 3.11.9, onnxruntime 1.24.1, CPU execution provider only. No CUDA and no
+discrete GPU.
+
+This is **not** the 8 GB laptop that `CLAUDE.md` describes — it is a 2014
+quad-core desktop with 3.69 GB of RAM. The figures are of the right class for
+that constraint but were not measured on that machine, and a reader should
+treat them as such.
+
+Earlier revisions of this paragraph said "not the 8 GB laptop **with
+integrated graphics**", which was wrong in its second half and is corrected
+here. The machine does have integrated graphics, and they are the exact part
+the project targets: an `Intel(R) HD Graphics 4600`. That is irrelevant to this
+experiment, which measures CPU inference through onnxruntime and never touches
+the GPU, but the phrasing implied a gap that does not exist, and E17 measures
+the GPU directly. What is genuinely unmeasured here is a laptop's thermal and
+memory behaviour, not its graphics adapter.
+
+### Steady state, per scan
+
+| stage | median | p95 | max | n |
+|---|---|---|---|---|
+| segmentation (what the API reports) | **16.3 ms** | 44.9 ms | 88.4 ms | 200 |
+| of which the model itself | **2.6 ms** | 8.1 ms | 22.6 ms | 200 |
+| dendritic classification | **48.9 ms** | 81.5 ms | 140.9 ms | 195 |
+| segmentation + classification | **66.9 ms** | **120.3 ms** | 211.8 ms | 195 |
+
+### The finding: the model is not the cost
+
+The network is **16%** of segmentation. The other 84% is decoding the source
+PNG, resizing it, upscaling the mask and writing two files. Pruning or
+quantising the U-Net — the obvious optimisation, and the one the blueprint
+anticipates — would buy at most a few milliseconds of a 67 ms pipeline.
+
+The expensive half is the classifier at 48.9 ms, which is radiomic feature
+extraction over the predicted mask rather than the dendritic network's own
+forward pass. If this pipeline ever needs to be faster, that is where to look.
+
+At 67 ms median and 120 ms p95 nothing needs to be faster. A request is below
+the threshold where an interface feels delayed before HTTP, the upload and the
+database write are counted, and those are not counted here.
+
+### Cold start
+
+| | |
+|---|---|
+| ONNX session creation | **112 ms** |
+| first scan through it | **72 ms** |
+
+Paid once per process. Session creation varied between 112 ms and 384 ms across
+runs depending on whether the model file was in the OS cache, so treat it as the
+right order of magnitude rather than a figure.
+
+### What is not measured
+
+HTTP parsing, the multipart upload, the SQLite write and the browser. Those are
+real waiting time. The figures above are a **floor** on request latency, not an
+estimate of it.
+
+### Method notes
+
+* Timings come from the adapters' own `latency_ms`, the same value the API
+  returns, rather than a re-timing of re-implemented steps. The model-only
+  figure is the one exception: it times `session.run` on a tensor built the way
+  the segmenter builds it, and the script checks that tensor's shape against
+  the session's input signature so it cannot drift.
+* 5 of the 40 sampled scans produce an empty predicted mask, so the classifier
+  refuses them (ADR-0011) and they appear in the segmentation rows but not the
+  classification ones. That refusal count is a property of the model, and
+  `reprodiff` checks it.
+* Scans are sampled with a stride across the sorted set rather than taken from
+  the front, because the first 40 would all be `benign` and benign scans are
+  smaller on average, which would understate decode time.
+* **These numbers do not reproduce across machines**, so every timing field is
+  excluded from `reprodiff verify` (ADR-0066). What verification still proves
+  for E16 is narrower than for any other experiment here, and that is recorded
+  rather than glossed.
+
+## E17 — The frame budget on the GPU the project actually names
+
+**Status:** MEASURED. **Date:** 2026-12-25. **Claim:** 4.2.
+
+### Why this exists
+
+Claim 4.2 says the 3D viewports hold at least 30 FPS on an Intel HD 4600, and
+it sat at NOT TESTED while `performance.spec.ts` reported "16.7ms median,
+16.8ms at p95" for the same drag. The figure was real but could not settle the
+claim, and nothing said so.
+
+Playwright's Chromium renders WebGL with SwiftShader. Asked directly, it
+reports `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)
+(0x0000C0DE)), SwiftShader driver)` -- a software rasteriser. Every frame
+number in the end-to-end suite is therefore a CPU figure, and a claim about a
+GPU cannot be read from it.
+
+The development machine turns out to carry the exact adapter the claim names:
+`Intel(R) HD Graphics 4600`, driver 20.19.15.4835, which the in-app browser
+reaches through `ANGLE (Intel, Intel(R) HD Graphics 4600 (0x00000412)
+Direct3D11 vs_5_0 ps_5_0, D3D11)` -- hardware, not SwiftShader. So the claim
+was measurable all along, on the real part.
+
+### Method
+
+The drag `performance.spec.ts` performs, repeated in the in-app browser against
+the real adapter: `frameloop="demand"` means nothing renders at rest, so frame
+cost only exists during a continuous orbit. 160 synthetic `pointermove` events
+at 8ms intervals, `requestAnimationFrame` intervals recorded throughout, first
+five samples dropped as drag start-up.
+
+Conditions that had to be controlled, both of which changed results when they
+were not: the Browser pane must be **visible** (a hidden pane runs the page as
+a background page), and the viewport size must be **fixed**, because the canvas
+is laid out from it and a smaller canvas is a cheaper one. `document.hidden`
+was asserted false and idle `requestAnimationFrame` confirmed at 16.7ms before
+each run. Device pixel ratio 1.
+
+### Results — Intel HD 4600, hardware path
+
+| viewport | canvas | triangles | calls | median | p95 | frames > 33.4ms | FPS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1280×800 | twin 518×340 | 864 | 2 | 16.70ms | 16.8ms | 0 of 97 | 59.9 |
+| 1920×1080 | twin 891×340 | 864 | 2 | 16.70ms | 16.8ms | 0 of 95 | 59.9 |
+| 1920×1080 | molecule 510×222 | 7,248 | 4 | 16.70ms | 16.8ms | 0 of 96 | 59.9 |
+
+Every run sits on the 16.7ms vsync interval with nothing dropped, so these are
+a floor, not a ceiling: the measurement shows the GPU keeping up with the
+display, not how much headroom is left. For claim 4.2, which asks only for
+30 FPS, that is the question answered.
+
+**Claim 4.2: PASS**, on the named adapter.
+
+### What this does not show
+
+* Headroom. Vsync caps the result at 60 FPS, so a scene twice as expensive
+  could produce the same table. Measuring spare capacity needs vsync disabled
+  or a timer query, and neither was done.
+* Any other machine. One adapter, one driver, one display, one run each.
+* A larger molecule. BACE_45 has 40 heavy atoms; the candidate set contains
+  larger conformers, and triangle count grows linearly with atoms and bonds.
+  `performance.spec.ts` now caps the budget at 8,000 but only checks the first
+  ranked compound.
+
+### A reading that did not reproduce
+
+An earlier sample of the molecular viewport gave 33.3ms and 29.9 FPS, which
+looked like a genuine failure of claim 4.2's threshold. It was taken with the
+Browser pane hidden and at a canvas 2.4x the area of the controlled runs, and
+it did not reproduce once either condition was fixed. No claim is made here
+that the tessellation change in ADR-0070 repaired a frame-rate problem; what
+that change repaired was a triangle count, which `renderer.info` reports
+directly and which no timing condition affects.
+
+## E18 — The rest of the wait: end-to-end request latency
+
+**Status:** MEASURED. **Date:** 2026-12-25. **Claim:** 5.1.
+
+### Why this exists
+
+E16 measured inference and was explicit about its own boundary: "The numbers
+here are a floor on request latency, not an estimate of it." That floor was the
+only latency figure this project had. Claim 5.1 asks for per-scan path latency
+and was carried by **one observation of 111 ms on one run** -- a single sample,
+which is not a measurement of a pipeline.
+
+So the honest question was open: of the time a person waits after choosing a
+scan, how much is the models, and how much is everything around them?
+
+### Method
+
+`experiments/e18_request_latency.py`. 15 repeats over 4 real BUSI frames, 60
+requests, against the API running with `QDT_ADAPTERS=real` and the v1
+checkpoint. `perf_counter` either side of `POST /api/diagnostics/analyse`,
+including the multipart upload and reading the entire response body -- a
+response not yet read is not one the caller can use. The run refuses to proceed
+unless `/api/health` reports `adapters: real`, so the figure can never be a
+measurement of the stubs.
+
+The split is taken from the server's own numbers rather than a re-timing:
+`segmentation.latency_ms` and `classification.latency_ms` are read out of the
+response, and **everything else** is the subtraction. The first request through
+a fresh connection pool is recorded separately and excluded from the steady
+state, as E16 separates cold start.
+
+### Results — Intel(R) Core(TM) i5-4440 CPU @ 3.10GHz
+
+| | median | p95 | max | n |
+|---|---|---|---|---|
+| round trip | **117.9 ms** | 154.3 ms | 243.0 ms | 60 |
+| reported inference | 57.8 ms | 79.9 ms | 97.9 ms | 60 |
+| everything else | 58.8 ms | 69.5 ms | 179.9 ms | 60 |
+
+First request on a fresh pool: 133.1 ms. Failed requests: 0 of 60.
+
+**The models are 49% of the wait.** The other half is multipart
+parsing, writing the scan into the run directory, the run record, mesh
+construction and response serialisation.
+
+**Claim 5.1: PASS**, now on a distribution rather than one observation.
+
+### What follows from it
+
+Mainly that optimising the model would buy very little. E16 had already found
+the network to be a small share of segmentation -- the cost there was image
+handling and file writing. E18 extends the same finding one level out: halving
+inference outright would take about 29 ms off a
+118 ms request. If this wait ever needs to come
+down, the work is in the file and record path, not in the network.
+
+Nothing here is presented as a reason to do that work. At 118 ms
+median the request is not a problem to solve; the figure exists so the claim is
+evidenced and so a future regression is visible.
+
+### What this does not show
+
+* **The browser's own time.** Parse, layout and the first paint of the viewport
+  are after this clock stops. What a person perceives is longer than 118 ms.
+* **Any real network.** Client and server are the same machine, so transport is
+  loopback. A deployed figure is larger by whatever sits between them.
+* **Concurrency.** One client, one request at a time. Nothing here says what
+  happens when two people upload at once.
+* **Another machine.** Machine-specific, and excluded from `reprodiff verify`
+  for the same reason as E16 (ADR-0066).
+
+## E19 — Does each dendritic compartment earn its place?
+
+**Status:** MEASURED. **Date:** 2026-12-25. **Claim:** 1.7.
+
+### Why this exists
+
+Claim 1.7 asks whether removing each compartment degrades the model. It had sat
+at NOT TESTED for an honest reason: the ablation this project already had,
+`m3_busi_ablation.py`, varies the **input** — shape features withheld, oracle
+masks against predicted masks. That is a real experiment answering a different
+question. No compartment had ever been removed.
+
+The model has three structural compartments between features and output:
+
+1. **The synaptic gate**, `y = σ(k_syn·(w·x − q))` — one saturating gate per
+   (branch, feature). This is what makes a synapse behave like a Boolean
+   literal, and it is why extracted rules are faithful.
+2. **The dendritic branch product**, `z_j = Π_i y_ij` — a soft AND. A branch
+   fires only when all of its synapses do. This is the compartment the word
+   *dendritic* refers to.
+3. **The membrane sum**, `v = Σ_j z_j` — a soft OR; any branch can carry the
+   soma.
+
+### Method
+
+Each arm replaces exactly one compartment with a structure-free equivalent at
+**identical parameter count** (289 parameters in every arm), so a difference is
+attributable to structure and not to capacity:
+
+| arm | change | removes |
+|---|---|---|
+| `full` | — | nothing; the architecture as served |
+| `linear-synapse` | `y = clip(0.25a + 0.5)` | saturation — the sigmoid's first-order Taylor expansion at 0 |
+| `sum-branch` | `z_j = mean_i y_ij` | the conjunction |
+| `max-membrane` | `v = max_j z_j` | the disjunction |
+
+Trained on the real BUSI condition-C features — U-Net predicted masks, the
+representation the served classifier uses (ADR-0017) — on the committed
+group-aware split (385 train / 128 validation / 125 test), over the same eight
+seeds the checkpoint selected from. Not the synthetic phantoms:
+`m3_dendritic.py` states plainly that its label is a two-term DNF the dendritic
+model represents natively, so an ablation there would be rigged in favour of
+finding the compartments useful.
+
+Two methodological points, both of which changed the answer:
+
+* **Every ablated backward pass is checked against finite differences before
+  it is trained**, and the check is in the result file (worst relative error
+  1.0e-05 across all four arms, at the finite-difference floor). A hand-derived
+  gradient that is quietly wrong produces an undertrained arm and then a
+  confident, meaningless "this compartment matters".
+* **The decision threshold is tuned per arm on the validation split.** At a
+  fixed 0.5, `sum-branch` and `linear-synapse` both scored exactly 0.5000
+  balanced accuracy while ranking perfectly well, because changing a branch
+  from a product of eighteen gates to their mean moves the scale of `v`, which
+  the soma reads as `log v − log θ`. Judged there, the experiment would have
+  measured a scale mismatch and called it a compartment.
+
+### Results — test split, mean over 8 seeds
+
+| arm | ROC AUC | balanced accuracy (tuned) | at a fixed 0.5 |
+|---|---|---|---|
+| `full` | 0.6859 | 0.6808 | 0.5873 |
+| `linear-synapse` | **0.4454** | 0.4993 | 0.5000 |
+| `sum-branch` | **0.8197** | **0.7334** | 0.5000 |
+| `max-membrane` | 0.6012 | 0.6153 | 0.5702 |
+
+Paired by seed against `full`, with a bootstrap interval on the paired
+difference:
+
+| compartment removed | mean AUC change | 95% interval | seeds degraded | contributes? |
+|---|---|---|---|---|
+| synaptic gate | **−0.2405** | [−0.3977, −0.0629] | 7 of 8 | **yes** |
+| branch product | **+0.1337** | [+0.0212, +0.2850] | 2 of 8 | **no — it helps to remove it** |
+| membrane sum | −0.0847 | [−0.2426, +0.0394] | 4 of 8 | **not distinguishable from zero** |
+
+**Claim 1.7: FAIL.** One compartment of three contributes.
+
+### What this means, and what it does not
+
+The synaptic gate is doing real work: without saturation the model collapses to
+AUC 0.4454, which is worse than guessing. That half of the architecture is
+earning its place.
+
+The branch product is not. Replacing the soft AND with a plain mean **improves**
+test AUC from 0.6859 to 0.8197 and tuned balanced accuracy from 0.6808 to
+0.7334, consistently enough that the interval on the paired difference excludes
+zero. The compartment the word *dendritic* names is, on this task and this
+feature set, costing accuracy. That is consistent with what was already on
+record: a parameter-matched MLP beats the dendritic head (claim 1.4, 0.752
+against 0.654). This experiment locates the reason.
+
+**It does not follow that the product should be removed.** The product is what
+makes a branch a conjunction of Boolean literals, which is what
+`extract_rules` reads: replace it with a mean and there are no AND-rules left
+to extract, and Module 1's explainability — the rule set, its fidelity, the
+whole claim group 1.5 and 1.6 — goes with it. The honest statement is that the
+conjunction **buys interpretability and costs accuracy**, and that this project
+had never measured the price. It is 0.13 AUC. ADR-0071 records the decision to
+keep the compartment and publish the price rather than quietly drop either.
+
+### What this does not show
+
+* **One dataset, one feature set.** 18 radiomic features over predicted masks,
+  125 test scans. A conjunction may well pay for itself on a task whose
+  structure is conjunctive — which is exactly what the synthetic benchmark in
+  `m3_dendritic.py` was built to be, and why it is not used here.
+* **One set of hyperparameters.** `k_syn`, `k_soma` and the learning rate were
+  tuned for the full architecture and inherited unchanged by the arms. An arm
+  given its own sweep might do better still; none was given one, so the
+  comparison is at the served configuration, not at each arm's best.
+* **Nothing about segmentation.** This is Module 1's classifier only.
+
+## E20 — Reproducing Ma et al. (2005) at its own parameters
+
+**Status:** SIMULATED, compared against published simulated values.
+**Date:** 2026-12-25. **Claim:** 2.1.
+
+### Why this exists
+
+Claim 2.1 asks whether the decoy-state key rate lands within an order of
+magnitude of Ma, Qi, Zhao & Lo (2005). It sat at NOT TESTED because the curve
+had been reproduced in *shape* and no reference *values* had been obtained, and
+this project does not guess at a number it has not got.
+
+One of the two obstacles was real and one was not. Digitising a 2005 figure by
+eye is not a measurement, and it was right to refuse it. But the paper also
+states numbers in its **text and figure captions**, and those are quotable
+without reading anything off a plot:
+
+> X. Ma, B. Qi, Y. Zhao, H.-K. Lo, "Practical decoy state for quantum key
+> distribution", Phys. Rev. A **72**, 012326 (2005); arXiv:quant-ph/0503005v5.
+
+* **Table 1, GYS row:** α = 0.21 dB/km, e_detector = 3.3%, Y₀ = 1.7×10⁻⁶,
+  η_Bob = 0.045, at 1550 nm. Section 3.6 gives f(e) = 1.22.
+* **Figure 2 caption:** with μ = 0.48, ν₁ = 0.05, ν₂ = 0, the Vacuum+Weak decoy
+  protocol reaches a maximal secure distance of **140.55 km**; the infinite
+  decoy case reaches 142.05 km.
+
+That is a reference value this simulation can be held against, because it is
+the same protocol: two decoy states with the weaker at vacuum, the asymptotic
+GLLP rate, q = ½.
+
+### Method
+
+`experiments/e20_ma2005_reproduction.py`. Every physical parameter is the
+paper's, none is this project's: the GYS row is entered verbatim, and the
+operating point is Figure 2's μ = 0.48, ν = 0.05. The maximal secure distance
+is found by bisection to 0.01 km, because the paper reports its own to two
+decimal places and a 1 km scan would not be comparable with it.
+
+The models agree equation by equation before any number is compared. The
+project's channel uses Q_μ = Y₀ + 1 − e^(−ημ) (the paper's Eq. 10),
+E_μQ_μ = e₀Y₀ + e_d(1 − e^(−ημ)) (Eq. 11), e₀ = ½, and the rate
+R = q{−Q_μ f(E_μ)H₂(E_μ) + Q₁[1 − H₂(e₁)]} (Eq. 42). The one difference is
+that this project keeps the exact inclusion–exclusion term Y₀·η_n that the
+paper drops with a "≅"; at Y₀ = 1.7×10⁻⁶ that is a second-order correction.
+
+### Result
+
+| | maximal secure distance |
+|---|---|
+| Ma et al. (2005), Fig. 2, Vacuum+Weak | **140.55 km** |
+| this simulation, same parameters | **140.62 km** |
+| ratio | 1.0005 |
+| relative error | **0.05%** |
+
+**Claim 2.1: PASS.** The bar was an order of magnitude; the agreement is three
+orders of magnitude tighter than that.
+
+Run at this project's own defaults instead — η_Bob = 0.1, e_d = 0.015,
+α = 0.2 dB/km, f = 1.16 — the same code gives **188.46 km**. That is the
+175–190 km figure previously recorded against this claim, and it is now
+explained: the gap was never a disagreement with the paper, it was a more
+optimistic receiver. The defaults are described in the source as
+"representative values for a decoy-state experiment, not measurements of any
+real apparatus", and that remains true.
+
+### What this does and does not establish
+
+It establishes that the decoy-state estimator and the GLLP rate are implemented
+correctly, because an independent group's published operating point is
+reproduced to 0.05% from their parameters.
+
+It establishes nothing about physics. **Both sides of this comparison are
+simulations.** The paper's 140.55 km is its own model's output, not a
+measurement of a fibre, and neither is this project's 140.62 km. Agreement here
+means two implementations of the same theory agree; it is not evidence that
+either matches a real link, and it does not make this project's BB84 a
+real-world quantum-secure channel. That restriction is unchanged
+(`SECURITY_MODEL.md`, ADR-0012).
+
+### What was not done
+
+* **The key-rate curve was not digitised.** The paper's rate-versus-distance
+  values exist only as a figure, and no value here is read off a plot. The
+  comparison is against a number stated in a caption.
+* **No finite-key comparison.** The paper also reports distances with
+  statistical fluctuations (about 125 km at N = 6×10⁹). This project's
+  simulation is asymptotic and was compared only against the asymptotic case.
+* **One operating point.** μ = 0.48, ν = 0.05. The agreement is not shown to
+  hold across the (μ, ν) plane.

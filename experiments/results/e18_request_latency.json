@@ -1,0 +1,68 @@
+{
+  "experiment": "e18_request_latency",
+  "claim": "5.1",
+  "machine": {
+    "cpu": "Intel(R) Core(TM) i5-4440 CPU @ 3.10GHz",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "python": "3.11.9",
+    "note": "Client and server are the same machine, so transport is loopback. A deployed figure is larger by the network between them."
+  },
+  "configuration": {
+    "base_url": "http://127.0.0.1:8000",
+    "scans": [
+      "malignant (1).png",
+      "benign (1).png",
+      "malignant (2).png",
+      "benign (2).png"
+    ],
+    "repeats": 15,
+    "requests": 60
+  },
+  "first_request": {
+    "scan": "malignant (1).png",
+    "status": 200,
+    "outcome": "classified",
+    "bytes_sent": 307494,
+    "bytes_received": 5731,
+    "total_ms": 133.09970000045723,
+    "segmentation_ms": 16.421599999375758,
+    "classification_ms": 49.63390000011714,
+    "reported_inference_ms": 66.0554999994929,
+    "everything_else_ms": 67.04420000096434
+  },
+  "steady_state_ms": {
+    "round_trip": {
+      "n": 60,
+      "median": 117.94659999941359,
+      "mean": 116.54901833329252,
+      "p95": 154.32779999900959,
+      "min": 93.58510000129172,
+      "max": 243.02299999908428
+    },
+    "reported_inference": {
+      "n": 60,
+      "median": 57.84180000046035,
+      "mean": 56.67837833328425,
+      "p95": 79.92260000173701,
+      "min": 43.20140000163519,
+      "max": 97.92120000020077
+    },
+    "everything_else": {
+      "n": 60,
+      "median": 58.80134999915754,
+      "mean": 59.87064000000828,
+      "p95": 69.49990000248363,
+      "min": 48.90080000041053,
+      "max": 179.9297999987175
+    }
+  },
+  "findings": {
+    "median_round_trip_ms": 117.94659999941359,
+    "median_inference_ms": 57.84180000046035,
+    "median_overhead_ms": 58.80134999915754,
+    "inference_share_of_request": 0.4904066755696894,
+    "failed_requests": 0,
+    "note": "inference_share_of_request is how much of the wait is the two models. The remainder is multipart parsing, writing the scan to the run directory, the run record, mesh construction and response serialisation."
+  },
+  "runtime_seconds": 7.523597500001415
+}

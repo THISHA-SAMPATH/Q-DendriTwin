@@ -1,0 +1,89 @@
+{
+  "description": "CPU inference latency for Module 1 on the served adapters, measured on one machine. Timings are hardware-specific and are not reproducible across machines.",
+  "provenance": "MEASURED",
+  "machine": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "cpu": "Intel(R) Core(TM) i5-4440 CPU @ 3.10GHz",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "logical_cpus": 4,
+    "python": "3.11.9",
+    "onnxruntime": "1.24.1",
+    "numpy": "2.4.6",
+    "providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "note": "No CUDA and no discrete GPU, which is the constraint the platform was designed against (CLAUDE.md section 5). It is not, however, the 8 GB laptop with integrated graphics that section describes: this is a 2014 quad-core desktop. The figures are of the right class for that constraint but were not measured on that machine."
+  },
+  "configuration": {
+    "segmenter": "unet_busi_v1.onnx",
+    "classifier_checkpoint": "dendritic_rules_v1.npz",
+    "n_scans": 40,
+    "repeats_per_scan": 5,
+    "warmup_scans": 3,
+    "input_size": 128,
+    "scans_available": 647,
+    "source_pixels": {
+      "n": 40,
+      "mean": 315443.025,
+      "median": 265347.0,
+      "p05": 183814.8,
+      "p95": 457450.6,
+      "min": 181350.0,
+      "max": 562950.0
+    }
+  },
+  "cold_start_ms": {
+    "session_creation_ms": 112.43169999215752,
+    "first_segment_ms": 71.57429997459985,
+    "total_ms": 184.00599996675737
+  },
+  "steady_state_ms": {
+    "segment": {
+      "n": 200,
+      "mean": 20.29361850087298,
+      "median": 16.30664999538567,
+      "p05": 12.200700007088017,
+      "p95": 44.87871500314209,
+      "min": 10.943400004180148,
+      "max": 88.39489999809302
+    },
+    "model_only": {
+      "n": 200,
+      "mean": 3.606204499519663,
+      "median": 2.627149995532818,
+      "p05": 2.4700000052689575,
+      "p95": 8.071950005250981,
+      "min": 2.452599990647286,
+      "max": 22.5810999982059
+    },
+    "classify": {
+      "n": 195,
+      "mean": 50.93355384649327,
+      "median": 48.91250000218861,
+      "p05": 29.484799984493293,
+      "p95": 81.45498000958467,
+      "min": 24.319500022102147,
+      "max": 140.94290000502951
+    },
+    "segment_plus_classify": {
+      "n": 195,
+      "mean": 71.44814205239527,
+      "median": 66.90210002125241,
+      "p05": 41.76106999220792,
+      "p95": 120.33054001512929,
+      "min": 36.52470002998598,
+      "max": 211.76330000162125
+    }
+  },
+  "findings": {
+    "median_segment_ms": 16.30664999538567,
+    "median_model_only_ms": 2.627149995532818,
+    "model_share_of_segment": 0.16110911783083767,
+    "median_pipeline_ms": 66.90210002125241,
+    "p95_pipeline_ms": 120.33054001512929,
+    "classifier_refusals": 5,
+    "note": "model_share_of_segment is the fraction of segmentation spent inside the network. A small share means the cost is image handling and file writing, not the model, and that optimising the model would buy almost nothing."
+  },
+  "runtime_seconds": 15.692432699986966
+}
