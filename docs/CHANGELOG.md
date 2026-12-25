@@ -1367,7 +1367,9 @@ Recorded with reasoning in `docs/DECISIONS.md`:
 - WebGL2 support on Intel HD Graphics 4600 with a 2016-era driver is unverified.
   Largest risk to Module 4; checked in Milestone 1.
 - Design plugins offered but not yet installed; requires an owner click.
-- `Impeccable` and `Taste` do not exist as installable packages.
+- `Impeccable` and `Taste` were not found in the official plugin marketplace.
+  (`Impeccable` was installed later from its public repository; the install and
+  its limits are recorded in `docs/DEVELOPMENT_SETUP.md`.)
 - Module 3's prediction task remains undecided.
 - Repository is not yet under Git.
 

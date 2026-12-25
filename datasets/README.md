@@ -29,8 +29,8 @@ Read `docs/DATA_PROVENANCE.md` first. The policy there is:
    `docs/DATA_PROVENANCE.md`.
 5. Never modify raw downloads in place.
 
-Where a dataset requires accepting terms of use, the project owner accepts them.
-Claude does not accept dataset terms on the owner's behalf.
+Where a dataset requires accepting terms of use, the project owner accepts them
+in person. No automated tooling accepts dataset terms on the owner's behalf.
 
 ## Current state
 

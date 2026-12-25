@@ -4,10 +4,12 @@ Status: **implemented.** The tokens, components and both themes are built and
 in use across all five panels. This document records the direction, the
 constraints it has to satisfy, and what was actually adopted.
 
-The design skills named in the execution prompt were never installed: two of
-them ("Impeccable", "Taste") do not exist as installable packages, and the
-offer for the others was left unanswered. The system below was built against
-the written direction instead. `shadcn/ui` was specified in `CLAUDE.md` and not
+No design skill was installed when this system was built, so it was built
+against the written direction instead. `Impeccable` was later installed from
+its public repository and vendored at `.claude/skills/impeccable/` — its
+written guidance only, since its launcher commands do not run here — and has
+since been used for the design critiques recorded in `docs/DECISIONS.md`.
+`Taste` was not installed. `shadcn/ui` was specified in `CLAUDE.md` and not
 adopted — the component set needed proved small enough that a second component
 library was not worth the dependency.
 

@@ -311,6 +311,6 @@ written. What does work is the design guidance itself: the critique rubric, the
 craft floor, and the direction documents for layout, typography, colour and
 motion. That is the part with value for this project, and it is inert.
 
-To get the full tool, the owner would install the plugin through Claude Code's
-own plugin system, which is a decision about running a downloaded binary on
-every file edit, not a decision for Claude to make.
+To get the full tool, the owner would install the plugin through the plugin
+system it ships with, which is a decision about running a downloaded binary on
+every file edit, and it is the owner's to make.

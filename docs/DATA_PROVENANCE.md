@@ -16,7 +16,7 @@ Status: **no datasets downloaded.** `D:\qdt\datasets\` is empty.
 3. Nothing under `D:\qdt\` is committed to Git.
 4. Licence terms are **verified from the authoritative source before download**,
    not assumed. Where a dataset requires accepting terms, the project owner
-   accepts them; Claude does not accept terms on their behalf.
+   accepts them in person; no automated tooling does so on their behalf.
 5. Before downloading, estimate the size, inspect the structure, and take only
    the subset needed for the current milestone.
 

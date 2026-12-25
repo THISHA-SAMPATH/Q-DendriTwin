@@ -519,11 +519,11 @@ Nothing was installed on `C:`, which still has 16.4 GB free. BUSI is 260 MB at
 The `dataviz` skill was used for Milestone 1: its palette validator produced the
 contrast and colour-blindness results recorded in `docs/DESIGN.md` §3.
 
-### Requested but not real
+### Requested tools: what was found
 
 | Requested | Finding |
 |---|---|
-| `Impeccable` | **Does not exist** as a Claude Code skill, plugin, or MCP server. |
+| `Impeccable` | Not in the official plugin marketplace. **Later installed** from `pbakaus/impeccable` (Apache-2.0) and vendored at `.claude/skills/impeccable/`: the written guidance is usable, its launcher commands are not. |
 | `Taste` | **Does not exist.** No legitimate compatible package found. |
 | Animation / Motion skills | No dedicated skill. Covered by `artifact-design` and the `frontend-design` plugin. |
 | Refactoring UI guidance | Not packaged. Closest equivalent is `design-system` in Anthropic's `Design` plugin. |
@@ -707,9 +707,9 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
    frontend component tests. Oldest open item in the project.
 5. Owner: delete `D:\qdt_write_test.txt` and `E:\qdt_write_test.txt`, which
    could not be removed from the drive roots.
-6. Claude, deferred: a "no lesion present" path through Module 1, which the
+6. Deferred: a "no lesion present" path through Module 1, which the
    normal-scan false positives make necessary before any clinical framing.
-7. Claude, deferred: re-export the dendritic checkpoint with an evaluation set
+7. Deferred: re-export the dendritic checkpoint with an evaluation set
    so per-rule support and fidelity become measurable (ADR-0026).
 
 ---
