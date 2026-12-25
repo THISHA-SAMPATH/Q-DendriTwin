@@ -159,17 +159,33 @@ Stated rather than left for a reader to find.
 
 * ~~The segmentation animation in Part 5 was not built.~~ Built afterwards as
   the threshold sweep (ADR-0065, E15).
-* Side-by-side comparison of two molecular structures (Part 4) was not built.
-* In-scene annotations and lighting controls (Part 3B) were not built.
-* The `no_mask` state carries a source frame and does not render it.
-* Tabbing past the ranked-candidates table costs 25 stops; a skip link would
-  fix it.
+* ~~Side-by-side comparison of two molecular structures (Part 4) was not
+  built.~~ Built afterwards (ADR-0073): two viewports, a descriptor table
+  with the difference, and the ordering checked against the assay labels.
+  Nothing superposes the two conformers, because they were embedded
+  independently and share no frame of reference.
+* ~~In-scene annotations and lighting controls (Part 3B) were not built.~~
+  Built afterwards (ADR-0074): labels anchored to each region carrying its
+  area in pixels and selecting it when clicked, and a two-preset lighting
+  control whose second preset removes directional light so a reader can
+  tell curvature from shading. No preset exaggerates relief.
+* ~~The `no_mask` state carries a source frame and does not render it.~~
+  Rendered afterwards: the panel shows the frame the segmenter found nothing
+  in, with no outline, since none was produced.
+* ~~Tabbing past the ranked-candidates table costs 25 stops; a skip link would
+  fix it.~~ Added afterwards, hidden until focused, with an e2e test.
 * ~~Inference latency is unmeasured.~~ Measured afterwards as E16 (ADR-0066):
   median 66.9 ms to segment and classify, of which the network is 16% of the
-  segmentation half. Still unmeasured: end-to-end request latency, and
-  anything on the target laptop class.
-* The molecular viewport has no triangle budget, unlike the twin's.
-* No measurement on real integrated-graphics hardware.
+  segmentation half. ~~Still unmeasured: end-to-end request latency, and
+  anything on the target laptop class.~~ Both measured afterwards as E18 and
+  E17: 117.9 ms median round trip, of which the two models are 49%; and
+  16.70 ms median frame time on the Intel HD 4600 itself.
+* ~~The molecular viewport has no triangle budget, unlike the twin's.~~ It had
+  no budget and was over the twin's: 15,488 triangles against a comment
+  claiming 8,000. Retessellated to 7,248 and tested (ADR-0070).
+* ~~No measurement on real integrated-graphics hardware.~~ Closed by E17. The
+  machine is an Intel HD 4600, which PROJECT_STATUS.md had recorded since the
+  Milestone 1 WebGL check without anyone connecting it to claim 4.2.
 
 ---
 

@@ -1053,13 +1053,29 @@ real than they are:
 
 ### Open
 
-Listed in full in §6 of the report. The ones most worth a next session:
+Listed in full in §6 of the report, where every closed item says what closed
+it. **All eight are now closed**, and with Part 3B the 3D directive has no
+unbuilt item left.
 
-* Molecular comparison (Part 4), side by side.
-* A skip link past the 25-stop ranked-candidates table.
-* No measurement on real integrated-graphics hardware.
-* End-to-end request latency, and any latency figure from the target laptop
-  class. Inference itself is now measured (E16, ADR-0066).
+What remains open in the 3D viewer is smaller than a gap and recorded where it
+belongs: labels do not avoid one another when two regions project close
+together (ADR-0074), and OrbitControls is still pointer-only for rotation,
+though every region can now be selected from the keyboard through its label.
 
-Closed since the report: the segmentation animation, built as the threshold
-sweep (ADR-0065, E15), and CPU inference latency (E16, ADR-0066).
+Closed since the report: the segmentation animation (ADR-0065, E15), CPU
+inference latency (E16, ADR-0066), end-to-end request latency (E18), the
+frame budget on the real adapter (E17), the molecular triangle budget
+(ADR-0070), the skip link past the ranked-candidates table, the `no_mask`
+state's unrendered source frame, side-by-side molecular comparison
+(ADR-0073), and in-scene annotations with lighting controls (ADR-0074).
+
+Added after the report: an overview page at `/`, with the Command Centre moved
+to `/command` and loaded lazily (ADR-0075). It explains the project on a paper
+surface of its own and quotes the claim register — failures included — with a
+test that fails the build if the page and the register disagree. The instrument
+itself is unchanged.
+
+Open in the overview page, recorded rather than left to be found: it has no
+dark mode, it is not tested below 375 px, and its three screenshots are
+committed PNGs that `frontend/scripts/capture-shots.mjs` regenerates from the
+running application rather than being built from it.
