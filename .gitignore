@@ -69,3 +69,6 @@ desktop.ini
 # mattered are recorded as ADRs in docs/DECISIONS.md; this is the tool's
 # own working state, regenerated on each run.
 .unslop-anything/
+
+# ---- Drafted commit messages (never committed; purged from history once already) ----
+commit-*.txt

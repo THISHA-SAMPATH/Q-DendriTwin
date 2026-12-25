@@ -707,6 +707,13 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
    frontend component tests. Oldest open item in the project.
 5. Owner: delete `D:\qdt_write_test.txt` and `E:\qdt_write_test.txt`, which
    could not be removed from the drive roots.
+5a. ~~The repository has no licence.~~ **Resolved (ADR-0077).** Apache-2.0 at
+   the root, matching `tools/reprodiff/`.
+5b. ~~CI covers only `reprodiff`.~~ **Resolved (ADR-0077)**, partially and
+   knowingly: the backend and frontend jobs run on every push; there is no
+   end-to-end job, because six of its twelve specs need BUSI frames that are
+   not redistributable. A frontend regression can therefore reach `main`
+   unless the end-to-end suite is run locally first.
 6. Deferred: a "no lesion present" path through Module 1, which the
    normal-scan false positives make necessary before any clinical framing.
 7. Deferred: re-export the dendritic checkpoint with an evaluation set

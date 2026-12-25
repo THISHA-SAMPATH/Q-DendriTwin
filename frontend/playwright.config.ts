@@ -17,7 +17,19 @@ import { defineConfig, devices } from '@playwright/test'
  * friction that stops tests from being run at all.
  */
 
-const SERVE_PYTHON = 'D:/qdt/envs/qdt-serve/Scripts/python.exe'
+/*
+ * This machine's serving interpreter, overridable so the layer is not nailed
+ * to one computer. `QDT_PYTHON=python npx playwright test` runs it anywhere
+ * the dependencies are importable.
+ *
+ * Note what the defaults below mean: this layer needs the trained checkpoints
+ * in QDT_MODEL_DIR and the BUSI frames the specs upload, and neither is in the
+ * repository -- the dataset is not redistributable (docs/DATA_PROVENANCE.md)
+ * and the checkpoints are large binaries. That is why `.github/workflows/ci.yml`
+ * does not run this layer. Running it against the fakes would be a green tick
+ * on a suite whose entire purpose is to check the real models.
+ */
+const SERVE_PYTHON = process.env.QDT_PYTHON ?? 'D:/qdt/envs/qdt-serve/Scripts/python.exe'
 
 export default defineConfig({
   testDir: './e2e',
@@ -49,8 +61,8 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
       env: {
-        QDT_ADAPTERS: 'real',
-        QDT_MODEL_DIR: 'D:/qdt/models',
+        QDT_ADAPTERS: process.env.QDT_ADAPTERS ?? 'real',
+        QDT_MODEL_DIR: process.env.QDT_MODEL_DIR ?? 'D:/qdt/models',
       },
     },
     {

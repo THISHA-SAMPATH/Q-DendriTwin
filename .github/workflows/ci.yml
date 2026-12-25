@@ -1,0 +1,93 @@
+name: ci
+
+# The main platform: the API, the scientific modules and the frontend.
+# `reprodiff.yml` covers the extracted tool separately, because that tool has
+# no runtime dependencies and is meant to stay installable on its own.
+#
+# What this workflow CANNOT check, stated here rather than discovered later.
+#
+# 1. The tests that need BUSI, BUS-BRA or the trained checkpoints are guarded
+#    by `pytest.mark.skipif(not PATH.exists())` and will skip. Those artefacts
+#    live outside the repository on purpose (ADR-0002, DATA_PROVENANCE.md) and
+#    the datasets are not redistributable.
+#
+# 2. There is no end-to-end job. Six of the twelve Playwright specs upload a
+#    real BUSI frame and assert on what the trained models return; that is the
+#    entire point of the layer (see playwright.config.ts). Running it against
+#    the fake adapters would turn the one suite that checks the real pipeline
+#    into a green tick that proves the wiring and nothing else. It stays a
+#    local gate, run with the data present, and the honest cost is that a
+#    frontend regression reaches main unless it is run first.
+#
+# So a green run here means "nothing that can be checked without the data is
+# broken". That is less than the local suite proves, and more than nothing.
+
+on:
+  push:
+    paths-ignore:
+      - "tools/reprodiff/**"
+      - "docs/**"
+      - "*.md"
+  pull_request:
+    paths-ignore:
+      - "tools/reprodiff/**"
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          # Pinned to the serving environment's interpreter. pyproject declares
+          # >=3.11,<3.12 and the pins in requirements.txt are resolved against
+          # it, so a newer runner would be testing a different stack.
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install the serving environment
+        # requirements.txt only. requirements-train.txt pulls torch and is a
+        # separate environment by design (ADR-0002); the API never needs it
+        # because the U-Net is served from its ONNX export.
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Lint
+        run: python -m ruff check . && python -m ruff format --check .
+
+      - name: Test
+        run: python -m pytest tests/ -q --durations=10
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc -b
+
+      - name: Lint
+        run: npx oxlint src/ e2e/
+
+      - name: Unit tests
+        run: npm test -- --run
+
+      - name: Build
+        run: npm run build
