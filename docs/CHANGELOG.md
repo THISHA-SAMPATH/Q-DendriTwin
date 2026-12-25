@@ -7,6 +7,194 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — An overview page, and a test that stops it drifting
+
+The root route is now a page that explains the project; the Command Centre
+moved to `/command` and is otherwise untouched. The instrument keeps its dark
+Clinical Instrument direction, because dark is still the correct viewing
+condition for medical imagery.
+
+### Added
+
+- **The overview page** at `/`. Warm paper, editorial serif, three screenshots
+  of the running application on real BUSI data. Its hero sentence ends
+  "Fifteen of them fail", and the summary reads "24 pass, 15 fail" rather than
+  leading with the passes.
+
+- **An animated dendritic neuron** as the hero figure, drawn as the model
+  computes: each branch takes the product of its own four synapses, so it
+  conducts only when all four are lit. Captioned as a diagram of the
+  architecture, not as measured data. It is the only animated thing on the
+  page.
+
+- **A test that fails the build if the page drifts from the register.**
+  `test_documentation.py` parses the page's claim table and compares every
+  verdict and the tally against `EXPERIMENTS.md`. Verified by flipping a FAIL
+  to a PASS and confirming both assertions fire. 7 new tests.
+
+- `frontend/scripts/capture-shots.mjs`, which regenerates the three
+  screenshots from the running application, so they can be refreshed rather
+  than slowly becoming fiction.
+
+- 6 end-to-end tests covering the route, the failure summary, that every
+  picture actually loads with alt text, the fold at 1280 × 800, horizontal
+  overflow at four widths, and the reduced-motion state.
+
+### Changed
+
+- **The Command Centre is loaded lazily**, cutting the entry bundle from
+  **557.66 kB to 328.34 kB** (168 → 104 kB gzipped). A reader was downloading
+  three.js and ECharts to read a page of text about them.
+
+### Fixed
+
+- **A contrast failure, and the comment that was hiding it.** `--ink-3` was
+  annotated "4.6:1" and measured **3.37:1** against the darker paper surface,
+  failing AA at the size captions are set. It is now #50666B at 4.88:1 worst
+  case. The pipeline's sequence markers, set in `--sage` at **1.80:1**, now use
+  it too — they carry the order, so they are information rather than
+  decoration. Every ratio in that stylesheet is now computed and quoted
+  worst-case.
+
+### Decided
+
+- **The footer carries no count of tests or decision records** (ADR-0075).
+  Those drift within a working day, and the page that argues for honest
+  reporting is the worst place to keep a stale figure. It says what is durable
+  instead: that the build fails if the register moves and the page does not.
+
+- **No terracotta.** The page's anchor is #0F4C5C, the platform's own brand
+  teal, and its drawing colour is #A7B7BA — the measured brightest lit pixel of
+  the twin's surface under ACES tone mapping (ADR-0069). The palette is the
+  product's own measurements rather than the reflex pairing for a cream page.
+
+---
+
+## [Unreleased] — The twin's regions name themselves, and the lighting can be checked
+
+Part 3B, the last unbuilt item of the 3D directive. With it the directive has
+no item left and the 3D report's known-gaps list is fully closed.
+
+### Added
+
+- **In-scene region labels.** Anchored to each region, carrying which region
+  it is and its area in pixels — the whole of what the record holds about a
+  region that can be put beside the shape. Clicking one selects that region.
+  Off by default, because a label draws on top of the geometry whatever its
+  depth.
+
+- **A lighting control with two presets.** `Key light` is ADR-0069's measured
+  arrangement. `Flat` removes directional light entirely, so relief that
+  survives is curvature and relief that vanishes was shading — a way to check
+  the picture, like the mask toggle in diagnostics.
+
+- `regionCentroid`, with tests. The vertex mean rather than the bounding-box
+  centre: for a crescent-shaped region the box centre lands in the concavity,
+  outside the solid, and a label floating beside the shape it names reads as
+  pointing at something else.
+
+- 10 unit tests and 6 end-to-end tests, two of which exist to assert that the
+  lighting preset list stays at two.
+
+### Decided
+
+- **No raking or grazing preset** (ADR-0074). A low-angle key makes relief look
+  deeper than it is, and the depth here is the extrusion's invention
+  (ADR-0029). A control whose purpose is to exaggerate the dimension that was
+  invented is the one control this viewer should not have.
+
+- **A label never states millimetres.** BUSI ships pixels, so an area in mm²
+  would need a pixel spacing nobody recorded. Asserted end to end.
+
+### Changed
+
+- **Labels are ordinary DOM, not `<Html>` from `@react-three/drei`.** That
+  component mounts a second React root per label and, under React 19 here,
+  unmounts it mid-render: the container appears in the DOM with nothing in it
+  and the console carries "Attempted to synchronously unmount a root while
+  React was already rendering". Each centroid is projected through the camera
+  per rendered frame and written as a `transform` instead — no second root, no
+  new dependency, and nothing through React state.
+
+  Two things improved as a result. **The labels are keyboard-reachable**, so
+  every region can now be selected without a pointer — OrbitControls is
+  pointer-only, a limitation `TwinViewer` has carried in a comment since it was
+  written. And the projector calls `invalidate()` on mount, because the canvas
+  renders on demand and turning labels on does not by itself produce a frame.
+
+### Measured
+
+Labels on, camera moving, Intel HD 4600, DPR 1: **16.70 ms median, p95 16.8,
+0 of 78 frames over 33.4 ms, 59.9 FPS**, and still **864 triangles, 2 draw
+calls** — the labels are DOM and cost no geometry. Claims 4.1 and 4.2 both hold
+with labels on.
+
+The flat-lighting claim is an implementation fact, not a measurement: the
+preset sets key and fill to zero, which a test asserts. The canvas runs without
+`preserveDrawingBuffer` and reads back black, and that was not turned on just
+to produce a number.
+
+---
+
+## [Unreleased] — Two candidates side by side, on what actually compares
+
+The last unbuilt item of the 3D directive (Part 4). Side-by-side comparison of
+two molecular structures, built around the boundary between what this record
+can compare and what it cannot.
+
+### Added
+
+- `ComparisonView` — two viewports, each with its own atom inspector, a
+  descriptor table carrying both values and the difference, and the ranking
+  facts for each compound.
+
+- **The ordering verdict**, which is the actual content. One sentence saying
+  whether the model's ranking of the pair agrees with the measured activity
+  labels. In the served quantum ranking `BACE_979` sits at rank 7 and is a
+  measured *inactive* while `BACE_664` at rank 8 is a measured *active* — a
+  miss a reader can check, now stated in words. Only that arrangement counts:
+  ranking one active above another is unjudged, not wrong, and a pair with an
+  unlabelled compound cannot be scored at all.
+
+- `comparison.ts` with 13 unit tests, and 5 end-to-end tests covering the
+  flow, both viewports, and the sentences that stop the view being misread.
+
+### Decided
+
+- **Nothing superposes the two molecules** (ADR-0073). Each conformer was
+  embedded and relaxed independently from its own SMILES, so the two
+  coordinate sets share no frame of reference. Aligning them would need a
+  common reference this record does not have, and inventing one would produce
+  the most persuasive and least honest picture in the project. The note under
+  the viewports says so.
+
+- **The difference column carries no provenance badge**, because the API did
+  not send it — it is computed in the browser as right minus left. Every other
+  number in the panel is a `Quantity` with its provenance (ADR-0004). A
+  difference across mismatched units is refused rather than subtracted.
+
+- **A pair lives inside one ranking.** Switching backend clears it, and both
+  halves are resolved by lookup against the top-25 on screen rather than
+  stored, so a pair can never outlive the ranking it was made in.
+
+### Fixed
+
+- Both molecular viewers registered with the dev-only GL registry under the
+  key `molecule`, so the second overwrote the first and whichever unmounted
+  first unregistered the survivor. The viewer takes a `probeId` now. Nothing
+  shipped depended on it — the registry is dropped from production builds —
+  but any measurement of two viewports would have been wrong.
+
+### Measured
+
+Both viewports live on the Intel HD 4600, DPR 1, pane composited: **16.70 ms
+median, p95 16.9, 0 of 76 frames over 33.4 ms, 59.9 FPS** while orbiting one.
+7,248 and 5,796 triangles, 4 and 5 draw calls. Each viewport is inside
+ADR-0070's per-viewport budget, and the pair draws the same 113,220 pixels the
+single viewport did in E17, at the same frame time.
+
+---
+
 ## [Unreleased] — Every claim evaluated, and the architecture's own premise measured
 
 The four claims that had never been tested are closed. Two pass, two fail, none

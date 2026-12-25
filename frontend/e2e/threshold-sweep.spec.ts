@@ -14,7 +14,7 @@ import { expect, test, type Page } from '@playwright/test'
 const SCAN = 'D:/qdt/datasets/busi_raw/malignant/malignant (1).png'
 
 async function openSweep(page: Page) {
-  await page.goto('/')
+  await page.goto('/command')
   await page.locator('input[type="file"]').setInputFiles(SCAN)
   const sweep = page.getByRole('region', { name: /threshold sweep/i })
   await expect(sweep).toBeVisible({ timeout: 60_000 })
@@ -116,7 +116,7 @@ test.describe('with the fake adapter', () => {
      * Skipped unless the API is running on fakes, since the dev server is
      * normally pointed at the real adapters.
      */
-    await page.goto('/')
+    await page.goto('/command')
     const response = await page.request.get('http://127.0.0.1:8000/api/meta/health')
     const health = await response.json().catch(() => null)
     const adapters = JSON.stringify(health ?? {})

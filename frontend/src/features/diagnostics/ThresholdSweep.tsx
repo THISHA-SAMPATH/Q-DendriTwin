@@ -184,7 +184,7 @@ export function ThresholdSweep({
       {/* Sized like the scan above it, not full-bleed: these are two views of
           one frame and a reader compares them by eye. Left to fill the panel,
           a portrait scan pushed everything else below the fold. */}
-      <div className="relative mx-auto w-fit overflow-hidden rounded-sm border border-hairline bg-black">
+      <div className="relative mx-auto w-fit overflow-hidden rounded-sm border border-well-border bg-well">
         <canvas
           ref={canvas}
           width={frameWidth}

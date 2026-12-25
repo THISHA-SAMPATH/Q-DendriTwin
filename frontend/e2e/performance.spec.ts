@@ -59,7 +59,7 @@ test.describe('the twin viewport', () => {
      *
      * Measured over four scans: 2 geometries, 1 texture, 2 programs, flat.
      */
-    await page.goto('/')
+    await page.goto('/command')
     const readings = []
     for (const scan of SCANS) {
       await analyse(page, scan)
@@ -82,7 +82,7 @@ test.describe('the twin viewport', () => {
     //: Measured at 2 draw calls: the lesion and the frame outline. Instanced
     //: or merged geometry is what keeps this flat as lesions get complex, and
     //: a jump here means something started drawing per-region.
-    await page.goto('/')
+    await page.goto('/command')
     await analyse(page, SCANS[0]!)
     const info = await gpu(page, 'twin')
     expect(info!.calls).toBeLessThanOrEqual(8)
@@ -92,7 +92,7 @@ test.describe('the twin viewport', () => {
     //: The panel subtitle promises "<= 8,000 triangles" to the reader. That
     //: is a claim on screen, so it gets a test. Measured: 156-1,164 across
     //: the four scans, well inside it.
-    await page.goto('/')
+    await page.goto('/command')
     for (const scan of SCANS) {
       await analyse(page, scan)
       const info = await gpu(page, 'twin')
@@ -114,7 +114,7 @@ test.describe('the twin viewport', () => {
      * spheres with capped cylinders. At 12x8 and open-ended it draws 7,248,
      * measured through the same registry the twin's test reads. ADR-0070.
      */
-    await page.goto('/')
+    await page.goto('/command')
     const pharmacology = page.getByRole('region', { name: /pharmacology|screening/i })
     const first = pharmacology.getByRole('button', { name: /^BACE_\d+$/ }).first()
     await expect(first).toBeVisible({ timeout: 30_000 })
@@ -155,7 +155,7 @@ test.describe('the twin viewport', () => {
      * assertion is loose enough for a loaded CI machine and tight enough to
      * catch a scene that has stopped being cheap.
      */
-    await page.goto('/')
+    await page.goto('/command')
     await analyse(page, SCANS[0]!)
 
     const box = await page.locator('canvas').nth(1).boundingBox()
@@ -237,7 +237,7 @@ test.describe('with WebGL unavailable', () => {
     const crashes: string[] = []
     page.on('pageerror', (error) => crashes.push(String(error)))
 
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator('input[type="file"]').setInputFiles(SCANS[0]!)
     await expect(page.getByText(/classification/i).first()).toBeVisible({ timeout: 40_000 })
     await page.waitForTimeout(4000)
@@ -252,7 +252,7 @@ test.describe('with WebGL unavailable', () => {
     //: is printed beside it, so losing it costs a reader nothing -- provided
     //: the text survives and the absence is explained rather than blank.
     const { context, page } = await withoutWebGL(browser)
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator('input[type="file"]').setInputFiles(SCANS[0]!)
     await expect(page.getByText(/classification/i).first()).toBeVisible({ timeout: 40_000 })
     await page.waitForTimeout(4000)

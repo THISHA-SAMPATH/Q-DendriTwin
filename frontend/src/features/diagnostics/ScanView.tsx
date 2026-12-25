@@ -31,7 +31,7 @@ export function ScanView({
       {/* The frame sizes itself to the image rather than the column: ultrasound
           frames are usually portrait, and a full-width black box around one is
           mostly letterbox. */}
-      <div className="relative mx-auto w-fit overflow-hidden rounded-sm border border-hairline bg-black">
+      <div className="relative mx-auto w-fit overflow-hidden rounded-sm border border-well-border bg-well">
         <img
           src={objectUrl}
           alt="The ultrasound frame that was uploaded."

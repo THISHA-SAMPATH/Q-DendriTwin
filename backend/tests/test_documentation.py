@@ -380,3 +380,72 @@ class TestNoDocumentStillSaysTheModelWasNeverExternallyEvaluated:
         for path in [README, *sorted(DOCS.glob("*.md"))]:
             text = path.read_text(encoding="utf-8")
             assert self.STALE not in text, f"{path.name} still claims it"
+
+
+# ---------------------------------------------------------------------------
+# The overview page quotes the claim register. Nothing re-read those figures
+# either, and they are the first thing a reader sees -- a stale number there is
+# worse than a stale number in a document, because it is the number that gets
+# believed.
+# ---------------------------------------------------------------------------
+
+LANDING = ROOT / "frontend" / "src" / "app" / "Landing.tsx"
+EXPERIMENTS = DOCS / "EXPERIMENTS.md"
+
+
+def _landing() -> str:
+    return LANDING.read_text(encoding="utf-8")
+
+
+def _register_verdict(claim_id: str) -> str | None:
+    """The verdict the results table records for one claim, or None.
+
+    EXPERIMENTS.md holds two tables with the same ids: what was registered in
+    advance, whose cells are still em dashes, and what came back. Only the
+    second carries a verdict, so a row without one is the wrong table.
+    """
+    for line in EXPERIMENTS.read_text(encoding="utf-8").splitlines():
+        if not line.startswith(f"| {claim_id} |"):
+            continue
+        if "**PASS**" in line:
+            return "PASS"
+        if "**FAIL**" in line:
+            return "FAIL"
+    return None
+
+
+def test_the_overview_page_tally_matches_the_register() -> None:
+    tally = re.search(r"\*\*(\d+) PASS · (\d+) FAIL", EXPERIMENTS.read_text(encoding="utf-8"))
+    assert tally is not None, "EXPERIMENTS.md no longer states a tally in the expected form"
+    passes, fails = tally.group(1), tally.group(2)
+
+    page = _landing()
+    assert f"{passes} pass, {fails} fail" in page, (
+        f"the overview page does not say '{passes} pass, {fails} fail'. "
+        "The register moved and the page did not follow."
+    )
+
+    total = int(passes) + int(fails)
+    assert f"of {total} registered claims" in page, (
+        f"the overview page does not say 'of {total} registered claims'"
+    )
+
+
+@pytest.mark.parametrize(
+    ("claim_id", "verdict"),
+    re.findall(r"id: '([\d.]+[a-z]?)',.*?pass: (true|false),", LANDING.read_text(encoding="utf-8"), re.DOTALL),
+)
+def test_every_claim_quoted_on_the_overview_page_matches_the_register(
+    claim_id: str, verdict: str
+) -> None:
+    """A page that advertises a failure must not quietly turn it into a pass."""
+    recorded = _register_verdict(claim_id)
+    assert recorded is not None, (
+        f"the overview page quotes claim {claim_id}, which the results table in "
+        "EXPERIMENTS.md does not record"
+    )
+    expected = "PASS" if verdict == "true" else "FAIL"
+    assert recorded == expected, (
+        f"the overview page shows claim {claim_id} as {expected}; the register "
+        f"records {recorded}"
+    )

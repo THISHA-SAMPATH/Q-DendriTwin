@@ -27,7 +27,7 @@ async function runSession(
   attack: string,
   distanceKm: string,
 ) {
-  await page.goto('/')
+  await page.goto('/command')
   //: Scoped to the panel: "Distance" also names a column in the curve table.
   const params = page.locator('section[aria-label="Session parameters"]')
   await params.getByLabel('Eavesdropper').selectOption(attack)
@@ -41,7 +41,7 @@ async function runSession(
 }
 
 test('the curve names its channel in the heading, always', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/command')
   await expect(
     page.getByRole('heading', { name: /key rate · distance · honest channel/i }),
   ).toBeVisible()

@@ -4291,3 +4291,335 @@ not on a close call, and can disagree with the translation on the open figures.
   federation is reported as a measured difference and not as a precise price.
   ADR-0054's seed sweep is the experiment that would settle it, and it has not
   been run.
+
+---
+
+## ADR-0073 — Compare two candidates on what compares, and refuse the rest
+
+**Date:** 2026-12-25. **Status:** accepted. **Supersedes:** nothing.
+
+### Context
+
+Part 4 of the 3D directive asked for side-by-side comparison of two molecular
+structures. It was the last unbuilt item in the directive and had been open
+since the 3D report listed it (§6).
+
+The obvious build is the wrong one. Two molecules side by side invites
+superposition — align them, overlay the scaffolds, colour the difference — and
+that is exactly what this record cannot support. Each conformer in
+`m6_conformers.json` was embedded and relaxed **independently** from its own
+SMILES by RDKit. The two coordinate sets share no frame of reference. Aligning
+them would require a common reference, and inventing one would produce the most
+persuasive and least honest picture in the project.
+
+### Decision
+
+Build the comparison from the things that genuinely compare, and say on screen
+what does not.
+
+**Compares.** Descriptors, because they are deterministic functions of each
+structure computed by the same RDKit version. Composition and bonding, read off
+the structures. Scores and ranks, *within one ranking* — both come from one
+backend on one run, so the margin between them is that model's own ordering.
+
+**Does not compare.** Coordinates. Nothing superposes, aligns or overlays the
+two drawings, and the note under them says why.
+
+Three consequences fall out of that boundary:
+
+1. **A pair is only a pair within one arm.** Switching the backend clears it,
+   as it already cleared a single open structure. Two margins from two
+   different models side by side would read as a comparison and be none.
+2. **A pair never outlives its ranking.** Both halves are resolved by lookup
+   against the top-25 on screen, not stored as rows. If either id is not in the
+   current ranking there is no pair.
+3. **The difference column carries no provenance badge.** It is computed in the
+   browser as right minus left. Every other number in the panel is a
+   `Quantity` the API sent with its provenance (ADR-0004); rendering a
+   client-side subtraction as one would claim the API measured something it
+   never sent. The column header says where it comes from instead, and a
+   difference across mismatched units is refused outright rather than
+   subtracted anyway.
+
+### The ordering verdict
+
+The comparison's real content is not the two pictures. It is one sentence:
+whether the model's ordering of the pair agrees with the measured activity
+labels. In the served quantum ranking, `BACE_979` sits at rank 7 and is a
+measured **inactive**, while `BACE_664` at rank 8 is a measured **active** — a
+miss a reader can check, stated in words rather than left in two columns of a
+table.
+
+Only that one arrangement counts as a disagreement. Ranking one active above
+another is not an error, it is unjudged, and a pair with any unlabelled
+compound cannot be scored at all. Both rules are tested, because a view that
+cried "wrong" on an unjudged pair would be inventing a failure, which is the
+same sin as hiding one.
+
+### Where the compare control lives
+
+On the open structure's header, not on the table rows. A control per row would
+have added 25 tab stops to a table that had just been given a skip link for
+having too many, and comparing is something a reader decides *after* opening
+one structure.
+
+### Measured
+
+Both viewports live, on the Intel HD 4600, pane composited, DPR 1:
+
+| | triangles | draw calls | canvas |
+|---|---|---|---|
+| left (`BACE_45`, 40 heavy atoms) | 7,248 | 4 | 255 × 222 |
+| right (`BACE_979`) | 5,796 | 5 | 255 × 222 |
+
+**16.70 ms median, p95 16.9 ms, 0 of 76 frames over 33.4 ms, 59.9 FPS**, while
+orbiting one of the two.
+
+Each viewport stays inside the 8,000-triangle budget ADR-0070 set, which is a
+per-viewport budget. And the pair costs no more fragments than the single view
+did: 2 × 255 × 222 is 113,220 pixels, exactly the 510 × 222 E17 measured for
+one viewport at 16.70 ms.
+
+Neither molecule spins. Two turntables would be two animated contexts on an
+integrated-graphics target, and a moving object is the hardest thing to compare
+against another.
+
+### What this did not do
+
+The measurement above is at 255 × 222 per canvas, which is the largest I could
+get with the browser pane composited — showing the pane narrows the layout, and
+a hidden pane throttles `requestAnimationFrame` to 1 Hz, which is the trap E17
+already recorded. A full-width desktop would give larger canvases and more
+fragments per frame. Triangle counts and draw calls do not depend on size; the
+frame time does.
+
+It also found and fixed a defect in the dev-only GL registry: both viewers
+registered under the key `molecule`, so the second overwrote the first and
+whichever unmounted first unregistered the survivor. The viewer now takes a
+`probeId`. Nothing about the shipped application depended on this — the
+registry is dropped from production builds — but every measurement of two
+viewports would have been wrong.
+
+No similarity metric is computed. Tanimoto over fingerprints would be a real
+and useful number, and the API does not send fingerprints; computing one from
+the drawn structure would be a different quantity wearing the same name.
+
+---
+
+## ADR-0074 — Label regions in the scene, and refuse the lighting that flatters
+
+**Date:** 2026-12-25. **Status:** accepted. **Supersedes:** nothing.
+**Builds on:** ADR-0029 (no invented tissue properties), ADR-0069 (the measured
+lighting).
+
+### Context
+
+Part 3B of the 3D directive: in-scene annotations and lighting controls. The
+last item of the directive still unbuilt, and the last entry in the 3D report's
+known gaps.
+
+### What a label is allowed to say
+
+Two things: which region it is, and its area **in pixels**.
+
+That is the whole of what the record holds about a region that can be put
+beside the shape. `RegionInspector` already set this discipline and the labels
+inherit it: BUSI ships pixels, not millimetres, so an area in mm² would need a
+pixel spacing nobody recorded, and a plausible number with an invented unit is
+worse than no number at all. No depth either — the entire third dimension of
+this geometry was added by the extrusion.
+
+The anchor is the **mean of the region's vertices**, not the centre of its
+bounding box. For a crescent-shaped region the box centre lands in the
+concavity, outside the solid, and a label floating beside the shape it names
+reads as pointing at something else. The vertex mean is pulled towards where
+the surface is. It locates a label in a drawing and is not a measurement of
+anything.
+
+Labels are **off by default**. A label draws on top of the geometry whatever
+its depth, so with several regions they would be the first thing a reader sees
+and the shape the second.
+
+### The lighting control is a checking tool, not a look
+
+Two presets, and the second is the point:
+
+| | ambient | key | fill |
+|---|---|---|---|
+| `key` — the measured default (ADR-0069) | 0.12 | 1.55 | 0.3 |
+| `flat` | 1.0 | 0 | 0 |
+
+With no directional light there is no shading. Every piece of relief a reader
+thought they saw either survives as a change in the curvature ramp's colour, in
+which case it is data, or disappears, in which case it was the lighting. That
+is the same affordance as the mask toggle in the diagnostics panel: a way to
+check a picture rather than a way to improve it.
+
+**There is deliberately no raking or grazing preset.** A low-angle key makes
+relief look deeper than it is, and the depth here is the extrusion's invention
+(ADR-0029). A control whose purpose is to exaggerate the dimension that was
+invented is the one control this viewer should not have. Both a unit test and
+an end-to-end test assert that the preset list stays at two, because this is
+exactly the kind of thing added later as a nicety.
+
+### drei's `<Html>` does not work here, and is not needed
+
+The obvious implementation anchors each label with `<Html>` from
+`@react-three/drei`. It fails under React 19 in this project: the container
+mounts in the DOM with nothing inside it, and the console carries *"Attempted
+to synchronously unmount a root while React was already rendering."* `Html`
+mounts a second React root per label; this one unmounts it mid-render.
+
+The labels are now ordinary DOM in the viewer's own container, positioned by
+projecting each centroid through the camera on each rendered frame and writing
+a `transform`. No second root, no new dependency, and nothing goes through
+React state — at 60 Hz with the camera moving, a per-frame `setState` would
+re-render the whole viewport to move a label a few pixels.
+
+Two things fall out of that choice, both improvements:
+
+1. **The labels are keyboard-reachable.** They sit outside the canvas's
+   `aria-hidden` wrapper, and each selects the region it names. OrbitControls
+   is pointer-only, so before this the regions could only be selected by
+   clicking the geometry — a limitation `TwinViewer` has carried in a comment
+   since it was written.
+2. The canvas renders on demand, so turning labels on does not by itself
+   produce a frame. The projector places them once on mount and calls
+   `invalidate()`, or they would sit at their initial position until the reader
+   happened to move the camera.
+
+### Measured
+
+On the Intel HD 4600, labels on, camera moving, DPR 1, pane composited, canvas
+224 × 222:
+
+**16.70 ms median, p95 16.8, max 16.9, 0 of 78 frames over 33.4 ms, 59.9 FPS.**
+**864 triangles, 2 draw calls** — unchanged, because the labels are DOM and
+cost no geometry. Claims 4.1 and 4.2 both continue to hold with labels on.
+
+### What this did not do
+
+The flat-lighting claim is an implementation fact, not a measurement: the
+preset sets the key and fill to zero, which a unit test asserts. I could not
+measure the resulting shading, because the canvas runs without
+`preserveDrawingBuffer` and reads back black, and I did not turn that on just
+to produce a number. Comparing the two presets by eye on a real scan, the
+tonal gradient across the extruded edge goes and the curvature colour stays,
+which is what the preset is for — but that is an observation, not a figure.
+
+The behind-the-camera branch (a label whose anchor projects past the near
+plane is hidden rather than mirrored to the wrong side of the screen) is
+written and untested. With panning disabled the lesion stays centred, so it is
+only reachable by dollying through the geometry.
+
+Labels do not avoid one another. With several regions whose centroids project
+close together the labels can overlap. BUSI scans in this set reconstruct to
+one region, so this has not been seen; it is a real limit, not a solved
+problem.
+
+---
+
+## ADR-0075 — An overview page in front of the instrument, and what it is allowed to say
+
+**Date:** 2026-12-25. **Status:** accepted. **Supersedes:** nothing.
+**Builds on:** ADR-0004 (provenance as a type), ADR-0069 (the measured lighting).
+
+### Context
+
+Until now the root route was the Command Centre. A reader arrived at a dense
+dark dashboard with no idea what the project was, and the README was the only
+place that explained it. The brief asked for an editorial landing page in a
+specific visual direction, shown by reference: warm paper, serif display,
+generous space, large pictures.
+
+### The instrument is not restyled
+
+`/` is the overview page; the Command Centre moved to `/command`. The
+instrument keeps the Clinical Instrument direction unchanged, because dark is
+the correct viewing condition for medical imagery and that has not stopped
+being true. The two surfaces are different because they do different jobs: one
+is read by someone deciding whether to care, the other is worked in.
+
+Thirty-seven end-to-end navigations moved with the route, plus the design
+reference's back-link.
+
+### Where the colour comes from
+
+The brief pinned cream and serif. What keeps the page this project's rather
+than a template is that its palette is not a taste decision:
+
+* The anchor is **#0F4C5C** — the platform's own brand teal, the same value the
+  instrument's light theme already uses for its accent.
+* The drawing colour is **#A7B7BA**, the measured brightest lit pixel of the
+  twin's surface under ACES tone mapping, recorded in ADR-0069.
+
+The page is coloured in the product's own measurements. Notably **not** used: a
+terracotta or warm-clay accent, which is the reflex pairing for a cream page
+and would have said nothing about this project.
+
+### What the page is allowed to claim
+
+Every figure is copied from the claim register, and the failures are quoted
+beside the passes — the hero sentence ends "Fifteen of them fail", and the
+summary reads "24 pass, 15 fail" rather than leading with the passes. The three
+screenshots are of the running application on real BUSI data, regenerated by
+`frontend/scripts/capture-shots.mjs`, not mockups. There is no invented metric,
+no testimonial and no logo wall, because none exists to show.
+
+**This is enforced, not promised.** `test_documentation.py` now parses the
+page's claim table and fails the build if a verdict it shows disagrees with
+EXPERIMENTS.md, or if the tally drifts from the register's own. Verified by
+flipping a FAIL to a PASS and confirming both assertions fire. The register is
+the source; the page is a view of it.
+
+For the same reason the footer carries no count of tests or decision records.
+Those drift within a working day, and the page that argues for honest reporting
+is the worst place to keep a stale figure.
+
+### The hero figure
+
+One dendritic neuron, drawn as the model computes: twelve synapses feed three
+branches, each branch takes the product of its own four synapses, and the soma
+sums the branches. The animation carries that meaning rather than decorating
+it — a branch conducts only once all four of its synapses are lit, which is
+what a product of gated inputs does. It is captioned as a diagram of the
+architecture, not as measured data.
+
+It is the only animated thing on the page. With `prefers-reduced-motion` set
+every element rests in its finished state — branches drawn, soma lit — rather
+than freezing at whatever the first frame held, which an end-to-end test
+asserts.
+
+### Measured
+
+* **Entry bundle cut from 557.66 kB to 328.34 kB** (168 → 104 kB gzipped) by
+  splitting the Command Centre out behind `lazy`. A reader was downloading the
+  whole workspace to read a page about it; the overview route now carries none
+  of it.
+* No horizontal overflow at 375, 768, 1280 or 1920 px. Zero console errors at
+  any of them.
+* Every focus stop draws a 2 px ring.
+* The headline, its sentence and the primary action are all above the fold at
+  1280 × 800, asserted end to end.
+
+### A contrast error this found
+
+The first draft of `landing.css` annotated `--ink-3` as "4.6:1 — the floor for
+small text". Computed against both paper surfaces it is **3.37:1** on the band,
+which fails AA at the size captions are set, and the comment asserting
+otherwise is how such a thing survives review. The token is now **#50666B**
+(4.88:1 worst case). The sequence markers, which had been set in `--sage` at
+**1.80:1**, now use it too: they carry the order of the pipeline, so they are
+information, not decoration. `--sage` is confined to the dendrite's strokes,
+which the figure's caption describes in words.
+
+Every ratio in that file is now computed and quoted worst-case rather than
+estimated.
+
+### What this did not do
+
+The page is not responsive-tested below 375 px, and it has no dark mode — it is
+paper, and the instrument beside it is the dark surface. The screenshots are
+committed as PNGs at 2× rather than being generated at build time; regenerating
+them needs the API and the dev server running, which `capture-shots.mjs`
+assumes rather than checks.

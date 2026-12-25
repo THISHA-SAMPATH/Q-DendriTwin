@@ -23,7 +23,7 @@ test.skip(
 )
 
 async function openTwin(page: import('@playwright/test').Page) {
-  await page.goto('/')
+  await page.goto('/command')
   await page.locator(CHOOSER).waitFor({ state: 'attached' })
   await page.locator(CHOOSER).setInputFiles(LOCALISES)
   const controls = page.getByRole('group', { name: /viewport controls/i })
@@ -192,7 +192,7 @@ test.describe('when the segmenter localises nothing', () => {
   test('shows the frame nothing was found in', async ({ page }) => {
     test.skip(!existsSync(NO_MASK), `BUSI not present at ${BUSI}`)
 
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator(CHOOSER).waitFor({ state: 'attached' })
     await page.locator(CHOOSER).setInputFiles(NO_MASK)
 
@@ -219,5 +219,95 @@ test.describe('when the segmenter localises nothing', () => {
 
     //: No outline is claimed, because none was produced.
     await expect(twin.getByText(/no outline is drawn because none was produced/i)).toBeVisible()
+  })
+})
+
+test.describe('in-scene labels and lighting', () => {
+  /**
+   * Part 3B of the 3D directive. Both controls are checking tools rather than
+   * decoration, and both have a line they must not cross: a label may carry
+   * only what the record holds, and the lighting may not be made to flatter.
+   */
+  test('labels are off until asked for, then name each region', async ({ page }) => {
+    const controls = await openTwin(page)
+    const labels = controls.getByRole('button', { name: /^labels$/i })
+    await expect(labels).toHaveAttribute('aria-pressed', 'false')
+
+    await labels.click()
+    await expect(labels).toHaveAttribute('aria-pressed', 'true')
+
+    //: Anchored in the scene, one per rendered region, carrying the region
+    //: number and its area.
+    const anchored = page.getByRole('button', { name: /^Region \d+ · [\d,]+ px²$/ })
+    await expect(anchored.first()).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('a label never states a size in millimetres', async ({ page }) => {
+    /*
+     * BUSI ships pixels, not millimetres. An area in mm² would need a pixel
+     * spacing nobody recorded, and a plausible number with an invented unit
+     * is worse than no number at all (CLAUDE.md section 4).
+     */
+    const controls = await openTwin(page)
+    await controls.getByRole('button', { name: /^labels$/i }).click()
+
+    const label = page.getByRole('button', { name: /^Region \d+ · [\d,]+ px²$/ }).first()
+    await expect(label).toBeVisible({ timeout: 15_000 })
+    const text = (await label.textContent()) ?? ''
+    expect(text).toContain('px²')
+    expect(text).not.toMatch(/\bmm\b|mm²|cm/)
+  })
+
+  test('clicking a label selects the region it names', async ({ page }) => {
+    //: The label is an anchor to the inspector, not a sticker. Without this
+    //: it would name a region a reader then has to go and find.
+    const controls = await openTwin(page)
+    await controls.getByRole('button', { name: /^labels$/i }).click()
+
+    const label = page.getByRole('button', { name: /^Region \d+ · [\d,]+ px²$/ }).first()
+    await expect(label).toBeVisible({ timeout: 15_000 })
+    await expect(label).toHaveAttribute('aria-pressed', 'false')
+    await label.click()
+    await expect(label).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('lighting switches between the measured default and flat', async ({ page }) => {
+    const controls = await openTwin(page)
+    const key = controls.getByRole('button', { name: /^key light$/i })
+    const flat = controls.getByRole('button', { name: /^flat$/i })
+
+    await expect(key).toHaveAttribute('aria-pressed', 'true')
+    await flat.click()
+    await expect(flat).toHaveAttribute('aria-pressed', 'true')
+    await expect(key).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('offers no lighting that exaggerates relief', async ({ page }) => {
+    /*
+     * A raking or grazing preset makes an extrusion look deeper than it is,
+     * and the depth here was invented by the extrusion (ADR-0029). Guarded
+     * at this level too, because the tempting addition is a UI one.
+     */
+    const controls = await openTwin(page)
+    const lighting = controls.getByRole('group', { name: /lighting/i })
+    await expect(lighting.getByRole('button')).toHaveCount(2)
+    await expect(lighting.getByRole('button', { name: /rak|graz|dramatic/i })).toHaveCount(0)
+  })
+
+  test('reset puts labels and lighting back with everything else', async ({ page }) => {
+    const controls = await openTwin(page)
+    await controls.getByRole('button', { name: /^labels$/i }).click()
+    await controls.getByRole('button', { name: /^flat$/i }).click()
+
+    await controls.getByRole('button', { name: /^reset$/i }).click()
+
+    await expect(controls.getByRole('button', { name: /^labels$/i })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    await expect(controls.getByRole('button', { name: /^key light$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 })

@@ -33,7 +33,7 @@ test.skip(
 const CHOOSER = 'input[type="file"]'
 
 async function analyse(page: import('@playwright/test').Page, file: string) {
-  await page.goto('/')
+  await page.goto('/command')
   await page.locator(CHOOSER).waitFor({ state: 'attached' })
   await page.locator(CHOOSER).setInputFiles(file)
 }
@@ -104,7 +104,7 @@ test('the page loads clean and is navigable by heading', async ({ page }) => {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(e.message))
 
-  await page.goto('/')
+  await page.goto('/command')
   await page.locator(CHOOSER).waitFor({ state: 'attached' })
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)

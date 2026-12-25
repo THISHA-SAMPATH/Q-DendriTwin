@@ -37,24 +37,28 @@ function describe(violations: Awaited<ReturnType<typeof scan>>['violations']) {
 
 test.describe('the command centre', () => {
   test('has no automatically detectable WCAG 2.1 AA violations', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/command')
     await expect(page.getByRole('main')).toBeVisible({ timeout: 30_000 })
     const results = await scan(page)
     expect(describe(results.violations)).toBe('')
   })
 
-  test('is still clean in the light report theme', async ({ page }) => {
-    //: The light theme is the one meant to be printed, and it is the one a
-    //: contrast regression is least likely to be noticed in.
-    await page.goto('/')
-    await page.getByRole('button', { name: /light report theme/i }).click()
+  test('is still clean in the dark workspace theme', async ({ page }) => {
+    /*
+     * Since ADR-0076 paper is the default, so the scan above covers it and
+     * this one covers the theme a reader has to ask for. Both are scanned,
+     * because a contrast regression in whichever theme is not on screen is
+     * the one nobody notices.
+     */
+    await page.goto('/command')
+    await page.getByRole('button', { name: /dark workspace theme/i }).click()
     await expect(page.getByRole('main')).toBeVisible()
     const results = await scan(page)
     expect(describe(results.violations)).toBe('')
   })
 
   test('has exactly one main landmark and one h1', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/command')
     await expect(page.getByRole('main')).toHaveCount(1)
     await expect(page.locator('h1')).toHaveCount(1)
   })
@@ -62,7 +66,7 @@ test.describe('the command centre', () => {
   test('every panel is a named region', async ({ page }) => {
     //: Landmarks are how a screen-reader user moves between modules without
     //: reading through them.
-    await page.goto('/')
+    await page.goto('/command')
     for (const name of [/diagnostics/i, /bio-digital twin/i, /^security/i]) {
       await expect(page.getByRole('region', { name }).first()).toBeAttached()
     }
@@ -75,7 +79,7 @@ test.describe('with a scan analysed', () => {
   test('the populated panels are clean too', async ({ page }) => {
     //: The empty states were already covered above; this is the state the
     //: application spends its time in, with geometry, tables and figures.
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator('input[type="file"]').setInputFiles(SCAN)
     await expect(
       page.getByRole('group', { name: /viewport controls/i }),
@@ -87,7 +91,7 @@ test.describe('with a scan analysed', () => {
 
 test.describe('the keyboard', () => {
   test('reaches the file chooser without a pointer', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/command')
     const chooser = page.locator('input[type="file"]')
     await chooser.focus()
     await expect(chooser).toBeFocused()
@@ -97,7 +101,7 @@ test.describe('the keyboard', () => {
     //: A visible focus ring is the whole keyboard experience. This walks the
     //: first stretch of the tab order and asserts each stop is both focusable
     //: and visibly outlined.
-    await page.goto('/')
+    await page.goto('/command')
     await expect(page.getByRole('main')).toBeVisible({ timeout: 30_000 })
 
     for (let step = 0; step < 15; step += 1) {
@@ -121,7 +125,7 @@ test.describe('the keyboard', () => {
     page,
   }) => {
     test.skip(!existsSync(SCAN), `BUSI not present at ${BUSI}`)
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator('input[type="file"]').setInputFiles(SCAN)
     const controls = page.getByRole('group', { name: /viewport controls/i })
     await expect(controls).toBeVisible({ timeout: 30_000 })
@@ -149,7 +153,7 @@ test.describe('interface vocabulary', () => {
   test.skip(!existsSync(SCAN), 'BUSI not present')
 
   test('the mask toggle is named the same in both panels', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator('input[type="file"]').setInputFiles(SCAN)
     await expect(
       page.getByRole('group', { name: /viewport controls/i }),
@@ -165,7 +169,7 @@ test.describe('interface vocabulary', () => {
     //: Shared name, shared component -- but not shared state. Turning the mask
     //: off in diagnostics must not blank it in the twin, where it is the
     //: evidence the reconstruction was traced from.
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator('input[type="file"]').setInputFiles(SCAN)
     const twin = page.getByRole('region', { name: /bio-digital twin/i })
     await expect(
@@ -203,7 +207,7 @@ test.describe('responsive layout', () => {
   for (const { name, width, height } of WIDTHS) {
     test(`does not scroll sideways on a ${name} (${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await page.goto('/')
+      await page.goto('/command')
       await expect(page.getByRole('main')).toBeVisible({ timeout: 30_000 })
 
       const overflow = await page.evaluate(() => {
@@ -231,7 +235,7 @@ test.describe('responsive layout', () => {
     //: two charts that the empty state never renders.
     test.skip(!existsSync(SCAN), 'BUSI not present')
     await page.setViewportSize({ width: 375, height: 812 })
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator('input[type="file"]').setInputFiles(SCAN)
     await expect(
       page.getByRole('group', { name: /viewport controls/i }),
@@ -248,7 +252,7 @@ test.describe('responsive layout', () => {
     //: What gives way on a phone must come back when there is room, or the
     //: narrow layout has quietly become the only layout.
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/')
+    await page.goto('/command')
     await expect(page.getByText('Clinical Instrument')).toBeVisible({ timeout: 30_000 })
     await expect(
       page.getByRole('button', { name: /provenance key/i }).getByText('Provenance key'),
@@ -264,7 +268,7 @@ test.describe('responsive layout', () => {
     //: visible. The button collapsing from ~125px to an icon is the real
     //: observable, and the role query finding it by name is the other half.
     await page.setViewportSize({ width: 375, height: 812 })
-    await page.goto('/')
+    await page.goto('/command')
     const button = page.getByRole('button', { name: /provenance key/i })
     await expect(button).toBeVisible({ timeout: 30_000 })
 
@@ -288,7 +292,7 @@ test.describe('getting past the ranked candidates with a keyboard', () => {
   test('a skip link appears on focus and targets the end of the table', async ({
     page,
   }) => {
-    await page.goto('/')
+    await page.goto('/command')
     const link = page.getByRole('link', { name: /skip the \d+ ranked candidates/i })
     await expect(link).toBeAttached({ timeout: 30_000 })
 

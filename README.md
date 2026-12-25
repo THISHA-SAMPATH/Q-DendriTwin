@@ -10,11 +10,17 @@ That is the whole product. It is built to be **checked**, not to impress — and
 most of what it found is negative, which is why the results are near the top
 rather than buried.
 
+![The overview page: the headline reads "A research platform that publishes its failures", beside a diagram of one dendritic neuron](docs/images/landing-hero.png)
+
+*The overview page at* `/`*. The figure is one dendritic neuron drawn the way
+the model computes: each branch takes the product of its own four synapses, so
+it conducts only when all four are open.*
+
 ![The Q-DendriTwin command centre, four modules running on real data](docs/images/dashboard.jpg)
 
-*One screen, four modules, live. Every figure carries a provenance tag —*
-`DERIV` *computed from real data,* `SIM` *from a simulation,* `ILLUS` *a drawing
-choice. Nothing on this screen is a mock-up.*
+*The instrument at* `/command`*. One screen, four modules, live. Every figure
+carries a provenance tag —* `DERIV` *computed from real data,* `SIM` *from a
+simulation,* `ILLUS` *a drawing choice. Nothing on this screen is a mock-up.*
 
 > **This is not a medical device.** Nothing here is clinically validated and no
 > output is a diagnosis. The quantum key distribution is simulated in software
@@ -454,7 +460,7 @@ application serves.
 | [`PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | What is actually built, right now |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, module boundaries, API contracts |
 | [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) | Measured hardware, environments, constraints |
-| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (72 ADRs) |
+| [`DECISIONS.md`](docs/DECISIONS.md) | Architecture decision record (75 ADRs) |
 | [`SCIENTIFIC_LIMITATIONS.md`](docs/SCIENTIFIC_LIMITATIONS.md) | What this project does not prove |
 | [`DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) | Datasets, licences, preprocessing |
 | [`EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Pre-registered claims and recorded outcomes |

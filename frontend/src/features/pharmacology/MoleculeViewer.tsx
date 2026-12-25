@@ -274,18 +274,26 @@ export function MoleculeViewer({
   onSelect,
   spinning,
   description,
+  probeId = 'molecule',
 }: {
   molecule: Molecule
   selected: number | null
   onSelect: (index: number | null) => void
   spinning: boolean
   description: string
+  /*
+   * Which slot this viewer takes in the dev-only GL registry. It needs to be
+   * given when two viewers are on screen at once: both used to register as
+   * 'molecule', so the second overwrote the first, and whichever unmounted
+   * first unregistered the survivor's entry along with its own.
+   */
+  probeId?: string
 }) {
 
   //: Dev-only bookkeeping (see lib/glProbe). The renderer is gone once this
   //: unmounts, so the entry has to go with it or a disposed viewport reads
   //: as a live one holding zero geometries.
-  useEffect(() => () => unregisterRenderer('molecule'), [])
+  useEffect(() => () => unregisterRenderer(probeId), [probeId])
   const centre = useMemo(() => centroid(molecule.positions), [molecule])
   const radius = useMemo(
     () => boundingRadius(molecule.positions, centre),
@@ -293,13 +301,13 @@ export function MoleculeViewer({
   )
 
   return (
-    <figure className="relative m-0 h-full min-h-56 w-full overflow-hidden rounded-sm border border-grid bg-plane">
+    <figure className="relative m-0 h-full min-h-56 w-full overflow-hidden rounded-sm border border-well-border bg-well">
       {/* Hidden from assistive technology, described by the figcaption: a
           WebGL canvas announces as an empty graphic, and the structure's
           content is carried by the figures and the atom list beside it. */}
       <div aria-hidden className="h-full w-full">
         <Canvas
-          onCreated={({ gl }) => registerRenderer('molecule', gl)}
+          onCreated={({ gl }) => registerRenderer(probeId, gl)}
           frameloop="demand"
           dpr={RENDER_BUDGET.maxDevicePixelRatio}
           gl={{

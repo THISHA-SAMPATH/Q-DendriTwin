@@ -14,19 +14,23 @@
  * all.
  */
 
-import { Box, Grid3x3, Image, Maximize2, RotateCcw } from 'lucide-react'
+import { Box, Grid3x3, Image, Maximize2, RotateCcw, Sun, Tag } from 'lucide-react'
 
 import { Button } from '@/components/ui/Button'
 
 import {
   CAMERA_PRESETS,
+  LIGHTING,
   OPACITY,
+  type LightingName,
   type PresetName,
   type ViewAction,
   type ViewState,
 } from './viewState'
 
 const PRESET_ORDER: PresetName[] = ['three-quarter', 'front', 'side', 'top']
+
+const LIGHTING_ORDER: LightingName[] = ['key', 'flat']
 
 export function ViewControls({
   view,
@@ -106,6 +110,44 @@ export function ViewControls({
         </Button>
       ) : null}
 
+      {/* Hidden when there is nothing to label. A disabled control for a
+          scene with no regions is a control explaining an absence. */}
+      {regionCount > 0 ? (
+        <Button
+          size="sm"
+          variant={view.showLabels ? 'secondary' : 'ghost'}
+          aria-pressed={view.showLabels}
+          title="Label each region in the scene with its area in pixels"
+          onClick={() => dispatch({ type: 'labels', on: !view.showLabels })}
+        >
+          <Tag aria-hidden size={13} />
+          Labels
+        </Button>
+      ) : null}
+
+      {/* Lighting is a checking tool, not a look. `Flat` removes the
+          directional light, so relief that survives is curvature and relief
+          that vanishes was shading. */}
+      <div className="flex items-center gap-1" role="group" aria-label="Lighting">
+        <Sun aria-hidden size={13} className="text-ink-3" />
+        {LIGHTING_ORDER.map((name) => (
+          <Button
+            key={name}
+            size="sm"
+            variant={view.lighting === name ? 'secondary' : 'ghost'}
+            aria-pressed={view.lighting === name}
+            title={
+              name === 'flat'
+                ? 'Remove the directional light: what is left is the curvature colour with no shading on it'
+                : 'The measured default lighting'
+            }
+            onClick={() => dispatch({ type: 'lighting', name })}
+          >
+            {LIGHTING[name].label}
+          </Button>
+        ))}
+      </div>
+
       <label className="flex items-center gap-1.5 text-[11px] text-ink-3">
         Opacity
         <input
@@ -130,7 +172,7 @@ export function ViewControls({
       <Button
         size="sm"
         variant="ghost"
-        title="Back to the default view, and clear wireframe, opacity and any selection"
+        title="Back to the default view, and clear wireframe, opacity, labels, lighting and any selection"
         onClick={() => dispatch({ type: 'reset' })}
       >
         <RotateCcw aria-hidden size={13} />

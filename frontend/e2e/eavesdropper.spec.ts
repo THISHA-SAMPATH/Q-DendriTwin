@@ -24,7 +24,7 @@ async function runSession(
   attack: string,
   distanceKm: string,
 ) {
-  await page.goto('/')
+  await page.goto('/command')
   const panel = page.getByRole('region', { name: SECURITY })
   //: Scoped to the controls: "distance" also appears in the chart region's
   //: label ("Key rate against distance"), which getByLabel matches too.

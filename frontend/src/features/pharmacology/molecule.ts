@@ -167,3 +167,25 @@ export function elementCounts(elements: readonly string[]): [string, number][] {
   for (const symbol of elements) counts.set(symbol, (counts.get(symbol) ?? 0) + 1)
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 }
+
+/**
+ * Readable names for the descriptor keys the API sends.
+ *
+ * The API's keys are snake_case and mean nothing on screen. This lives here
+ * rather than in a component because two views now render descriptors -- one
+ * structure, and two side by side -- and a label that differs between them
+ * would make the same number look like two different quantities.
+ */
+export const DESCRIPTOR_LABELS: Record<string, string> = {
+  molecular_weight: 'Molecular weight',
+  clogp: 'cLogP',
+  tpsa: 'Polar surface area',
+  h_donors: 'H-bond donors',
+  h_acceptors: 'H-bond acceptors',
+  rotatable_bonds: 'Rotatable bonds',
+}
+
+/** The label for a descriptor key, falling back to the key itself. */
+export function descriptorLabel(key: string): string {
+  return DESCRIPTOR_LABELS[key] ?? key
+}

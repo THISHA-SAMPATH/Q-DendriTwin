@@ -67,7 +67,17 @@ export function TopRail({
   runSource = null,
   backendReachable = null,
 }: TopRailProps) {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  /*
+   * Paper is the default since ADR-0076: the instrument now sits on the same
+   * surface as the overview page a reader arrives from. The dark workspace is
+   * still here, one click away, and it is still the better surface for a long
+   * session on a dim screen -- what it is no longer is the only option, or the
+   * first impression.
+   *
+   * Either way the imagery is unaffected. The scan, the mask, the geometry and
+   * the molecules sit in a dark well under both themes.
+   */
+  const [theme, setTheme] = useState<'dark' | 'light'>('light')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
   useEffect(() => {
@@ -202,12 +212,12 @@ export function TopRail({
             onClick={toggleTheme}
             aria-label={
               theme === 'dark'
-                ? 'Switch to the light report theme'
+                ? 'Switch to the paper theme'
                 : 'Switch to the dark workspace theme'
             }
             title={
               theme === 'dark'
-                ? 'Switch to the light report theme'
+                ? 'Switch to the paper theme'
                 : 'Switch to the dark workspace theme'
             }
           >

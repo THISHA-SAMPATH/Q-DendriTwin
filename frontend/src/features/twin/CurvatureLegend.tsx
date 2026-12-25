@@ -1,8 +1,6 @@
 import { QuantityValue } from '@/components/provenance/QuantityValue'
-import { token } from '@/design/tokens'
-import { useTheme } from '@/design/useTheme'
 
-import { irregularColour, smoothColour, toCss } from './ramp'
+import { irregularColour, smoothColour, toCss, WELL_THEME } from './ramp'
 import type { Twin } from './schemas'
 
 /**
@@ -22,9 +20,12 @@ import type { Twin } from './schemas'
  * ear clipper's working as though it were structure in the tissue.
  */
 export function CurvatureLegend({ curvature }: { curvature: NonNullable<Twin['curvature']> }) {
-  const theme = useTheme()
-  const low = toCss(smoothColour(theme))
-  const high = toCss(irregularColour(theme))
+  //: The key has to describe the geometry beside it, and that geometry is
+  //: drawn for the well, not for the page (ADR-0076). Reading `useTheme()`
+  //: here would put a pale-ramp key next to a dark-ramp object the moment the
+  //: chrome went to paper.
+  const low = toCss(smoothColour(WELL_THEME))
+  const high = toCss(irregularColour(WELL_THEME))
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -33,14 +34,18 @@ export function CurvatureLegend({ curvature }: { curvature: NonNullable<Twin['cu
         <span className="text-[10px] text-ink-3">radians per pixel of outline</span>
       </div>
 
-      <div
-        aria-hidden
-        className="h-1.5 w-full rounded-full"
-        style={{
-          background: `linear-gradient(to right, ${low}, ${high})`,
-          outline: `1px solid ${token('--qdt-grid')}`,
-        }}
-      />
+      {/* The bar is shown on the well, not on the panel. These are the exact
+          colours the geometry is drawn in, and they were tuned against a dark
+          plate: the irregular end is the accent mixed better than half way to
+          white, which on paper would be a pale smear. A key that is legible
+          but no longer the colours it describes is worse than no key. */}
+      <div className="rounded-sm border border-well-border bg-well p-1.5">
+        <div
+          aria-hidden
+          className="h-1.5 w-full rounded-full"
+          style={{ background: `linear-gradient(to right, ${low}, ${high})` }}
+        />
+      </div>
 
       <div className="flex items-baseline justify-between gap-3 text-[11px]">
         <span className="text-ink-2">

@@ -120,3 +120,31 @@ export function framing(
     distance: Math.max(radius / halfVertical, radius / halfHorizontal) * MARGIN,
   }
 }
+
+/**
+ * The mean of a region's vertices, as a point to anchor a label to.
+ *
+ * Deliberately the vertex mean rather than the centre of the bounding box. A
+ * box centre for a crescent-shaped region lands in the concavity, outside the
+ * solid, and a label floating beside the shape it names reads as pointing at
+ * something else. The vertex mean is pulled towards where the surface actually
+ * is.
+ *
+ * This is a position in the drawing, not a measurement of anything. It locates
+ * a label and says nothing about where a lesion sits in a patient: the whole
+ * third dimension of this geometry was added by the extrusion (ADR-0029).
+ */
+export function regionCentroid(region: MeshRegion): [number, number, number] {
+  const vertices = region.positions.length / 3
+  if (vertices === 0) return [0, 0, 0]
+
+  let x = 0
+  let y = 0
+  let z = 0
+  for (let index = 0; index < region.positions.length; index += 3) {
+    x += region.positions[index] ?? 0
+    y += region.positions[index + 1] ?? 0
+    z += region.positions[index + 2] ?? 0
+  }
+  return [x / vertices, y / vertices, z / vertices]
+}

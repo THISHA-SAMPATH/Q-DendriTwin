@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { buildGeometry, framing } from './geometry'
+import { buildGeometry, framing, regionCentroid } from './geometry'
 import { meshSchema, type MeshRegion } from './schemas'
 
 import meshFixture from './__fixtures__/mesh.json'
@@ -124,5 +124,36 @@ describe('framing the camera', () => {
     const view = framing(mesh.regions)
     expect(view.distance).toBeGreaterThan(0)
     expect(view.distance).toBeLessThan(10)
+  })
+})
+
+describe('regionCentroid', () => {
+  function withPositions(positions: number[]) {
+    return {
+      areaPx: 1,
+      positions: Float32Array.from(positions),
+      normals: Float32Array.from(positions),
+      indices: Uint32Array.from([0, 1, 2]),
+      curvature: Float32Array.from(positions.slice(0, positions.length / 3)),
+    } as unknown as MeshRegion
+  }
+
+  it('averages the vertices', () => {
+    const centre = regionCentroid(withPositions([0, 0, 0, 2, 0, 0, 0, 2, 0, 2, 2, 0]))
+    expect(centre).toEqual([1, 1, 0])
+  })
+
+  it('is pulled towards where the vertices are, not the bounding box centre', () => {
+    /*
+     * Three vertices bunched at one end and one at the other. The box centre
+     * is 1.5; the vertex mean is 0.75, which is where the surface is. A label
+     * at the box centre would sit in empty space.
+     */
+    const centre = regionCentroid(withPositions([0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0]))
+    expect(centre[0]).toBeCloseTo(0.75, 6)
+  })
+
+  it('does not divide by zero on a region with no vertices', () => {
+    expect(regionCentroid(withPositions([]))).toEqual([0, 0, 0])
   })
 })

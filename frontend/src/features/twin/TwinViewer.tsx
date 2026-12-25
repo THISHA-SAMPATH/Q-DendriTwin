@@ -1,14 +1,20 @@
 import { registerRenderer, unregisterRenderer } from '@/lib/glProbe'
 import { OrbitControls } from '@react-three/drei'
-import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 
 import { token, RENDER_BUDGET } from '@/design/tokens'
-import { useTheme, type ThemeName } from '@/design/useTheme'
+import { type ThemeName } from '@/design/useTheme'
+import { WELL_THEME } from './ramp'
 
-import { buildGeometry, framing } from './geometry'
-import { presetDirection, type PresetName, type ViewState } from './viewState'
+import { buildGeometry, framing, regionCentroid } from './geometry'
+import {
+  LIGHTING,
+  presetDirection,
+  type PresetName,
+  type ViewState,
+} from './viewState'
 import type { Mesh, MeshRegion } from './schemas'
 
 /**
@@ -200,15 +206,17 @@ function CameraRig({ mesh, preset }: { mesh: Mesh; preset: PresetName }) {
   return null
 }
 
-function Scene({ mesh, frameWidth, frameHeight, theme, view, onSelect }: {
+function Scene({ mesh, frameWidth, frameHeight, theme, view, onSelect, labelRefs }: {
   mesh: Mesh
   frameWidth: number
   frameHeight: number
   theme: ThemeName
   view: ViewState
   onSelect: (index: number | null) => void
+  labelRefs: React.RefObject<(HTMLButtonElement | null)[]>
 }) {
   const centre = useMemo(() => framing(mesh.regions).centre, [mesh.regions])
+  const light = LIGHTING[view.lighting]
 
   return (
     <>
@@ -223,19 +231,22 @@ function Scene({ mesh, frameWidth, frameHeight, theme, view, onSelect }: {
         makeDefault
       />
 
-      {/* Ambient is kept low on purpose. Ambient light adds the same amount to
-          every channel of every face, which is flat white: it lifts the whole
-          surface towards grey and takes the curvature ramp's colour with it.
-          Measured on a real scan, moving ambient 0.55 -> 0.12 and the key
-          1.5 -> 1.55 raised mean saturation across the lit surface from 0.189
-          to 0.229 and cost 22 points of mean luma, with no pixel clipped at
-          either setting. The facets also separate, because shading now comes
-          from the key rather than being filled in. See ADR-0069. */}
-      <ambientLight intensity={0.12} />
-      <directionalLight position={[2, 3, 4]} intensity={1.55} />
+      {/* The arrangement is ADR-0069's, and the values now come from the
+          lighting preset rather than being written here: ambient low, because
+          ambient adds the same amount to every channel of every face and so
+          lifts the surface towards grey, taking the curvature ramp's colour
+          with it. `flat` turns the key and fill off entirely, which is a
+          checking tool -- relief that survives with no directional light is
+          curvature, and relief that vanishes was the lighting. */}
+      <ambientLight intensity={light.ambient} />
+      {light.key > 0 ? (
+        <directionalLight position={[2, 3, 4]} intensity={light.key} />
+      ) : null}
       {/* A dim fill from behind, so the far side of the slab is not pure black
           against a dark background and the silhouette stays readable. */}
-      <directionalLight position={[-2, -1, -3]} intensity={0.3} />
+      {light.fill > 0 ? (
+        <directionalLight position={[-2, -1, -3]} intensity={light.fill} />
+      ) : null}
 
       {view.showFrame ? (
         <FrameOutline
@@ -268,8 +279,82 @@ function Scene({ mesh, frameWidth, frameHeight, theme, view, onSelect }: {
           onSelect={() => onSelect(index)}
         />
       ))}
+
+      {view.showLabels ? (
+        <RegionLabels regions={mesh.regions} refs={labelRefs} />
+      ) : null}
     </>
   )
+}
+
+/**
+ * Places the region labels over the canvas, once per rendered frame.
+ *
+ * Not `drei`'s `<Html>`. That mounts a second React root per label and, under
+ * React 19 here, unmounts it synchronously mid-render -- the container appears
+ * in the DOM with nothing inside it and the console carries "Attempted to
+ * synchronously unmount a root while React was already rendering". Projecting
+ * the point and writing a transform is the smaller thing and has no second
+ * root at all.
+ *
+ * The labels themselves are ordinary DOM, owned by React and rendered outside
+ * the canvas's `aria-hidden` wrapper, so they are reachable from the keyboard.
+ * That matters more here than it looks: OrbitControls is pointer-only, so
+ * before this the regions could only be selected by clicking the geometry.
+ *
+ * Nothing is written through React state. At 60 Hz with the camera moving,
+ * per-frame `setState` would re-render the whole viewport to move a label a
+ * few pixels.
+ */
+function RegionLabels({
+  regions,
+  refs,
+}: {
+  regions: MeshRegion[]
+  refs: React.RefObject<(HTMLButtonElement | null)[]>
+}) {
+  const camera = useThree((state) => state.camera)
+  const size = useThree((state) => state.size)
+  const invalidate = useThree((state) => state.invalidate)
+
+  const centroids = useMemo(() => regions.map(regionCentroid), [regions])
+  const point = useMemo(() => new THREE.Vector3(), [])
+
+  const place = useCallback(() => {
+    centroids.forEach((centroid, index) => {
+      const element = refs.current?.[index]
+      if (!element) return
+
+      point.set(centroid[0], centroid[1], centroid[2]).project(camera)
+
+      /*
+       * `project` returns normalised device coordinates. A point behind the
+       * camera comes back with z past 1 and x/y mirrored, which would park a
+       * label on the wrong side of the screen naming a region nobody can see.
+       */
+      const behind = point.z > 1
+      const x = (point.x * 0.5 + 0.5) * size.width
+      const y = (-point.y * 0.5 + 0.5) * size.height
+
+      element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`
+      element.style.opacity = behind ? '0' : '1'
+      element.style.pointerEvents = behind ? 'none' : 'auto'
+    })
+  }, [camera, centroids, point, refs, size.height, size.width])
+
+  useFrame(place)
+
+  /*
+   * The canvas renders on demand, so turning the labels on does not by itself
+   * produce a frame: without this they would sit at their initial position
+   * until the reader happened to move the camera.
+   */
+  useEffect(() => {
+    place()
+    invalidate()
+  }, [place, invalidate])
+
+  return null
 }
 
 export function TwinViewer({
@@ -293,10 +378,22 @@ export function TwinViewer({
   //: unmounts, so the entry has to go with it or a disposed viewport reads
   //: as a live one holding zero geometries.
   useEffect(() => () => unregisterRenderer('twin'), [])
-  const theme = useTheme()
+
+  /*
+   * The geometry's colours no longer follow the page theme, because the well
+   * this canvas sits in is dark under every theme (ADR-0076). The dark ramp is
+   * the one ADR-0069 measured against this exact surface, and the curvature
+   * legend below reads the same constant, so the two cannot drift apart --
+   * which was the failure mode ADR-0069 was written about.
+   */
+  const theme: ThemeName = WELL_THEME
+
+  //: One slot per region. `RegionLabels` writes transforms into these every
+  //: frame; React owns the elements, the projector only moves them.
+  const labelRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   return (
-    <figure className="relative m-0 h-full min-h-56 w-full overflow-hidden rounded-sm border border-grid bg-plane">
+    <figure className="relative m-0 h-full min-h-56 w-full overflow-hidden rounded-sm border border-well-border bg-well">
       {/* The canvas is hidden from assistive technology and the figcaption
           below describes it instead. A WebGL canvas announces as an empty
           graphic otherwise, and an aria-label long enough to be useful here
@@ -344,9 +441,46 @@ export function TwinViewer({
             theme={theme}
             view={view}
             onSelect={onSelect}
+            labelRefs={labelRefs}
           />
         </Canvas>
       </div>
+
+      {/* Outside the canvas's `aria-hidden` wrapper on purpose: these are the
+          only in-scene thing a keyboard or a screen reader can reach, and each
+          one selects the region it names.
+
+          A label carries exactly two things -- which region this is, and its
+          area **in pixels**. Nothing else about a region can be stated without
+          inventing it. There is no physical calibration (BUSI ships pixels,
+          not millimetres), so an area in mm² would need a pixel spacing nobody
+          recorded; and there is no depth to report, because the whole third
+          dimension is the extrusion's (ADR-0029). */}
+      {view.showLabels ? (
+        <div className="pointer-events-none absolute inset-0 z-10">
+          {mesh.regions.map((region, index) => (
+            <button
+              key={`label-${region.areaPx}-${index}`}
+              ref={(element) => {
+                labelRefs.current[index] = element
+              }}
+              type="button"
+              aria-pressed={view.selected === index}
+              onClick={() => onSelect(index)}
+              //: Hidden until the first projection puts it somewhere real,
+              //: so no label flashes at the top-left corner on the way in.
+              style={{ opacity: 0 }}
+              className={`qdt-num absolute top-0 left-0 rounded-xs border px-1.5 py-0.5 text-[10px] whitespace-nowrap transition-colors ${
+                view.selected === index
+                  ? 'border-accent bg-surface-1 text-accent'
+                  : 'border-hairline bg-surface-1/90 text-ink-2 hover:text-accent'
+              }`}
+            >
+              {`Region ${index + 1} · ${Math.round(region.areaPx).toLocaleString('en-GB')} px²`}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <figcaption className="sr-only">{description}</figcaption>
 

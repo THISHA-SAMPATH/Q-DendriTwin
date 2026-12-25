@@ -40,7 +40,7 @@ async function tabUntil(
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize(VIEWPORT)
-  await page.goto('/')
+  await page.goto('/command')
   //: Let the layout settle: the hook attaches tabindex only once the element
   //: has measured itself as overflowing.
   await expect(page.getByRole('heading', { name: 'Security' })).toBeVisible()

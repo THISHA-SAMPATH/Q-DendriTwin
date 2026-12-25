@@ -80,8 +80,29 @@
   --qdt-seq-550:      #1b64be;
   --qdt-seq-700:      #0e3d7e;
 
+  /* ---- The well: the plate imagery is set into -------------------------
+     Dark in EVERY theme, deliberately. Dark is the correct viewing condition
+     for B-mode ultrasound, and that did not stop being true when the chrome
+     became paper (ADR-0076). What changed in ADR-0076 is everything a reader
+     reads; what did not change is anything a reader looks AT -- the scan, the
+     predicted mask, the geometry, the molecules and the curvature legend that
+     has to agree with the geometry's colours.
+
+     This is also why the twin's ramp no longer follows the page theme. The
+     well is dark under both, so the geometry is always drawn with the dark
+     ramp ADR-0069 measured, and the legend beside it matches.
+     --------------------------------------------------------------------- */
+  --qdt-well:        #0a1113;
+  --qdt-well-ink:    #e8f1f3;  /* 16.61:1 on the well */
+  --qdt-well-ink-2:  #94a8ad;  /*  7.12:1 */
+  --qdt-well-border: rgba(232, 241, 243, 0.14);
+
   /* ---- Typography -------------------------------------------------------- */
   --qdt-font-ui:   "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The overview page's display face, carried into the instrument's panel
+     headings so the two surfaces read as one project. Headings only: it is a
+     reading face, and nothing in a data table or a control is set in it. */
+  --qdt-font-display: Newsreader, Georgia, "Times New Roman", serif;
   --qdt-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Consolas", monospace;
 
   /* ---- Spacing: 4px base -------------------------------------------------- */
@@ -95,43 +116,58 @@
   --qdt-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ---- Light: the printable report surface --------------------------------- */
+/* ---- Paper: the default reading surface ---------------------------------
+   Converted from the former "light report" theme in ADR-0076. It is the
+   instrument on the same paper as the overview page, so the two surfaces of
+   the project belong to one another.
+
+   Every ratio below was recomputed against THIS theme's worst surface, which
+   is --qdt-surface-3 (#dfdace), not against white. Five tokens that cleared
+   4.5:1 on white did not clear it here -- accent-hover, warning, serious,
+   critical and ink-3 all landed between 3.66 and 3.89 -- and each was walked
+   down in lightness at its own hue until it passed. Tuning a palette for
+   white and then warming the paper underneath it is exactly how a theme ends
+   up failing quietly.
+
+   The categorical series palette was re-validated against #f4f1ea with the
+   dataviz validator: no check fails, and the same 4 slots sit below 3:1 as on
+   white, which triggers the documented relief rule the chart components
+   already satisfy with direct labels and a table view.
+   ------------------------------------------------------------------------- */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --qdt-plane:        #f6f8f8;
-  --qdt-surface-1:    #ffffff;
-  --qdt-surface-2:    #f1f5f5;
-  --qdt-surface-3:    #e7eded;
+  /* Surfaces stay ~1.08-1.11:1 apart, the same discipline as the dark theme:
+     elevation is carried by hairline rings, not by luminance. */
+  --qdt-plane:        #ece8df;  /* page plane, behind panels                 */
+  --qdt-surface-1:    #f4f1ea;  /* panel surface, and the chart surface      */
+  --qdt-surface-2:    #e9e5db;  /* raised: inputs, table header, tooltip     */
+  --qdt-surface-3:    #dfdace;  /* hover / pressed -- the worst surface      */
 
-  --qdt-border:       rgba(12, 23, 25, 0.10);
-  --qdt-border-str:   rgba(12, 23, 25, 0.18);
+  --qdt-border:       rgba(12, 23, 25, 0.12);
+  --qdt-border-str:   rgba(12, 23, 25, 0.22);
 
-  --qdt-ink-1:        #0c1719;  /* 18.23:1 on white */
-  --qdt-ink-2:        #374b50;  /*  9.19:1 */
-  --qdt-ink-3:        #5a6d73;  /*  4.57:1 on surface-3, the worst case */
-  --qdt-ink-inverse:  #ffffff;
+  /* Ink. Worst-surface ratio quoted, which is the one that matters. */
+  --qdt-ink-1:        #0c1719;  /* 13.07:1 */
+  --qdt-ink-2:        #44585d;  /*  5.38:1 */
+  --qdt-ink-3:        #506166;  /*  4.64:1 -- was #5a6d73 at 3.89:1 */
+  --qdt-ink-inverse:  #f4f1ea;
 
-  --qdt-accent:       #0f4c5c;  /*  9.51:1 — the brand colour itself */
-  --qdt-accent-hover: #17788f;  /*  5.10:1 */
-  --qdt-accent-muted: #1e90aa;
+  --qdt-accent:       #0f4c5c;  /*  6.82:1 -- the brand colour itself */
+  --qdt-accent-hover: #14667a;  /*  4.69:1 -- was #17788f at 3.66:1 */
+  --qdt-accent-muted: #1e90aa;  /* fills and rings only, never type */
   --qdt-accent-wash:  rgba(15, 76, 92, 0.08);
 
-  /* The status colours, which this theme never declared. Without them it
-     inherited the dark theme's -- amber tuned for a near-black panel, sitting
-     on white at 1.82:1. Each is the dark theme's hue and saturation walked
-     down in lightness until it clears 4.5:1 on the worst surface it lands on,
-     which for all four is its own wash. The light `good` value was already
-     implied by the wash below it. */
-  --qdt-good:         #006c10;  /*  5.63:1 */
-  --qdt-warning:      #8d6202;  /*  4.58:1 */
-  --qdt-serious:      #b7450f;  /*  4.57:1 */
-  --qdt-critical:     #cd2526;  /*  4.58:1 */
+  /* Status, each re-walked at its own hue against #dfdace. */
+  --qdt-good:         #006c10;  /*  4.78:1 */
+  --qdt-warning:      #7d5702;  /*  4.65:1 -- was #8d6202 at 3.88:1 */
+  --qdt-serious:      #a23d0d;  /*  4.69:1 -- was #b7450f at 3.89:1 */
+  --qdt-critical:     #b72122;  /*  4.63:1 -- was #cd2526 at 3.87:1 */
 
   --qdt-good-wash:    rgba(0, 108, 16, 0.10);
-  --qdt-warning-wash: rgba(251, 179, 21, 0.16);
-  --qdt-serious-wash: rgba(241, 138, 89, 0.16);
-  --qdt-critical-wash:rgba(220, 60, 61, 0.10);
+  --qdt-warning-wash: rgba(125, 87, 2, 0.12);
+  --qdt-serious-wash: rgba(162, 61, 13, 0.12);
+  --qdt-critical-wash:rgba(183, 33, 34, 0.10);
 
   --qdt-series-1:     #257de0;
   --qdt-series-2:     #f47230;
@@ -142,8 +178,8 @@
   --qdt-series-7:     #6a4ce2;
   --qdt-series-8:     #ec4647;
 
-  --qdt-grid:         #e7e7e7;
-  --qdt-axis:         #c2c2c2;
+  --qdt-grid:         #ddd8cc;
+  --qdt-axis:         #b3ac9c;
 }
 
 /* Tailwind v4 theme bridge: tokens become utility classes. */
@@ -164,6 +200,10 @@
   --color-warning:     var(--qdt-warning);
   --color-serious:     var(--qdt-serious);
   --color-critical:    var(--qdt-critical);
+  --color-well:        var(--qdt-well);
+  --color-well-ink:    var(--qdt-well-ink);
+  --color-well-ink-2:  var(--qdt-well-ink-2);
+  --color-well-border: var(--qdt-well-border);
   --color-hairline:    var(--qdt-border);
   --color-hairline-strong: var(--qdt-border-str);
 
@@ -200,12 +240,30 @@ body {
 }
 
 /* Panel labels: the only place all-caps is allowed. */
+/* Labels: the body face, a step smaller, sentence case, untracked.
+   Until ADR-0076 this was tracked capitals, in 64 places. Tracked capitals
+   read slower than sentence case at small sizes and are the commonest piece
+   of template chrome in a generated interface -- and the overview page this
+   instrument now shares a surface with does not use them anywhere. The source
+   strings were already sentence case, so this is a stylesheet change rather
+   than 64 edits. */
 .qdt-label {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--qdt-ink-2);
+}
+
+/* The panel's own name, in the display face the overview page uses. Headings
+   only -- nothing in a table, a control or a figure is set in a serif. */
+.qdt-panel-title {
+  font-family: var(--qdt-font-display);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--qdt-ink-1);
 }
 
 :focus-visible {
@@ -330,6 +388,12 @@ textarea:disabled {
     --qdt-ink-1: #0c1719;
     --qdt-ink-2: #374b50;
     --qdt-border: rgba(12, 23, 25, 0.25);
+
+    /* The well is NOT whitened here. A canvas has already rasterised its
+       colours by the time this block applies, so a white plate under
+       geometry drawn with the dark ramp would print bright teal on white.
+       The well prints as what it is: a figure, like a photograph in a paper.
+       Ink-heavy, and legible. */
   }
 
   .qdt-no-print { display: none !important; }

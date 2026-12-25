@@ -55,7 +55,7 @@ for (const size of SIZES) {
     page,
   }) => {
     await page.setViewportSize(size)
-    await page.goto('/')
+    await page.goto('/command')
     await page.locator(CHOOSER).waitFor({ state: 'attached' })
     await page.locator(CHOOSER).setInputFiles(LOCALISES)
 
@@ -78,7 +78,7 @@ for (const size of SIZES) {
 
 test('every module panel is reachable once a report exists', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
+  await page.goto('/command')
   await page.locator(CHOOSER).waitFor({ state: 'attached' })
   await page.locator(CHOOSER).setInputFiles(LOCALISES)
   await expect(page.getByText(/analysed and reconstructed/i)).toBeVisible()

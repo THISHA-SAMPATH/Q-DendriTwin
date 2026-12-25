@@ -140,13 +140,22 @@ because memory, not network, is the scarce resource here.
 
 | Route | Content |
 |---|---|
-| `/` | Command centre |
+| `/` | Overview page |
+| `/command` | Command centre, lazily loaded |
 | `/design` | Design reference, lazily loaded |
 | `*` | Redirect to `/` |
 
+The overview page explains the project to a reader who has not opened it, on a
+paper surface of its own (ADR-0075). The instrument keeps the Clinical
+Instrument direction: dark is the correct viewing condition for medical
+imagery, and the two surfaces differ because they do different jobs.
+
+The Command Centre is lazily loaded, which took the entry bundle from 557.66 kB
+to 328.34 kB. Three.js and ECharts belong to the instrument, and a reader of the
+overview page should not download them to read it.
+
 `/design` is the only route that renders numeric values before the backend
-exists, every one of them explicitly synthetic and labelled. It is lazily loaded
-so it costs the operational route nothing.
+exists, every one of them explicitly synthetic and labelled.
 
 ---
 

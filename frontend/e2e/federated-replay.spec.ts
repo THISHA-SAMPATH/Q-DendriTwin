@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test'
  */
 
 async function openReplay(page: import('@playwright/test').Page) {
-  await page.goto('/')
+  await page.goto('/command')
   const replay = page.getByRole('region', { name: /federated run replay/i })
   await expect(replay).toBeVisible({ timeout: 30_000 })
   const federated = page.getByRole('region', { name: /federated aggregation/i })
@@ -172,7 +172,7 @@ test.describe('the abort sweep', () => {
     page: import('@playwright/test').Page,
     attack: string,
   ) {
-    await page.goto('/')
+    await page.goto('/command')
     const security = page.getByRole('region', { name: /^security/i })
     await expect(security).toBeVisible({ timeout: 30_000 })
     await security.getByLabel(/eavesdropper/i).selectOption(attack)

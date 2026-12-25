@@ -11,7 +11,7 @@ import { useScrollable } from '@/lib/useScrollable'
  * instrument interfaces read. See docs/DESIGN_SYSTEM.md.
  */
 export interface PanelProps {
-  /** Shown in the header, in the all-caps label treatment. */
+  /** Shown in the header, in the display face. */
   label: string
   /** Optional short clarifier beside the label. */
   hint?: string
@@ -59,7 +59,7 @@ export function Panel({
       >
         <div className="flex min-w-0 items-baseline gap-2">
           {/* The label never truncates; the hint is the first thing to go. */}
-          <h2 className="qdt-label shrink-0">{label}</h2>
+          <h2 className="qdt-panel-title shrink-0">{label}</h2>
           {hint ? (
             <span className="hidden truncate text-[11px] text-ink-3 sm:inline">
               {hint}

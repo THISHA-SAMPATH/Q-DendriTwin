@@ -74,7 +74,7 @@ export function DesignReference() {
               </p>
             </div>
             <Link
-              to="/"
+              to="/command"
               className={buttonVariants({ variant: 'secondary', size: 'sm' })}
             >
               Back to command centre
@@ -203,7 +203,7 @@ export function DesignReference() {
               <p className="text-sm">Body 14 — the interface default</p>
               <p className="text-[13px]">Dense 13 — tables and controls</p>
               <p className="text-[12px] text-ink-2">Secondary 12</p>
-              <p className="qdt-label">Label 11 — all caps, panels only</p>
+              <p className="qdt-label">Label 11 — sentence case, untracked</p>
               <p className="qdt-num text-base">
                 0123456789 — tabular figures, so telemetry digits never jitter
               </p>

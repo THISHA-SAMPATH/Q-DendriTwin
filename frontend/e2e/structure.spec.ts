@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test'
  */
 
 async function openStructure(page: import('@playwright/test').Page) {
-  await page.goto('/')
+  await page.goto('/command')
   const pharmacology = page.getByRole('region', { name: /pharmacology|screening/i })
   const first = pharmacology.getByRole('button', { name: /^BACE_\d+$/ }).first()
   await expect(first).toBeVisible({ timeout: 30_000 })
@@ -120,5 +120,87 @@ test.describe('the molecular structure viewer', () => {
   test('the canvas stays out of the accessibility tree', async ({ page }) => {
     const { structure } = await openStructure(page)
     await expect(structure.locator('canvas[aria-label]')).toHaveCount(0)
+  })
+})
+
+test.describe('comparing two candidates', () => {
+  /**
+   * The comparison exists to answer a question the ranking raises and cannot
+   * settle: what are these two molecules, and did the model order them the way
+   * the assay did. These tests guard the parts that make it evidence rather
+   * than decoration -- the ordering verdict, and the sentence saying the
+   * conformers are not aligned to one another.
+   */
+  async function openComparison(page: import('@playwright/test').Page) {
+    const { structure, cid, pharmacology } = await openStructure(page)
+
+    await structure.getByRole('button', { name: /compare/i }).click()
+    //: The hint has to appear, because the next click is the one that chooses
+    //: and the table is some way above this section.
+    await expect(structure.getByText(/choose a second compound/i)).toBeVisible()
+
+    const other = pharmacology
+      .getByRole('button', { name: /^BACE_\d+$/ })
+      .filter({ hasNotText: cid })
+      .nth(1)
+    const otherCid = (await other.textContent())?.trim() ?? ''
+    await other.click()
+
+    const comparison = page.getByRole('region', { name: /comparison of/i })
+    await expect(comparison).toBeVisible({ timeout: 30_000 })
+    await expect(comparison.getByText(/computed descriptors/i)).toBeVisible({
+      timeout: 30_000,
+    })
+    return { comparison, cid, otherCid }
+  }
+
+  test('draws both molecules, each in its own viewport', async ({ page }) => {
+    const { comparison } = await openComparison(page)
+    await expect(comparison.locator('canvas')).toHaveCount(2)
+  })
+
+  test('states how the model ordered the pair against the assay', async ({ page }) => {
+    //: Two rank numbers in a table do not tell a reader whether the model got
+    //: the pair right. This sentence does, and it is the point of the view.
+    const { comparison } = await openComparison(page)
+    await expect(
+      comparison.getByText(/the model put .+ at rank \d+ and .+ at rank \d+/i),
+    ).toBeVisible()
+    await expect(comparison.getByText(/the assay calls them/i)).toBeVisible()
+  })
+
+  test('never claims the two drawings are aligned to each other', async ({ page }) => {
+    /*
+     * Two conformers embedded independently from their own SMILES share no
+     * frame of reference. Side by side is exactly the arrangement that invites
+     * a reader to compare shapes, so the refusal has to be on screen.
+     */
+    const { comparison } = await openComparison(page)
+    await expect(
+      comparison.getByText(/share no frame of reference and are not aligned/i),
+    ).toBeVisible()
+    await expect(
+      comparison.getByText(/not a difference in potency, selectivity or safety/i),
+    ).toBeVisible()
+  })
+
+  test('marks the difference column as computed here, not sent by the API', async ({
+    page,
+  }) => {
+    //: Every other number in this panel carries a provenance badge. This one
+    //: cannot, so it has to say why rather than pass as one.
+    const { comparison } = await openComparison(page)
+    await expect(
+      comparison.getByText(/computed in this browser as the right value minus the left/i),
+    ).toBeVisible()
+  })
+
+  test('closing the comparison leaves the single structure standing', async ({ page }) => {
+    const { comparison, cid } = await openComparison(page)
+    await comparison.getByRole('button', { name: /close/i }).click()
+    await expect(comparison).toBeHidden()
+    await expect(
+      page.getByRole('region', { name: new RegExp(`Structure of ${cid}`, 'i') }),
+    ).toBeVisible()
   })
 })

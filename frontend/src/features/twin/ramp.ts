@@ -56,6 +56,16 @@ export function mix(from: Rgb, to: Rgb, t: number): Rgb {
 }
 
 /** Low end of the ramp: a smooth margin. */
+/**
+ * The theme the viewports are drawn for.
+ *
+ * Not the page theme. Since ADR-0076 the chrome can be paper while the plate
+ * imagery is set into stays dark, and these ramps are tuned for that plate.
+ * Everything that draws into a well, or draws a key to what is in one, reads
+ * this rather than `useTheme()`.
+ */
+export const WELL_THEME: ThemeName = 'dark'
+
 export function smoothColour(theme: ThemeName = 'dark'): Rgb {
   const accent = parseHex(token('--qdt-accent'))
   return theme === 'light'

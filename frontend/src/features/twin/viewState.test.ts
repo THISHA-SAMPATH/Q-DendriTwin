@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CAMERA_PRESETS,
   DEFAULT_PRESET,
+  LIGHTING,
   INITIAL_VIEW,
   OPACITY,
   clampOpacity,
@@ -150,5 +151,64 @@ describe('presetDirection never returns undefined', () => {
 
   it('falls back for an empty string too', () => {
     expect(presetDirection('')).toEqual(CAMERA_PRESETS[DEFAULT_PRESET].direction)
+  })
+})
+
+describe('labels and lighting', () => {
+  it('starts with labels off and the measured lighting', () => {
+    // Labels draw on top of the geometry whatever their depth, so with
+    // several regions they would be the first thing a reader sees. The
+    // reader asks for them.
+    expect(INITIAL_VIEW.showLabels).toBe(false)
+    expect(INITIAL_VIEW.lighting).toBe('key')
+  })
+
+  it('turns labels on and off', () => {
+    const on = viewReducer(INITIAL_VIEW, { type: 'labels', on: true })
+    expect(on.showLabels).toBe(true)
+    expect(viewReducer(on, { type: 'labels', on: false }).showLabels).toBe(false)
+  })
+
+  it('switches lighting without disturbing anything else', () => {
+    const selected = viewReducer(INITIAL_VIEW, { type: 'select', index: 2 })
+    const flat = viewReducer(selected, { type: 'lighting', name: 'flat' })
+    expect(flat.lighting).toBe('flat')
+    expect(flat.selected).toBe(2)
+  })
+
+  it('resets both, like every other view setting', () => {
+    const changed = viewReducer(
+      viewReducer(INITIAL_VIEW, { type: 'labels', on: true }),
+      { type: 'lighting', name: 'flat' },
+    )
+    const reset = viewReducer(changed, { type: 'reset' })
+    expect(reset.showLabels).toBe(false)
+    expect(reset.lighting).toBe('key')
+  })
+
+  it('flat lighting has no directional light at all', () => {
+    /*
+     * The whole point of the preset. If the key or the fill survived, relief
+     * would still be partly shading and the check would prove nothing.
+     */
+    expect(LIGHTING.flat.key).toBe(0)
+    expect(LIGHTING.flat.fill).toBe(0)
+    expect(LIGHTING.flat.ambient).toBeGreaterThan(0)
+  })
+
+  it('keeps the measured key-light values from ADR-0069', () => {
+    //: These are a measurement, not a preference: ambient 0.55 -> 0.12 with
+    //: the key at 1.55 moved mean saturation 0.189 -> 0.229.
+    expect(LIGHTING.key.ambient).toBeCloseTo(0.12, 6)
+    expect(LIGHTING.key.key).toBeCloseTo(1.55, 6)
+  })
+
+  it('offers no preset that exaggerates relief', () => {
+    /*
+     * A raking light makes an extrusion look deeper than it is, and the third
+     * dimension here was invented by the extrusion (ADR-0029). Guarded as a
+     * test because it is the kind of thing added later as a nicety.
+     */
+    expect(Object.keys(LIGHTING).sort()).toEqual(['flat', 'key'])
   })
 })

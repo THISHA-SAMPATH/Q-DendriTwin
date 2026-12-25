@@ -10,7 +10,7 @@
  */
 
 import { ViewportBoundary } from '@/components/ViewportBoundary'
-import { Pause, Play, X } from 'lucide-react'
+import { Columns2, Pause, Play, X } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
 import { QuantityValue } from '@/components/provenance/QuantityValue'
@@ -19,7 +19,13 @@ import { Problem } from '@/components/ui/Problem'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { Skeleton } from '@/components/ui/Skeleton'
 
-import { elementCounts, elementStyle, isKnownElement, neighbours } from './molecule'
+import {
+  descriptorLabel,
+  elementCounts,
+  elementStyle,
+  isKnownElement,
+  neighbours,
+} from './molecule'
 import { useMolecule } from './queries'
 import type { Molecule } from './schemas'
 
@@ -36,16 +42,6 @@ const BOND_NAMES: Record<number, string> = {
   4: 'aromatic',
 }
 
-/** Readable labels; the API's keys are snake_case and mean nothing on screen. */
-const DESCRIPTOR_LABELS: Record<string, string> = {
-  molecular_weight: 'Molecular weight',
-  clogp: 'cLogP',
-  tpsa: 'Polar surface area',
-  h_donors: 'H-bond donors',
-  h_acceptors: 'H-bond acceptors',
-  rotatable_bonds: 'Rotatable bonds',
-}
-
 function describe(molecule: Molecule): string {
   const counts = elementCounts(molecule.elements)
     .map(([symbol, n]) => `${n} ${symbol}`)
@@ -60,9 +56,14 @@ function describe(molecule: Molecule): string {
 
 export function StructureView({
   cid,
+  picking,
+  onCompare,
   onClear,
 }: {
   cid: string
+  /** True while the reader is choosing the second compound of a pair. */
+  picking: boolean
+  onCompare: () => void
   onClear: () => void
 }) {
   const structure = useMolecule(cid)
@@ -86,12 +87,43 @@ export function StructureView({
             {spinning ? <Pause aria-hidden size={13} /> : <Play aria-hidden size={13} />}
             {spinning ? 'Stop' : 'Rotate'}
           </Button>
+          {/* Compare lives here rather than on every table row. A control
+              per row would add 25 more tab stops to a table that just had a
+              skip link added for having too many, and comparing is something
+              a reader decides *after* opening one structure, not before. */}
+          <Button
+            size="sm"
+            variant={picking ? 'secondary' : 'ghost'}
+            aria-pressed={picking}
+            onClick={onCompare}
+            title={
+              picking
+                ? 'Stop choosing a second compound'
+                : 'Compare this compound with another'
+            }
+          >
+            <Columns2 aria-hidden size={13} />
+            {picking ? 'Choosing…' : 'Compare'}
+          </Button>
           <Button size="sm" variant="ghost" onClick={onClear} title="Close the structure">
             <X aria-hidden size={13} />
             Close
           </Button>
         </div>
       </div>
+
+      {/* Said in the panel, not only in the button's label: a reader who
+          pressed Compare needs to know the next click is the one that
+          chooses, and the table is some distance above this section. */}
+      {picking ? (
+        <p
+          className="m-0 rounded-sm border border-accent/40 bg-surface-2 px-2 py-1.5 text-[11px] leading-relaxed text-ink-2"
+          role="status"
+        >
+          Choose a second compound from the ranked candidates above to compare
+          it with <span className="font-mono text-ink-1">{cid}</span>.
+        </p>
+      ) : null}
 
       {structure.isPending ? <Skeleton className="h-56" /> : null}
 
@@ -152,7 +184,7 @@ export function StructureView({
   )
 }
 
-function Composition({ molecule }: { molecule: Molecule }) {
+export function Composition({ molecule }: { molecule: Molecule }) {
   const counts = elementCounts(molecule.elements)
   const unknown = counts.filter(([symbol]) => !isKnownElement(symbol))
 
@@ -184,7 +216,7 @@ function Composition({ molecule }: { molecule: Molecule }) {
   )
 }
 
-function AtomDetail({ molecule, index }: { molecule: Molecule; index: number }) {
+export function AtomDetail({ molecule, index }: { molecule: Molecule; index: number }) {
   const symbol = molecule.elements[index]
   const position = molecule.positions[index]
   if (symbol === undefined || position === undefined) return null
@@ -227,7 +259,7 @@ function Descriptors({ molecule }: { molecule: Molecule }) {
         {entries.map(([name, quantity]) => (
           <div key={name} className="flex flex-col gap-0.5">
             <dt className="m-0 text-[10px] text-ink-3">
-              {DESCRIPTOR_LABELS[name] ?? name}
+              {descriptorLabel(name)}
             </dt>
             <dd className="m-0">
               <QuantityValue quantity={quantity} digits={2} size="sm" showInterval={false} />

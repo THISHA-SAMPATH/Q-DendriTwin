@@ -49,11 +49,14 @@ function Verdict({ label }: { label: number | null | undefined }) {
 export function RankingTable({
   screening,
   selected,
+  compared = null,
   onSelect,
 }: {
   screening: Screening
   /** The compound whose structure is open, if any. */
   selected: string | null
+  /** The other half of an open comparison, if there is one. */
+  compared?: string | null
   onSelect: (cid: string) => void
 }) {
   const table = useScrollable<HTMLDivElement>('Ranked candidates table')
@@ -154,7 +157,13 @@ export function RankingTable({
                 <td className="px-1 py-1" title={compound.smiles}>
                   <StructureButton
                     cid={compound.sourceId}
-                    active={selected === compound.sourceId}
+                    /* Both halves of a comparison read as selected: the pair
+                       is the selection, and showing only one of them would
+                       make the other look unrelated to what is on screen. */
+                    active={
+                      selected === compound.sourceId ||
+                      compared === compound.sourceId
+                    }
                     onSelect={() => onSelect(compound.sourceId)}
                   />
                 </td>

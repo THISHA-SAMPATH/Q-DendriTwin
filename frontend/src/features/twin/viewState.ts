@@ -80,6 +80,35 @@ export function presetDirection(name: string): readonly [number, number, number]
 /** Bounds for the surface opacity control. */
 export const OPACITY = { min: 0.15, max: 1, step: 0.05, default: 1 } as const
 
+/**
+ * The two ways the surface may be lit.
+ *
+ * `key` is ADR-0069's measured arrangement. `flat` is a checking tool rather
+ * than a prettier picture: with no directional light there is no shading, so
+ * every bit of relief a reader thought they saw either survives as a change
+ * in the ramp's colour -- in which case it is curvature, which is data -- or
+ * disappears, in which case it was the lighting.
+ *
+ * There is deliberately no raking or grazing preset. A low-angle key makes
+ * relief look deeper than it is, and this geometry is an illustrative
+ * extrusion of a 2D mask (ADR-0029): a control whose purpose is to exaggerate
+ * the dimension that was invented is the one control this viewer should not
+ * have.
+ */
+export type LightingName = 'key' | 'flat'
+
+export const LIGHTING: Record<
+  LightingName,
+  { label: string; ambient: number; key: number; fill: number }
+> = {
+  //: The measured values. Moving ambient 0.55 -> 0.12 with the key at 1.55
+  //: raised mean saturation across the lit surface from 0.189 to 0.229.
+  key: { label: 'Key light', ambient: 0.12, key: 1.55, fill: 0.3 },
+  //: Ambient only. Ambient adds the same amount to every channel of every
+  //: face, so the surface reads as flat colour and the ramp stands alone.
+  flat: { label: 'Flat', ambient: 1, key: 0, fill: 0 },
+}
+
 export interface ViewState {
   preset: PresetName
   wireframe: boolean
@@ -94,6 +123,20 @@ export interface ViewState {
   showSource: boolean
   /** Index of the selected region, or null. */
   selected: number | null
+  /**
+   * Labels anchored to each region in the scene.
+   *
+   * Off by default. A label is drawn on top of the geometry whatever its
+   * depth, so with several regions the labels are the first thing a reader
+   * sees and the shape is the second. The reader asks for them.
+   */
+  showLabels: boolean
+  /**
+   * How the surface is lit. `key` is the measured default (ADR-0069); `flat`
+   * removes directional light entirely, so what is left is the curvature
+   * ramp's own colour with no shading on it.
+   */
+  lighting: LightingName
 }
 
 export const INITIAL_VIEW: ViewState = {
@@ -103,6 +146,8 @@ export const INITIAL_VIEW: ViewState = {
   showFrame: true,
   showSource: true,
   selected: null,
+  showLabels: false,
+  lighting: 'key',
 }
 
 export type ViewAction =
@@ -112,6 +157,8 @@ export type ViewAction =
   | { type: 'frame'; on: boolean }
   | { type: 'source'; on: boolean }
   | { type: 'select'; index: number | null }
+  | { type: 'labels'; on: boolean }
+  | { type: 'lighting'; name: LightingName }
   | { type: 'reset' }
 
 /**
@@ -136,6 +183,10 @@ export function viewReducer(state: ViewState, action: ViewAction): ViewState {
       return { ...state, showSource: action.on }
     case 'select':
       return { ...state, selected: action.index }
+    case 'labels':
+      return { ...state, showLabels: action.on }
+    case 'lighting':
+      return { ...state, lighting: action.name }
     case 'reset':
       return INITIAL_VIEW
   }

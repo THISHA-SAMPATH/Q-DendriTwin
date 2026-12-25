@@ -36,7 +36,7 @@ export function SourceFrame({
         Source frame
       </figcaption>
 
-      <div className="relative overflow-hidden rounded-sm border border-hairline bg-black">
+      <div className="relative overflow-hidden rounded-sm border border-well-border bg-well">
         <img
           src={sourceUrl}
           alt="The ultrasound frame this reconstruction was built from."

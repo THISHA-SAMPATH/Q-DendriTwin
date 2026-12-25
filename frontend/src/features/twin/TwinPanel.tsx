@@ -272,7 +272,7 @@ export function TwinPanel() {
                 <figcaption className="qdt-label text-[10px] text-ink-3">
                   The frame nothing was found in
                 </figcaption>
-                <div className="overflow-hidden rounded-sm border border-hairline bg-black">
+                <div className="overflow-hidden rounded-sm border border-well-border bg-well">
                   <img
                     src={sourceUrl}
                     alt="The ultrasound frame the segmenter returned an empty mask for. No lesion outline is drawn on it, because none was produced."
