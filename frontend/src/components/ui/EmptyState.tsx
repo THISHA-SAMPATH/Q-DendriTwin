@@ -5,10 +5,11 @@ import { cn } from '@/lib/utils'
 /**
  * The honest default for every panel.
  *
- * Until the backend exists (Milestone 2), every operational panel renders this
- * rather than placeholder figures. A dashboard that shows invented numbers is
- * indistinguishable from one that works, which is exactly the failure mode
- * CLAUDE.md §4 and the project's integrity rules forbid.
+ * A panel with nothing to show renders this rather than placeholder figures.
+ * A dashboard that shows invented numbers is indistinguishable from one that
+ * works, which is exactly the failure mode CLAUDE.md §4 and the project's
+ * integrity rules forbid. (Written before the backend existed, when every
+ * panel showed it; the rule outlived the circumstance.)
  */
 export interface EmptyStateProps {
   icon?: ComponentType<{ className?: string }>
@@ -40,10 +41,16 @@ export function EmptyState({
         <Icon className="h-5 w-5 text-ink-3" aria-hidden="true" />
       ) : null}
 
-      <p className="text-[13px] font-medium text-ink-2">{title}</p>
+      {/* `text-balance` on the title and `text-pretty` on the body: both are
+          centred, and centred text is where ragged line lengths and a
+          one-word last line show most. Neither changes the measure or the
+          layout; they only choose better break points. */}
+      <p className="text-[13px] font-medium text-balance text-ink-2">{title}</p>
 
       {body ? (
-        <p className="max-w-[46ch] text-[12px] leading-relaxed text-ink-3">{body}</p>
+        <p className="max-w-[46ch] text-[12px] leading-relaxed text-pretty text-ink-3">
+          {body}
+        </p>
       ) : null}
 
       {pending ? (

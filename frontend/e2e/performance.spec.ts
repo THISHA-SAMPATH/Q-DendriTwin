@@ -103,13 +103,57 @@ test.describe('the twin viewport', () => {
     }
   })
 
+  test('the molecular viewport stays inside the same triangle budget', async ({
+    page,
+  }) => {
+    /*
+     * The twin has had a budget and a test since Module 4; the molecular
+     * viewport had neither, and a comment in MoleculeViewer.tsx asserted it
+     * stayed inside the same 8,000 that the twin works to. It did not:
+     * BACE_45's 40 heavy atoms and 44 bonds drew 15,488 triangles at 16x12
+     * spheres with capped cylinders. At 12x8 and open-ended it draws 7,248,
+     * measured through the same registry the twin's test reads. ADR-0070.
+     */
+    await page.goto('/')
+    const pharmacology = page.getByRole('region', { name: /pharmacology|screening/i })
+    const first = pharmacology.getByRole('button', { name: /^BACE_\d+$/ }).first()
+    await expect(first).toBeVisible({ timeout: 30_000 })
+    const cid = (await first.textContent())?.trim() ?? ''
+    await first.click()
+    const structure = page.getByRole('region', {
+      name: new RegExp(`Structure of ${cid}`, 'i'),
+    })
+    await expect(structure.getByText(/computed descriptors/i)).toBeVisible({
+      timeout: 30_000,
+    })
+    //: The scene draws on demand, so the counters only mean something once a
+    //: frame has actually been rendered.
+    await expect(structure.locator('canvas')).toHaveCount(1)
+    await page.waitForTimeout(500)
+
+    const info = await gpu(page, 'molecule')
+    expect(info, 'no molecular renderer was registered').not.toBeNull()
+    expect(info!.triangles, `triangles for ${cid}`).toBeLessThanOrEqual(8_000)
+    expect(info!.triangles, 'an empty scene would mean nothing was drawn').toBeGreaterThan(0)
+    //: Instanced per element and per bond, so the call count must not grow
+    //: with the number of atoms.
+    expect(info!.calls, 'draw calls').toBeLessThanOrEqual(8)
+  })
+
   test('holds its frame budget while being orbited', async ({ page }) => {
     /*
      * `frameloop="demand"` means nothing renders at rest, so the cost has to
      * be measured during a drag -- the one time this scene is continuously
      * redrawn. Measured: 16.7ms median, 16.8ms at p95, one frame over 33ms
-     * out of 162. The assertion is loose enough for a loaded CI machine and
-     * tight enough to catch a scene that has stopped being cheap.
+     * out of 162.
+     *
+     * Read that figure for what it is. Playwright's Chromium runs WebGL on
+     * SwiftShader -- `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device
+     * (Subzero)), SwiftShader driver)` -- so this is a software rasteriser,
+     * not the Intel HD 4600 the project targets, and it cannot settle a claim
+     * about that GPU. E17 measures the same drag on the real adapter. The
+     * assertion is loose enough for a loaded CI machine and tight enough to
+     * catch a scene that has stopped being cheap.
      */
     await page.goto('/')
     await analyse(page, SCANS[0]!)

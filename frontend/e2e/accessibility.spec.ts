@@ -277,3 +277,40 @@ test.describe('responsive layout', () => {
     expect(wide).toBeGreaterThan(narrow)
   })
 })
+
+test.describe('getting past the ranked candidates with a keyboard', () => {
+  /*
+   * Every row's compound id is a button, so the ranking table is 25 tab stops.
+   * A pointer user scrolls past it without noticing; a keyboard user presses
+   * Tab 25 times. The skip link is the way out, and it is only worth having if
+   * it stays hidden until it is needed and actually lands somewhere.
+   */
+  test('a skip link appears on focus and targets the end of the table', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    const link = page.getByRole('link', { name: /skip the \d+ ranked candidates/i })
+    await expect(link).toBeAttached({ timeout: 30_000 })
+
+    //: Present but visually collapsed. `sr-only` keeps the element in the
+    //: layout at the 16x8 box its padding gives it, so the assertion is on
+    //: size rather than on Playwright's notion of visibility. Measured: 16x8
+    //: collapsed, 201x16 focused.
+    const hidden = await link.boundingBox()
+    expect(hidden, 'the skip link has no box at all').not.toBeNull()
+    expect(hidden!.width, 'the skip link is already expanded before focus').toBeLessThan(24)
+
+    await link.focus()
+    const shown = await link.boundingBox()
+    expect(shown!.width, 'the skip link stayed collapsed when focused').toBeGreaterThan(60)
+    expect(shown!.height, 'the focused skip link has no height').toBeGreaterThan(10)
+
+    //: The target has to exist and must not add another tab stop, which is the
+    //: whole point of the link.
+    const href = await link.getAttribute('href')
+    expect(href).toMatch(/^#.+/)
+    const target = page.locator(href!)
+    await expect(target).toBeAttached()
+    await expect(target).toHaveAttribute('tabindex', '-1')
+  })
+})

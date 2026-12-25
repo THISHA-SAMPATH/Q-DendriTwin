@@ -214,6 +214,29 @@ body {
   border-radius: 2px;
 }
 
+/* Pressed. Hover and focus were already covered; without this a control
+   says nothing at the moment it is actually clicked. Transform rather than
+   a colour change, so it reads the same under every panel's own palette,
+   and untransitioned, so reduced motion has nothing to suppress. */
+button:not(:disabled):not([aria-disabled="true"]):active,
+[role="button"]:not([aria-disabled="true"]):active,
+summary:active {
+  transform: translateY(0.5px);
+}
+
+/* Unavailable. The shared Button already carries `disabled:opacity-45`, and
+   this matches that value for the controls that do not go through it: the
+   handful of raw buttons, and native inputs, selects and textareas. */
+button:disabled,
+button[aria-disabled="true"],
+[role="button"][aria-disabled="true"],
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 ::selection { background: var(--qdt-accent-wash); }
 
 /* Scrollbars, tuned down so they read as instrument chrome. */
@@ -251,6 +274,17 @@ body {
 }
 
 /* ---- Motion: the federated replay's update marker ------------------------ */
+/* This one animates `left`, which is normally the wrong choice, and it was
+   rewritten to use `transform` until the rewrite proved worse. A percentage
+   translate resolves against the element's own width, so covering the wire
+   needs a full-width element moved by 100% of itself -- which ends one wire
+   to the right of where it began. `overflow: hidden` hides that but does not
+   shrink the box, and `getBoundingClientRect` still reports it, so the page
+   gained an overflowing element at 414px and 768px (accessibility.spec.ts
+   caught it). Three six-pixel dots, absolutely positioned, animated once per
+   round change is not the case the no-layout-animation rule is defending
+   against; the bar above it, which animated `height` on every frame for
+   three clients at once, was. See ADR-0069. */
 @keyframes qdt-packet {
   0%   { left: 0;    opacity: 0; }
   15%  { opacity: 1; }
@@ -322,6 +356,8 @@ body {
   a[href^="http"]::after {
     content: " (" attr(href) ")";
     font-size: 9px;
-    color: #374b50;
+    /* This is the light theme's ink-2 (9.19:1), which print forces; it was
+       a hand-copied literal of exactly that value. */
+    color: var(--qdt-ink-2);
   }
 }

@@ -169,9 +169,13 @@ export function FederatedReplay({ progression }: { progression: Progression }) {
             aria-hidden
             className="flex h-12 w-2 items-end overflow-hidden rounded-full bg-grid"
           >
+            {/* Scaled rather than resized: animating `height` relights layout
+                on every frame for all three clients at once, which the Intel
+                HD 4600 target cannot afford. `scaleY` stays on the compositor
+                and draws the same bar. */}
             <span
-              className="w-full rounded-full bg-accent transition-[height] duration-300"
-              style={{ height: `${Math.round((height ?? 0) * 100)}%` }}
+              className="h-full w-full origin-bottom rounded-full bg-accent transition-transform duration-300"
+              style={{ transform: `scaleY(${(height ?? 0).toFixed(3)})` }}
             />
           </span>
           <div className="flex flex-col gap-0.5">

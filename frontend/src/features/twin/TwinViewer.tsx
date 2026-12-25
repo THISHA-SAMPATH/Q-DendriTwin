@@ -223,11 +223,19 @@ function Scene({ mesh, frameWidth, frameHeight, theme, view, onSelect }: {
         makeDefault
       />
 
-      <ambientLight intensity={0.55} />
-      <directionalLight position={[2, 3, 4]} intensity={1.5} />
+      {/* Ambient is kept low on purpose. Ambient light adds the same amount to
+          every channel of every face, which is flat white: it lifts the whole
+          surface towards grey and takes the curvature ramp's colour with it.
+          Measured on a real scan, moving ambient 0.55 -> 0.12 and the key
+          1.5 -> 1.55 raised mean saturation across the lit surface from 0.189
+          to 0.229 and cost 22 points of mean luma, with no pixel clipped at
+          either setting. The facets also separate, because shading now comes
+          from the key rather than being filled in. See ADR-0069. */}
+      <ambientLight intensity={0.12} />
+      <directionalLight position={[2, 3, 4]} intensity={1.55} />
       {/* A dim fill from behind, so the far side of the slab is not pure black
           against a dark background and the silhouette stays readable. */}
-      <directionalLight position={[-2, -1, -3]} intensity={0.35} />
+      <directionalLight position={[-2, -1, -3]} intensity={0.3} />
 
       {view.showFrame ? (
         <FrameOutline
@@ -306,6 +314,14 @@ export function TwinViewer({
           gl={{
             antialias: RENDER_BUDGET.antialias,
             powerPreference: 'low-power',
+            // Tone mapping is left at React Three Fiber's ACES Filmic default
+            // deliberately. The surface carries a quantitative colour ramp and
+            // the legend beside it is CSS, which no tone curve touches, so
+            // turning the curve off looked like the obvious fidelity fix. It
+            // is not: measured on a real scan, the brightest lit pixel is
+            // #a7b7ba under ACES and #94a9ad with tone mapping off, against a
+            // legend high end of #a0d8e4 -- so removing it moves the surface
+            // further from the legend, not closer. See ADR-0069.
             // Transparent, so the container's themed background shows through.
             // An opaque context clears to black whatever the stylesheet says,
             // which left a black rectangle in the middle of the light report

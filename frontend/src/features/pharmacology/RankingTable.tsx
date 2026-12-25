@@ -1,4 +1,5 @@
 import { Check, Minus, X } from 'lucide-react'
+import { useId } from 'react'
 
 import { QuantityValue } from '@/components/provenance/QuantityValue'
 
@@ -56,6 +57,7 @@ export function RankingTable({
   onSelect: (cid: string) => void
 }) {
   const table = useScrollable<HTMLDivElement>('Ranked candidates table')
+  const skipTargetId = `${useId()}-after-ranking`
   const hits = screening.compounds.filter((c) => c.knownLabel === 1).length
   const shown = screening.compounds.length
 
@@ -92,6 +94,26 @@ export function RankingTable({
         ) : null}
         .
       </p>
+
+      {/* Every row's compound id is a button, so this table is 25 tab stops
+          between the summary above it and anything below. A keyboard user who
+          does not want a structure has to press Tab 25 times to leave, which
+          is the kind of thing that is invisible to everyone who navigates by
+          pointer. Hidden until focused, so it costs the pointer reader
+          nothing; the first Tab into the table offers the way out.
+
+          Revealed on `:focus` rather than `:focus-visible`. The link is
+          visually hidden and has no pointer target, so the only way to focus it
+          is the keyboard and the two are equivalent in practice -- but
+          `:focus-visible` does not match programmatic focus, which makes the
+          behaviour untestable without driving real key events. The focus ring
+          itself still comes from the global `:focus-visible` rule. */}
+      <a
+        href={`#${skipTargetId}`}
+        className="qdt-label sr-only rounded-sm bg-surface-2 px-2 py-1 text-[10px] text-ink-1 focus:not-sr-only focus:inline-block"
+      >
+        Skip the {shown} ranked candidates
+      </a>
 
       <div
         ref={table.ref}
@@ -151,6 +173,13 @@ export function RankingTable({
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Where the skip link lands. `tabIndex={-1}` so focus can be moved here
+          programmatically by the browser following the fragment, without
+          adding yet another stop to the sequence this link exists to shorten. */}
+      <div id={skipTargetId} tabIndex={-1} className="sr-only">
+        End of the ranked candidates.
       </div>
     </div>
   )

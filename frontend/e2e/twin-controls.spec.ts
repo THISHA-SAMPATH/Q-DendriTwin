@@ -178,3 +178,46 @@ test.describe('the 3D workspace controls', () => {
     await expect(twin.locator('canvas[aria-label]')).toHaveCount(0)
   })
 })
+
+test.describe('when the segmenter localises nothing', () => {
+  /*
+   * `normal (100)` is a BUSI frame the served checkpoint returns an empty mask
+   * for. It is chosen because the outcome is the one being tested, not because
+   * the frame is lesion-free: the panel's own copy says an empty mask is not
+   * evidence of a normal scan, and claim 5.11 records that the model invents
+   * masks on some healthy scans and misses lesions on others.
+   */
+  const NO_MASK = `${BUSI}/normal/normal (100).png`
+
+  test('shows the frame nothing was found in', async ({ page }) => {
+    test.skip(!existsSync(NO_MASK), `BUSI not present at ${BUSI}`)
+
+    await page.goto('/')
+    await page.locator(CHOOSER).waitFor({ state: 'attached' })
+    await page.locator(CHOOSER).setInputFiles(NO_MASK)
+
+    const twin = page.getByRole('region', { name: /bio-digital twin/i })
+    await expect(twin.getByText(/nothing localised to reconstruct/i)).toBeVisible({
+      timeout: 40_000,
+    })
+
+    /*
+     * The panel carried this frame in state and never rendered it. It has just
+     * told the reader that an empty mask is not evidence of a normal scan, and
+     * the only way for them to weigh that is to see what the model saw.
+     */
+    const frame = twin.getByRole('img', {
+      name: /the segmenter returned an empty mask for/i,
+    })
+    await expect(frame).toBeVisible()
+
+    //: Visible is not loaded: a broken object URL still has a box.
+    const loaded = await frame.evaluate(
+      (node) => node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0,
+    )
+    expect(loaded, 'the source frame rendered an empty box').toBe(true)
+
+    //: No outline is claimed, because none was produced.
+    await expect(twin.getByText(/no outline is drawn because none was produced/i)).toBeVisible()
+  })
+})

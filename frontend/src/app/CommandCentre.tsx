@@ -92,38 +92,47 @@ function CommandCentreLayout() {
             'xl:grid-cols-12 xl:grid-rows-[minmax(22rem,34rem)_minmax(26rem,38rem)_auto]',
           ].join(' ')}
         >
+          {/* No `order-*` utilities here, deliberately. These panels used to
+              carry one set of orders below xl and another from xl up, which
+              put the twin first on a narrow screen: the first thing a visitor
+              met was an empty 3D box describing what would appear, with the
+              only control that fills it below the fold. It also split visual
+              order from DOM order, and tab order follows the DOM, so keyboard
+              focus ran diagnostics-first while the eye ran twin-first (WCAG
+              2.4.3). Source order is now the only order, at every width, and
+              it follows the pipeline: scan, then what the scan produced. */}
           <div
             id="panel-diagnostics"
             tabIndex={-1}
-            className="order-2 min-h-64 xl:order-1 xl:col-span-7 xl:row-span-1 xl:min-h-[22rem]">
+            className="min-h-64 xl:col-span-7 xl:row-span-1 xl:min-h-[22rem]">
             <DiagnosticsPanel />
           </div>
 
           <div
             id="panel-security"
             tabIndex={-1}
-            className="order-3 min-h-64 xl:order-2 xl:col-span-5 xl:row-span-1 xl:min-h-[22rem]">
+            className="min-h-64 xl:col-span-5 xl:row-span-1 xl:min-h-[22rem]">
             <SecurityPanel />
           </div>
 
           <div
             id="panel-twin"
             tabIndex={-1}
-            className="order-1 min-h-80 xl:order-3 xl:col-span-7 xl:row-span-1 xl:min-h-[26rem]">
+            className="min-h-80 xl:col-span-7 xl:row-span-1 xl:min-h-[26rem]">
             <TwinPanel />
           </div>
 
           <div
             id="panel-pharmacology"
             tabIndex={-1}
-            className="order-4 min-h-64 xl:col-span-5 xl:row-span-1 xl:min-h-[26rem]">
+            className="min-h-64 xl:col-span-5 xl:row-span-1 xl:min-h-[26rem]">
             <PharmacologyPanel />
           </div>
 
           <div
             id="panel-report"
             tabIndex={-1}
-            className="order-5 xl:col-span-12">
+            className="xl:col-span-12">
             <ReportPanel />
           </div>
         </div>

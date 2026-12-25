@@ -32,11 +32,25 @@ import type { Molecule } from './schemas'
 
 /**
  * Enough segments to read as round at the size an atom is drawn, and no more.
- * At 16×12 a sphere is 384 triangles; the whole molecule stays under the same
- * budget Module 4 works to.
+ *
+ * These were 16×12 spheres and capped 8-segment cylinders, with a comment
+ * claiming the molecule stayed inside the 8,000-triangle budget Module 4
+ * works to. It did not, and nothing tested it: a three.js sphere at w×h is
+ * 2·w·(h−1) triangles, so BACE_45's 40 heavy atoms and 44 bonds came to
+ * 14,080 + 1,408 = **15,488**, which is what `renderer.info` reported. On the
+ * Intel HD 4600 this project targets, that viewport held 33.4ms per frame
+ * while being orbited -- exactly two vsync intervals, so 29.9 FPS, against
+ * the twin's 16.7ms on the same GPU. See ADR-0070 and E17.
+ *
+ * At 12×8 a sphere is 168 triangles. Bond caps are drawn inside the atom
+ * spheres where nothing can see them, so the cylinders are open-ended now:
+ * 12 triangles each instead of 32. 40·168 + 44·12 = 7,248, inside the budget,
+ * and `molecule-budget.spec.ts` keeps it there.
  */
-const SPHERE_SEGMENTS = [16, 12] as const
-const CYLINDER_SEGMENTS = 8
+const SPHERE_SEGMENTS = [12, 8] as const
+const CYLINDER_SEGMENTS = 6
+/** Caps face the inside of an atom; drawing them is pure cost. */
+const CYLINDER_OPEN_ENDED = true
 
 /** The cylinder's own axis, which every bond transform rotates away from. */
 const UP = new THREE.Vector3(0, 1, 0)
@@ -198,7 +212,9 @@ function Bonds({ molecule, centre }: { molecule: Molecule; centre: Vec3 }) {
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, placements.length]}>
-      <cylinderGeometry args={[1, 1, 1, CYLINDER_SEGMENTS]} />
+      <cylinderGeometry
+        args={[1, 1, 1, CYLINDER_SEGMENTS, 1, CYLINDER_OPEN_ENDED]}
+      />
       <meshStandardMaterial color="#8d9499" roughness={0.6} metalness={0.05} />
     </instancedMesh>
   )
@@ -303,9 +319,16 @@ export function MoleculeViewer({
           <Rig radius={radius} />
           <Spin on={spinning} />
           <OrbitControls enablePan={false} enableDamping={false} makeDefault />
-          <ambientLight intensity={1.5} />
-          <directionalLight position={[4, 6, 8]} intensity={2.2} />
-          <directionalLight position={[-6, -2, -4]} intensity={0.7} />
+          {/* Element colour is the identification here -- red is oxygen, blue
+              is nitrogen -- so washing it out costs information, not just
+              looks. The previous rig summed to 3.7 at the lit face, which
+              carried the CPK colours most of the way to white: oxygen read as
+              pale salmon. Spheres keep slightly more ambient than the twin's
+              flat facets do, because a curved terminator goes dead black
+              without it. See ADR-0069. */}
+          <ambientLight intensity={0.35} />
+          <directionalLight position={[4, 6, 8]} intensity={1.5} />
+          <directionalLight position={[-6, -2, -4]} intensity={0.4} />
 
           {/* Clicking past the atoms clears the selection. */}
           <mesh position={[0, 0, -radius * 6]} onClick={() => onSelect(null)} visible={false}>

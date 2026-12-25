@@ -243,20 +243,50 @@ export function TwinPanel() {
             not analysed anything", and telling a user who just analysed a frame
             to go and analyse a frame reads as the panel ignoring them. */}
         {scan.status === 'no_mask' ? (
-          <EmptyState
-            icon={Box}
-            title="Nothing localised to reconstruct"
-            body={
-              <>
-                The segmenter found no lesion in this scan, so there is no mask
-                to extrude.{' '}
-                <strong>This is not evidence that the scan is normal</strong> —
-                on held-out scans that did contain a lesion the segmenter
-                returned an empty mask 3.1% of the time. The diagnostics panel
-                has the full result.
-              </>
-            }
-          />
+          <>
+            <EmptyState
+              icon={Box}
+              title="Nothing localised to reconstruct"
+              body={
+                <>
+                  The segmenter found no lesion in this scan, so there is no
+                  mask to extrude.{' '}
+                  <strong>This is not evidence that the scan is normal</strong>{' '}
+                  — on held-out scans that did contain a lesion the segmenter
+                  returned an empty mask 3.1% of the time. The diagnostics panel
+                  has the full result.
+                </>
+              }
+            />
+
+            {/* The frame itself, which this panel used to carry in state and
+                never show. `SourceFrame` is not reused here: its caption says
+                the object beside it was traced from this mask, and in this
+                state there is no object and no mask. The reason for showing it
+                is the same one that component gives, though -- the panel has
+                just told the reader that an empty mask is not a normal scan,
+                and the only way for them to weigh that is to look at the grey
+                the model looked at. */}
+            {sourceUrl ? (
+              <figure className="m-0 flex flex-col gap-1.5">
+                <figcaption className="qdt-label text-[10px] text-ink-3">
+                  The frame nothing was found in
+                </figcaption>
+                <div className="overflow-hidden rounded-sm border border-hairline bg-black">
+                  <img
+                    src={sourceUrl}
+                    alt="The ultrasound frame the segmenter returned an empty mask for. No lesion outline is drawn on it, because none was produced."
+                    className="block w-full object-contain"
+                  />
+                </div>
+                <p className="m-0 text-[10px] leading-relaxed text-ink-3">
+                  No outline is drawn because none was produced. Judging whether
+                  there is a lesion here is a radiologist's task, not this
+                  panel's.
+                </p>
+              </figure>
+            ) : null}
+          </>
         ) : null}
 
         {scan.status === 'none' && !reconstruction.isError ? (
