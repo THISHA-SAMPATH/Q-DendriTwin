@@ -21,6 +21,36 @@ reprodiff check      both
 
 No dependencies. Python 3.11 or later, standard library only.
 
+## Install
+
+```
+pip install -e ".[dev]"      # from a clone, with the test tools
+pip install .                # the tool alone
+```
+
+Either puts a `reprodiff` command on the path. The package can also be run
+without installing anything, from the directory that contains it:
+
+```
+PYTHONPATH=. python -m reprodiff check --tag fast
+```
+
+To run the test suite from a clone:
+
+```
+python -m pytest tests/
+```
+
+`pyproject.toml` puts the package root and `tests/` on the import path, so the
+suite needs no environment variable.
+
+This is not a community project. The licence lets you use, modify and
+redistribute the tool, and the author does not run an open contribution
+process: there are no contribution guidelines, and pull requests are not
+solicited. Bug reports describing what the tool got wrong are still worth
+sending, since a check that passes when it should fail is the one defect that
+matters here.
+
 ## Use
 
 Declare what the project claims in `reprodiff.toml` at its root:
@@ -71,6 +101,29 @@ by dotted path and takes wildcards. **Prefer `ignore_paths`**: excluding
 `timing.seconds` cannot accidentally mask a result field that happens to share
 the name, which `ignore = ["seconds"]` would.
 
+An experiment may also carry its own `ignore_paths`, added to the manifest's:
+
+```toml
+[[experiment]]
+name = "inference_latency"
+command = ["python", "experiments/e16_inference_latency.py"]
+produces = "experiments/results/e16_inference_latency.json"
+ignore_paths = ["cold_start_ms.*", "steady_state_ms.*"]
+```
+
+That is for a result which legitimately cannot reproduce field for field — a
+timing measures the machine, not the code. Declaring it on the experiment keeps
+the exclusion next to the thing that needs it instead of weakening every other
+experiment's comparison, and the fields that *are* properties of the code still
+have to hold.
+
+Weakened verification is worth a comment in the manifest saying what a green
+tick still proves. The tool cannot tell a reader that; you can.
+
+An unknown key in an `[[experiment]]` or `[[citation]]` table is an error, not
+a shrug. `ignore_paths` on an experiment was silently dropped before the tool
+supported it, and the experiment reported OK while nothing had been excluded.
+
 ## What it does for you
 
 - **Clears each output before running**, so an experiment that silently stops
@@ -86,6 +139,11 @@ the name, which `ignore = ["seconds"]` would.
 - **Treats booleans as booleans.** `True == 1` in Python, so a verdict field
   flipping to a count would otherwise pass without a word.
 - **Reports every difference**, with its full path, not just the first.
+
+## Licence
+
+Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The licence
+text is the canonical one from apache.org, downloaded rather than transcribed.
 
 ## Non-goals
 
@@ -108,6 +166,13 @@ Read these before claiming anything about a project that passes.
 4. **It does not check reasoning.** Every number can be reproducible and
    correctly cited while the conclusion drawn from them is wrong.
 5. **JSON only.** CSV, YAML and plain-text results are not read.
+6. **The two commands must not be run at the same time.** `verify` stashes each
+   committed result file and removes it while the experiment regenerates it, so
+   a `cite` running concurrently sees result files that do not exist and
+   reports `WRONG  no result file at ...` for every figure that reads from one.
+   The citations are fine; the check raced the runner. There is no lock, so
+   nothing stops this: run them in sequence. `check` runs both in sequence for
+   exactly this reason, and is the safe way to run them together.
 
 ## Tests
 

@@ -1,3 +1,17 @@
+# Copyright 2026 Thisha Sampath
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """The declaration of what a project claims and where those claims come from.
 
 A project describes its experiments and its cited figures in `reprodiff.toml`.
@@ -34,6 +48,12 @@ class Experiment:
     tags: frozenset[str] = frozenset()
     #: Minutes, for ordering and for warning before a long run. Advisory only.
     estimated_minutes: float | None = None
+    #: Dotted paths excluded from comparison for this experiment only, on top
+    #: of the manifest's own. For a result that legitimately cannot reproduce
+    #: field for field -- a timing, which measures the machine rather than the
+    #: code -- so that the exclusion sits next to the experiment that needs it
+    #: and cannot silently weaken every other one.
+    ignore_paths: tuple[str, ...] = ()
 
     def has_tag(self, tag: str) -> bool:
         return tag in self.tags
@@ -129,6 +149,23 @@ def _require(table: dict, key: str, where: str) -> object:
     return table[key]
 
 
+#: Keys a declaration may carry. A misspelling, or a key that belongs in the
+#: global table, is rejected rather than ignored: an `ignore_paths` written on
+#: an experiment before the tool supported it was silently dropped, and the
+#: experiment looked verified while nothing had been excluded.
+EXPERIMENT_KEYS = frozenset(
+    {"name", "command", "produces", "tags", "estimated_minutes", "ignore_paths"}
+)
+CITATION_KEYS = frozenset({"document", "source", "path", "display"})
+
+
+def _reject_unknown(table: dict, known: frozenset[str], where: str) -> None:
+    unknown = sorted(set(table) - known)
+    if unknown:
+        msg = f"{where}: unknown key(s): {', '.join(unknown)}"
+        raise ManifestError(msg)
+
+
 def _experiment(table: dict, index: int) -> Experiment:
     where = f"experiment #{index + 1}"
     name = _require(table, "name", where)
@@ -136,6 +173,7 @@ def _experiment(table: dict, index: int) -> Experiment:
         msg = f"{where}: name must be a non-empty string"
         raise ManifestError(msg)
     where = f"experiment {name!r}"
+    _reject_unknown(table, EXPERIMENT_KEYS, where)
     minutes = table.get("estimated_minutes")
     if minutes is not None and not isinstance(minutes, (int, float)):
         msg = f"{where}: estimated_minutes must be a number"
@@ -148,11 +186,13 @@ def _experiment(table: dict, index: int) -> Experiment:
         ),
         tags=frozenset(_as_tuple(table.get("tags", []), f"{where}.tags")),
         estimated_minutes=float(minutes) if minutes is not None else None,
+        ignore_paths=_as_tuple(table.get("ignore_paths", []), f"{where}.ignore_paths"),
     )
 
 
 def _citation(table: dict, index: int) -> Citation:
     where = f"citation #{index + 1}"
+    _reject_unknown(table, CITATION_KEYS, where)
     display = table.get("display", "{}")
     if not isinstance(display, str):
         msg = f"{where}: display must be a string"

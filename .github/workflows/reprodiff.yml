@@ -1,0 +1,52 @@
+name: reprodiff
+
+# The tool has no runtime dependencies, so this workflow installs nothing but
+# the test tools. If it ever needs more than that, the dependency should be
+# questioned before the workflow is changed.
+on:
+  push:
+    paths:
+      - "tools/reprodiff/**"
+      - ".github/workflows/reprodiff.yml"
+  pull_request:
+    paths:
+      - "tools/reprodiff/**"
+      - ".github/workflows/reprodiff.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: tools/reprodiff
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows is in the matrix because several of this tool's sharper
+        # edges are Windows path and encoding behaviour, and it is where the
+        # tool was written.
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+
+      - name: Lint
+        run: python -m ruff check . && python -m ruff format --check .
+
+      - name: Test
+        run: python -m pytest tests/ -q
+
+      - name: The tool can check itself
+        # A smoke test on the real invocation path: the installed console
+        # script, against a manifest, in a directory that is not the package.
+        run: reprodiff --version

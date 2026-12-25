@@ -1,3 +1,17 @@
+# Copyright 2026 Thisha Sampath
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Running experiments, and the restore that must survive anything."""
 
 from __future__ import annotations
@@ -200,3 +214,53 @@ class TestStaleOutputs:
         target.write_text("committed", encoding="utf-8")
         with preserved([target], project / "backup"):
             assert target.exists()
+
+
+class TestPerExperimentIgnores:
+    """Timings measure the machine, so they are excluded per experiment."""
+
+    def declare(self, project: Path, name: str, payload: dict, ignore: str) -> None:
+        command = write_experiment(project, name, payload)
+        manifest_for(
+            project,
+            experiments=(
+                f'[[experiment]]\nname = "{name}"\ncommand = {command}\n'
+                f'produces = "results/{name}.json"\ntags = ["fast"]\n'
+                f"ignore_paths = {ignore}\n"
+            ),
+        )
+
+    def test_an_ignored_path_does_not_fail_the_run(self, project: Path) -> None:
+        self.declare(project, "t", {"ms": 41.0, "refusals": 5}, '["ms"]')
+        committed(project, "t", {"ms": 17.3, "refusals": 5})
+        code, output = run(project, "verify")
+        assert code == OK, output
+
+    def test_everything_else_is_still_compared(self, project: Path) -> None:
+        # The point of excluding by path rather than dropping the experiment:
+        # the fields that are properties of the model still have to hold.
+        self.declare(project, "t", {"ms": 41.0, "refusals": 5}, '["ms"]')
+        committed(project, "t", {"ms": 17.3, "refusals": 4})
+        code, output = run(project, "verify")
+        assert code == DISAGREED
+        assert "refusals" in output
+
+    def test_one_experiments_exclusions_do_not_reach_another(self, project: Path) -> None:
+        first = write_experiment(project, "t1", {"ms": 41.0})
+        second = write_experiment(project, "t2", {"ms": 41.0})
+        manifest_for(
+            project,
+            experiments=(
+                f'[[experiment]]\nname = "t1"\ncommand = {first}\n'
+                'produces = "results/t1.json"\ntags = ["fast"]\n'
+                'ignore_paths = ["ms"]\n\n'
+                f'[[experiment]]\nname = "t2"\ncommand = {second}\n'
+                'produces = "results/t2.json"\ntags = ["fast"]\n'
+            ),
+        )
+        committed(project, "t1", {"ms": 17.3})
+        committed(project, "t2", {"ms": 17.3})
+        code, output = run(project, "verify")
+        assert code == DISAGREED
+        assert "t2" in output
+        assert "t1: " not in output

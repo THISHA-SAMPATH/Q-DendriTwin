@@ -1,3 +1,17 @@
+# Copyright 2026 Thisha Sampath
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """What the manifest accepts, and what it refuses to guess at."""
 
 from __future__ import annotations
@@ -175,3 +189,55 @@ class TestDiscovery:
     def test_the_absence_of_a_manifest_is_an_error(self, project: Path) -> None:
         with pytest.raises(ManifestError, match=r"no reprodiff\.toml"):
             manifest_module.find_manifest(project)
+
+
+class TestPerExperimentIgnores:
+    """A result that cannot reproduce field for field, without weakening the rest."""
+
+    def test_an_experiment_may_declare_its_own_ignored_paths(self, project: Path) -> None:
+        loaded = load(
+            project,
+            experiments=experiment(
+                name='"timing"',
+                command='["python", "run.py"]',
+                produces='"results/timing.json"',
+                ignore_paths='["steady_state_ms.*"]',
+            ),
+        )
+        assert loaded.experiments[0].ignore_paths == ("steady_state_ms.*",)
+
+    def test_an_experiment_without_them_ignores_nothing_extra(self, project: Path) -> None:
+        loaded = load(
+            project,
+            experiments=experiment(
+                name='"a"',
+                command='["python", "run.py"]',
+                produces='"results/a.json"',
+            ),
+        )
+        assert loaded.experiments[0].ignore_paths == ()
+
+    def test_a_misspelled_key_is_refused_rather_than_dropped(self, project: Path) -> None:
+        # The failure this check exists for: `ignore_paths` on an experiment
+        # was silently discarded before the tool supported it, and the
+        # experiment reported OK while nothing had been excluded.
+        with pytest.raises(ManifestError, match=r"unknown key\(s\): ignore_path"):
+            load(
+                project,
+                experiments=experiment(
+                    name='"a"',
+                    command='["python", "run.py"]',
+                    produces='"results/a.json"',
+                    ignore_path='["x"]',
+                ),
+            )
+
+    def test_a_misspelled_citation_key_is_refused_too(self, project: Path) -> None:
+        with pytest.raises(ManifestError, match=r"unknown key\(s\): displays"):
+            load(
+                project,
+                citations=(
+                    '[[citation]]\ndocument = "README.md"\nsource = "results/a.json"\n'
+                    'path = "dice"\ndisplays = "{:.3f}"\n'
+                ),
+            )

@@ -63,3 +63,9 @@ desktop.ini
 
 # ---- Claude Code local overrides ----
 .claude/settings.local.json
+
+# ---- Design-review tool state ----
+# unslop-anything writes a visit log per review run. The findings that
+# mattered are recorded as ADRs in docs/DECISIONS.md; this is the tool's
+# own working state, regenerated on each run.
+.unslop-anything/

@@ -1,0 +1,82 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reprodiff"
+description = "Check that a project's reported results still come from its code."
+readme = "README.md"
+requires-python = ">=3.11"
+# PEP 639: the SPDX expression, with no "License ::" classifier beside it.
+# Current packaging tools reject carrying both, so the classifier is
+# deliberately absent rather than forgotten.
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+keywords = ["reproducibility", "research-software", "provenance", "testing"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Testing",
+]
+# No runtime dependencies, deliberately: a tool that checks whether results
+# reproduce should not itself be a reason an environment stops resolving.
+dependencies = []
+dynamic = ["version"]
+
+[[project.authors]]
+name = "Thisha Sampath"
+# No email: package metadata is public on an index, and none was chosen.
+
+[project.urls]
+# reprodiff was extracted from Q-DendriTwin (ADR-0051) and still lives inside
+# it, so these point at where the code actually is rather than at a repository
+# that does not exist yet. If it is ever split out, both change.
+Homepage = "https://github.com/THISHA-SAMPATH/Q-DendriTwin/tree/main/tools/reprodiff"
+Issues = "https://github.com/THISHA-SAMPATH/Q-DendriTwin/issues"
+
+[project.scripts]
+reprodiff = "reprodiff.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.14"]
+
+[tool.hatch.version]
+path = "reprodiff/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["reprodiff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The suite imports its own helpers module, so the test directory has to be
+# importable. This is why the suite is run with the package root on the path.
+pythonpath = [".", "tests"]
+
+[tool.ruff]
+# Mirrors the host repository's root `ruff.toml` on purpose. Without the
+# explicit rule selection, ruff discovers this file instead, falls back to its
+# default rule set, and then reports the `# noqa: S603` in runner.py as unused
+# -- the lint failing, or passing, for the wrong reason depending on which
+# directory it was run from. The package carries its own copy so it lints the
+# same way inside this repository and as a repository of its own.
+line-length = 96
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "C4", "UP", "SIM", "RUF", "ANN", "PTH",
+    "S", "BLE", "PLW",
+]
+ignore = ["ANN401"]
+
+[tool.ruff.lint.per-file-ignores]
+# S101: pytest asserts. PLR2004: tolerances and expected figures belong
+# inline, next to what they assert about.
+"tests/*" = ["S101", "PLR2004", "ANN001", "ANN201"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["reprodiff"]
