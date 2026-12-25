@@ -11,7 +11,7 @@ const page = await browser.newPage({
   deviceScaleFactor: 2,
 })
 
-await page.goto('http://localhost:5173/')
+await page.goto('http://localhost:5173/command')
 await page.locator('input[type="file"]').waitFor({ state: 'attached' })
 await page.locator('input[type="file"]').setInputFiles(SCAN)
 

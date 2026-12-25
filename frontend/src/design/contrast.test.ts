@@ -95,7 +95,14 @@ function tokensIn(block: string): Record<string, Rgba> {
 //: The light theme is a second block in the same file. Anything it does not
 //: redeclare it inherits -- which is exactly how it ended up with the dark
 //: theme's amber, so the test has to model the inheritance to see the bug.
-const LIGHT_MARKER = '--qdt-plane:        #f6f8f8'
+/*
+ * The selector, not one of the colours inside it. An earlier version split on
+ * the literal `--qdt-plane: #f6f8f8`, so retheming the paper surfaces in
+ * ADR-0076 moved the split to -1 and both themes collapsed into the dark one.
+ * The selector is the thing that actually means "the second block starts
+ * here", and it survives any change to the palette it introduces.
+ */
+const LIGHT_MARKER = ':root[data-theme="light"]'
 const splitAt = CSS.indexOf(LIGHT_MARKER)
 
 const dark = tokensIn(CSS.slice(0, splitAt))
@@ -127,6 +134,35 @@ describe.each([
     //: If the marker is edited away, both themes silently collapse into one
     //: and every assertion below would pass against the dark palette alone.
     expect(splitAt).toBeGreaterThan(0)
+  })
+
+  it('the well carries its own ink, and it clears AA', () => {
+    /*
+     * The well is the dark plate imagery is set into, and since ADR-0076 it is
+     * dark under BOTH themes -- so paper-theme ink would be invisible on it.
+     * The tokens written on it are its own, and this is the only place that
+     * checks them.
+     */
+    const well = must(theme['--qdt-well'], '--qdt-well')
+    for (const token of ['--qdt-well-ink', '--qdt-well-ink-2'] as const) {
+      const ratio = contrast(must(theme[token], token), well)
+      expect(
+        ratio,
+        `${themeName}: ${token} on the well is ${ratio.toFixed(2)}:1`,
+      ).toBeGreaterThanOrEqual(AA_NORMAL)
+    }
+  })
+
+  it('keeps the well dark in this theme', () => {
+    //: If the well ever went light, the ramp pinned to WELL_THEME would be
+    //: drawing a dark-surface palette onto a light plate.
+    const well = must(theme['--qdt-well'], '--qdt-well')
+    const white = parseColour('#ffffff')
+    if (!white) throw new Error('white did not parse')
+    expect(
+      contrast(well, white),
+      `${themeName}: the well is not dark enough to draw the ramp on`,
+    ).toBeGreaterThanOrEqual(10)
   })
 
   it.each(TEXT_TOKENS)('%s clears AA on every surface', (token) => {

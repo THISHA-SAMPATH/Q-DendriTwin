@@ -69,9 +69,28 @@ reader has no way to tell what they are looking at. Failing loudly is correct.
 
 ### Surfaces
 
-Deep desaturated slate with a slight teal cast. Dark is the **primary** theme
-because it is the correct viewing condition for medical imagery; light exists as
-a printable report surface and is forced on in `@media print`.
+Two themes, and a third surface that belongs to neither.
+
+**Paper** is the default since ADR-0076: warm off-white, the same surface as the
+overview page a reader arrives from, so the two halves of the project read as
+one. **Dark workspace** is one click away and is still the better surface for a
+long session on a dim screen. `@media print` forces white regardless.
+
+**The well** is the plate imagery is set into, and it is dark under *both*
+themes. Dark is the correct viewing condition for B-mode ultrasound, and that
+did not stop being true when the chrome became paper. What changed is everything
+a reader *reads*; what did not change is anything a reader *looks at* — the
+scan, the predicted mask, the geometry, the molecules, and the curvature key
+that has to agree with the geometry's own colours.
+
+That last point is why the twin's ramp no longer follows the page theme. It is
+pinned to `WELL_THEME`, and the legend reads the same constant, so a pale key
+can never end up beside a dark-ramp object.
+
+Every ratio in the paper theme was computed against its *worst* surface
+(`--qdt-surface-3`), not against white. Five tokens that cleared 4.5:1 on white
+did not clear it on warm paper and were each walked down in lightness at their
+own hue.
 
 Adjacent surfaces sit about **1.08:1** apart in luminance. That is deliberate and
 would be a defect in a consumer product: elevation here is carried by **hairline
@@ -120,11 +139,17 @@ both themes. Those forms therefore cap at **three** series; past three, fold int
 
 Inter Tight for the interface. **JetBrains Mono with tabular figures for every
 number**, so telemetry digits do not jitter as values update — a small thing that
-makes a live dashboard feel like an instrument instead of a webpage.
+makes a live dashboard feel like an instrument instead of a webpage. Newsreader
+for panel titles since ADR-0076, the same display face as the overview page;
+headings only, and nothing in a table, a control or a figure is set in a serif.
 
 A compact scale (12 / 13 / 14 / 16 / 20 / 28) because density matters more than
-drama here. All-caps letterspaced text is permitted in exactly one place: panel
-labels.
+drama here.
+
+**All-caps letterspaced text is permitted nowhere**, which reverses the earlier
+exception for panel labels. It read slower at 11px than sentence case, and it is
+the commonest piece of template chrome in a generated interface — the overview
+page does not use it anywhere, and the instrument beside it should not either.
 
 ---
 

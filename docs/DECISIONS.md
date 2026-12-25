@@ -4623,3 +4623,121 @@ paper, and the instrument beside it is the dark surface. The screenshots are
 committed as PNGs at 2× rather than being generated at build time; regenerating
 them needs the API and the dev server running, which `capture-shots.mjs`
 assumes rather than checks.
+
+---
+
+## ADR-0076 — The instrument moves to paper, and the imagery does not
+
+**Date:** 2026-12-25. **Status:** accepted.
+**Amends:** ADR-0069 (the measured lighting), and the Clinical Instrument
+direction's "dark is the primary theme" in DESIGN.md.
+**Builds on:** ADR-0075 (the overview page).
+
+### Context
+
+ADR-0075 put an editorial paper page in front of a dark instrument. Clicking
+through from one to the other was a jolt: two surfaces that plainly did not
+belong to the same product. Asked to choose, the user asked for the instrument
+to match.
+
+The objection to that is real and was put before the decision was made: dark is
+the correct viewing condition for B-mode ultrasound, which is why the dark
+theme existed. The resolution is to notice that the objection is about the
+imagery, not about the chrome.
+
+### The well
+
+**Everything a reader *reads* is paper. Everything a reader *looks at* stays
+dark.** The scan, the predicted mask, the 3D geometry, the molecules and the
+curvature key sit in `--qdt-well` (#0a1113), which is dark under both themes —
+a dark plate set into a paper panel, which is what instrument software and
+radiology viewers have always done.
+
+Two things follow from it:
+
+1. **The twin's ramp no longer follows the page theme.** It is pinned to
+   `WELL_THEME`, and `CurvatureLegend` reads the same constant. ADR-0069's
+   measurements were taken against this exact dark surface, so they are
+   preserved rather than invalidated — and a pale key can no longer end up
+   beside a dark-ramp object, which is the failure ADR-0069 was written about.
+2. **The legend's gradient bar is drawn on the well too.** Those are the
+   geometry's own colours, and the irregular end is the accent mixed better
+   than half way to white; on paper it would be a pale smear. A key that is
+   legible but is no longer the colours it describes is worse than no key.
+
+`@media print` does **not** whiten the well. A canvas has already rasterised
+its colours by the time print styles apply, so a white plate under dark-ramp
+geometry would print bright teal on white. The well prints as what it is: a
+figure, like a photograph in a paper.
+
+### Five tokens that failed, and why
+
+The paper theme is the former light theme, rethemed from white to warm
+off-white. **Every ratio was recomputed against this theme's worst surface
+(`--qdt-surface-3`, #dfdace) rather than against white**, and five tokens that
+cleared 4.5:1 on white did not clear it here:
+
+| token | was | on #dfdace | now | now |
+|---|---|---|---|---|
+| `--qdt-accent-hover` | #17788f | 3.66 | **#14667a** | 4.69 |
+| `--qdt-warning` | #8d6202 | 3.88 | **#7d5702** | 4.65 |
+| `--qdt-serious` | #b7450f | 3.89 | **#a23d0d** | 4.69 |
+| `--qdt-critical` | #cd2526 | 3.87 | **#b72122** | 4.63 |
+| `--qdt-ink-3` | #5a6d73 | 3.89 | **#506166** | 4.64 |
+
+Each was walked down in lightness at its own hue until it passed. Tuning a
+palette for white and then warming the paper underneath it is exactly how a
+theme fails quietly, and it is the second time in two days this project has
+found a contrast comment that was simply wrong (the first was in ADR-0075).
+
+The categorical series palette needed no change: re-validated against #f4f1ea
+with the dataviz validator, **no check fails**, and the same four slots sit
+below 3:1 as on white — the documented relief rule, which the chart components
+already satisfy with direct labels and a table view.
+
+### Tracked capitals are gone
+
+`.qdt-label` was 11px tracked capitals, in 64 places. It is now the body face,
+sentence case, untracked, and a panel's own name uses `.qdt-panel-title` in
+Newsreader — the overview page's display face. Headings only; nothing in a
+table, a control or a figure is set in a serif.
+
+Every source string was already sentence case, so this was one rule rather than
+64 edits. This reverses DESIGN.md's standing exception permitting all-caps
+letterspaced text for panel labels.
+
+### Verified
+
+* **axe, WCAG 2.1 AA, on the whole command centre, in *both* themes** — zero
+  violations. The second scan used to be "the light report theme" and is now
+  the dark workspace, since paper is the default: whichever theme is not on
+  screen is the one a contrast regression hides in.
+* The unit contrast suite checks every ink, accent and status token against
+  every surface in both themes, and now also checks `--qdt-well-ink` against
+  the well and asserts the well is dark. 291 unit tests.
+* 110 end-to-end, 700 backend, production build clean.
+* The theme toggle was exercised with a scan loaded: tokens flip, the ECharts
+  canvases re-render, and the geometry is untouched because it never followed
+  the page theme.
+
+### A bug this found in the test suite
+
+`contrast.test.ts` split the stylesheet into its two themes by searching for
+the literal string `--qdt-plane:        #f6f8f8`. Retheming the paper surfaces
+moved that marker to -1, and the test's own guard caught it — without the
+guard, both themes would have silently collapsed into the dark one and every
+assertion would have passed against the wrong palette. It now splits on the
+selector `:root[data-theme="light"]`, which is what it always meant.
+
+### What this did not do
+
+The dark workspace theme is unchanged and still one click away; this moves
+which theme is the default, not which exist. `ramp.ts` keeps its light-surface
+branch, which is now exercised only by its own tests, because nothing draws on
+a light plate any more — kept as a tested pure function rather than deleted,
+but it is unreachable from the running application and should be read that way.
+
+No clinical reading was validated on either surface. The claim here is that the
+imagery keeps the viewing condition it had, not that either chrome is better
+for reading a scan — nobody has tested that, and this project does not have the
+radiologists to test it with.

@@ -67,16 +67,24 @@ through Tailwind theme extension. No hard-coded colours anywhere in components.
 
 ### Colour
 
-- **Surfaces.** Deep desaturated slate, four elevation steps. Dark is the primary
-  workspace theme because it is correct for viewing medical imagery.
+- **Surfaces.** Four elevation steps, about 1.08:1 apart, in both themes.
+  **Paper** (warm off-white) is the default since ADR-0076 and shares its
+  surface with the overview page; the **dark workspace** remains one click
+  away. The **well** — the dark plate the scan, the mask, the geometry and the
+  molecules are set into — is dark under both, because that is the correct
+  viewing condition for medical imagery and the chrome changing did not change
+  it.
 - **Accent.** A single restrained teal in the `#0F4C5C` family, carried forward
   from the blueprint document's own palette. Used for primary actions and
   measured data, nothing else.
 - **Semantic status.** A small, strictly rationed set. **Status colours are
   reserved exclusively for security and safety state** and are never used
   decoratively, so an amber QBER reading is unmistakable.
-- **Light theme.** A separate printable report surface, for exported clinical
-  summaries.
+- **Paper theme.** The default reading surface, and what `@media print`
+  approximates. Its series palette was re-validated against `#f4f1ea` with the
+  dataviz validator: no check fails, and the same four slots sit below 3:1 as
+  on white, which triggers the relief rule the chart components already satisfy
+  with direct labels and a table view.
 - Colour-blind safe throughout. Every status is carried by shape or text as well
   as hue, never by hue alone.
 

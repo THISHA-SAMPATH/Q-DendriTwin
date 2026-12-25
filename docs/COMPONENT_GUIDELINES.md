@@ -38,8 +38,17 @@ than data (how many rows are selected), and ordinal positions in a ranked list.
   colours for anything else, you want a different colour.
 - **Series colours are for data marks only**, never for text, borders or
   backgrounds of interface chrome.
-- Numbers get `.qdt-num` (JetBrains Mono, tabular figures). Panel labels get
-  `.qdt-label`. These are the only two global classes.
+- Numbers get `.qdt-num` (JetBrains Mono, tabular figures). Labels get
+  `.qdt-label` — the body face, a step smaller, **sentence case, untracked**.
+  A panel's own name gets `.qdt-panel-title`, in the display serif the overview
+  page uses. Headings only: nothing in a table, a control or a figure is set in
+  a serif. These are the three global classes.
+
+  Until ADR-0076 `.qdt-label` was tracked capitals, in 64 places. Tracked
+  capitals read slower than sentence case at small sizes, and they are the
+  commonest piece of template chrome in a generated interface. Every source
+  string was already sentence case, so the change was one rule rather than 64
+  edits.
 
 ---
 

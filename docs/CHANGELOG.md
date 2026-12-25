@@ -7,6 +7,73 @@ This project has not been released. Versions are milestone markers.
 
 ---
 
+## [Unreleased] — The instrument moves to paper; the imagery does not
+
+The command centre now sits on the same warm paper as the overview page, so
+clicking between them no longer feels like two products. The dark workspace is
+one click away and unchanged.
+
+### Added
+
+- **The well** (`--qdt-well`), the dark plate imagery is set into — dark under
+  *both* themes. Everything a reader reads is paper; everything a reader looks
+  at keeps the viewing condition it had: the scan, the predicted mask, the 3D
+  geometry, the molecules and the curvature key.
+
+- `.qdt-panel-title`, the overview page's display serif, for panel names.
+
+- Contrast coverage for the well: `--qdt-well-ink` must clear AA on it, and the
+  well must be dark, asserted in both themes.
+
+### Changed
+
+- **Paper is the default theme.** The toggle now reads "Switch to the paper
+  theme" / "Switch to the dark workspace theme".
+
+- **The twin's ramp no longer follows the page theme.** It is pinned to
+  `WELL_THEME`, and `CurvatureLegend` reads the same constant, so a pale key
+  can never appear beside a dark-ramp object — the exact failure ADR-0069 was
+  written about. ADR-0069's measurements were taken against this surface, so
+  they are preserved rather than invalidated.
+
+- **Tracked capitals are gone.** `.qdt-label` was 11px tracked capitals in 64
+  places and is now the body face, sentence case, untracked. Every source
+  string was already sentence case, so this was one rule rather than 64 edits.
+  This reverses DESIGN.md's standing exception for panel labels.
+
+- The accessibility suite's second axe scan switched from the light theme to
+  the dark one, because paper is now the default and the scan that matters is
+  of whichever theme is *not* on screen.
+
+### Fixed
+
+- **Five tokens that failed AA on warm paper.** `accent-hover`, `warning`,
+  `serious`, `critical` and `ink-3` all cleared 4.5:1 on white and landed
+  between 3.66 and 3.89 against this theme's worst surface. Each was walked
+  down in lightness at its own hue. Tuning a palette for white and then warming
+  the paper underneath it is how a theme fails quietly.
+
+- **A latent bug in the contrast suite.** It split the stylesheet into its two
+  themes by searching for the literal `--qdt-plane:        #f6f8f8`. Retheming
+  moved the marker to -1 and both themes would have silently collapsed into the
+  dark one, with every assertion passing against the wrong palette. Its own
+  guard caught it. It now splits on the selector.
+
+### Verified
+
+axe WCAG 2.1 AA across the whole command centre in **both** themes: zero
+violations. The series palette was re-validated against the new chart surface —
+no check fails, same relief profile as on white. 291 unit, 110 end-to-end, 700
+backend.
+
+### Not claimed
+
+No clinical reading was validated on either surface. The claim is that the
+imagery keeps the viewing condition it had, not that either chrome is better
+for reading a scan.
+
+---
+
 ## [Unreleased] — An overview page, and a test that stops it drifting
 
 The root route is now a page that explains the project; the Command Centre

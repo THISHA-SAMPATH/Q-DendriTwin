@@ -145,10 +145,12 @@ because memory, not network, is the scarce resource here.
 | `/design` | Design reference, lazily loaded |
 | `*` | Redirect to `/` |
 
-The overview page explains the project to a reader who has not opened it, on a
-paper surface of its own (ADR-0075). The instrument keeps the Clinical
-Instrument direction: dark is the correct viewing condition for medical
-imagery, and the two surfaces differ because they do different jobs.
+The overview page explains the project to a reader who has not opened it
+(ADR-0075), and since ADR-0076 the instrument shares its paper surface, so
+clicking between them is not a jolt. The Clinical Instrument direction is
+intact where it matters: the scan, the mask, the geometry and the molecules sit
+in a dark well under both themes, because that is the correct viewing condition
+for medical imagery. The dark workspace theme remains one click away.
 
 The Command Centre is lazily loaded, which took the entry bundle from 557.66 kB
 to 328.34 kB. Three.js and ECharts belong to the instrument, and a reader of the

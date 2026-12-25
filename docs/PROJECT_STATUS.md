@@ -1079,3 +1079,14 @@ Open in the overview page, recorded rather than left to be found: it has no
 dark mode, it is not tested below 375 px, and its three screenshots are
 committed PNGs that `frontend/scripts/capture-shots.mjs` regenerates from the
 running application rather than being built from it.
+
+The instrument then moved onto the same paper (ADR-0076), so the two halves of
+the project read as one. The imagery did not move: the scan, the mask, the
+geometry and the molecules sit in a dark well under both themes, because dark
+is the viewing condition those need and the chrome changing did not change
+that. Five colour tokens that cleared AA on white failed on warm paper and were
+each corrected; axe reports zero WCAG 2.1 AA violations across the command
+centre in both themes.
+
+Not claimed: no clinical reading has been validated on either surface. The
+claim is that the imagery keeps the viewing condition it had.
