@@ -39,7 +39,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from sklearn.datasets import load_breast_cancer, load_digits, load_iris, load_wine
+from sklearn.datasets import load_breast_cancer, load_iris, load_wine
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 
@@ -65,7 +65,16 @@ _spec.loader.exec_module(e19)
 
 SEED_BASE = 20261225
 N_BRANCHES = 4
-FAN_INS = (4, 8, 16, 32, 64)
+#: 64 was dropped after the first launch ran 8 hours without finishing, before
+#: any result had been seen -- so this is a budget cut, not a choice of outcome.
+#: The evolutionary trainer costs about parameters^1.75, and fan-in 64 is 513
+#: parameters, which alone projected at 2.2 hours of the sweep. The per-run
+#: optimiser budget below is UNCHANGED, deliberately: starving the optimiser
+#: would make the gradient-free arm look bad for a reason that has nothing to
+#: do with the hypothesis, and claim 1.10 is precisely about that arm. The
+#: sweep therefore spans 4 to 32 (33 to 257 parameters, an 8x range) and claim
+#: 1.10 must be read as a statement about that range, not about fan-in 64.
+FAN_INS = (4, 8, 16, 32)
 SEEDS = (0, 1, 2)
 #: Only the two arms the hypothesis is about. E19 already measured all four.
 ARMS = ("full", "sum-branch")
@@ -279,7 +288,10 @@ def main() -> None:
         (load_iris, "iris"),
         (load_wine, "wine"),
         (load_breast_cancer, "breast_cancer"),
-        (load_digits, "digits"),
+        #: digits (64 features, 1797 samples) was dropped for the same reason:
+        #: it projected at 9.9 hours, about 70% of the whole experiment's cost.
+        #: breast_cancer (30 features, 569 samples) remains as the real
+        #: high-dimensional case.
     ):
         X, y = loader(return_X_y=True)
         X, y = binarise(scale(X), y)
@@ -300,6 +312,15 @@ def main() -> None:
         "n_branches": N_BRANCHES,
         "seeds": list(SEEDS),
         "arms": list(ARMS),
+        "fan_ins": list(FAN_INS),
+        "budget_note": (
+            "The first launch was stopped after 8 hours without finishing and "
+            "without any result having been seen. Fan-in 64 and the digits "
+            "dataset were removed to make the run affordable; the per-run "
+            "optimiser budget (popsize 8, maxiter 60, scaled with dimension) "
+            "was left unchanged so the gradient-free arm is not starved. "
+            "Claim 1.10 therefore covers fan-in 4 to 32 only."
+        ),
         "platform": {
             "python": platform.python_version(),
             "numpy": np.__version__,

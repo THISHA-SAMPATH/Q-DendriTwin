@@ -1,0 +1,223 @@
+{
+  "experiment": "e21_fanin_scaling",
+  "provenance": "measured",
+  "claims": [
+    "1.9",
+    "1.10",
+    "1.11"
+  ],
+  "registered_before_running": true,
+  "seed_base": 20261225,
+  "n_branches": 4,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "arms": [
+    "full",
+    "sum-branch"
+  ],
+  "fan_ins": [
+    4,
+    8,
+    16,
+    32
+  ],
+  "budget_note": "The first launch was stopped after 8 hours without finishing and without any result having been seen. Fan-in 64 and the digits dataset were removed to make the run affordable; the per-run optimiser budget (popsize 8, maxiter 60, scaled with dimension) was left unchanged so the gradient-free arm is not starved. Claim 1.10 therefore covers fan-in 4 to 32 only.",
+  "platform": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel"
+  },
+  "a_gradient_scale": [
+    {
+      "fan_in": 4,
+      "median_abs_grad_w": 0.044672193037424195,
+      "median_branch_output": 8.6166243098284e-05
+    },
+    {
+      "fan_in": 8,
+      "median_abs_grad_w": 0.05003413338541157,
+      "median_branch_output": 3.132331385189266e-07
+    },
+    {
+      "fan_in": 16,
+      "median_abs_grad_w": 0.13497517533671055,
+      "median_branch_output": 6.298126151805832e-20
+    },
+    {
+      "fan_in": 32,
+      "median_abs_grad_w": 0.048652659876535484,
+      "median_branch_output": 1.1881033477090995e-38
+    }
+  ],
+  "b_landscape": [
+    {
+      "fan_in": 4,
+      "loss_std": 3.1129499219283927,
+      "loss_range": 8.277744607461505,
+      "degenerate_fraction": 0.3775,
+      "samples": 400
+    },
+    {
+      "fan_in": 8,
+      "loss_std": 1.1130529764937913,
+      "loss_range": 7.399108504041648,
+      "degenerate_fraction": 0.835,
+      "samples": 400
+    },
+    {
+      "fan_in": 16,
+      "loss_std": 0.1302478231966806,
+      "loss_range": 2.302415586185538,
+      "degenerate_fraction": 0.995,
+      "samples": 400
+    },
+    {
+      "fan_in": 32,
+      "loss_std": 8.881784197001252e-16,
+      "loss_range": 0.0,
+      "degenerate_fraction": 1.0,
+      "samples": 400
+    }
+  ],
+  "c_controlled_fan_in": [
+    {
+      "dataset": "conjunction",
+      "fan_in": 4,
+      "n_parameters": 33,
+      "seeds": 3,
+      "full__gradient_mean": 0.7671084104938272,
+      "full__gradient_std": 0.21639283150066393,
+      "full__de_mean": 1.0,
+      "full__de_std": 0.0,
+      "sum-branch__gradient_mean": 0.9847585106331515,
+      "sum-branch__gradient_std": 0.020391434087818964,
+      "sum-branch__de_mean": 0.9829885783118542,
+      "sum-branch__de_std": 0.002010000941068519,
+      "gain_gradient": 0.2176501001393243,
+      "gain_de": -0.017011421688145845,
+      "gradient_seconds_mean": 0.516985833334426,
+      "de_seconds_mean": 9.382766500001404,
+      "de_evaluations_mean": 16104.0
+    },
+    {
+      "dataset": "conjunction",
+      "fan_in": 8,
+      "n_parameters": 65,
+      "seeds": 3,
+      "full__gradient_mean": 0.9466343709200852,
+      "full__gradient_std": 0.07383660864346643,
+      "full__de_mean": 1.0,
+      "full__de_std": 0.0,
+      "sum-branch__gradient_mean": 0.868133192039442,
+      "sum-branch__gradient_std": 0.07735340270466975,
+      "sum-branch__de_mean": 0.9730610884926362,
+      "sum-branch__de_std": 0.02339277083755775,
+      "gain_gradient": -0.07850117888064323,
+      "gain_de": -0.026938911507363827,
+      "gradient_seconds_mean": 0.7530295999968075,
+      "de_seconds_mean": 26.034982450000825,
+      "de_evaluations_mean": 31720.0
+    },
+    {
+      "dataset": "conjunction",
+      "fan_in": 16,
+      "n_parameters": 129,
+      "seeds": 3,
+      "full__gradient_mean": 0.9138553594016389,
+      "full__gradient_std": 0.11307630971232181,
+      "full__de_mean": 0.8039783191870306,
+      "full__de_std": 0.2767240799575107,
+      "sum-branch__gradient_mean": 0.7074188316503918,
+      "sum-branch__gradient_std": 0.12037713299358072,
+      "sum-branch__de_mean": 0.8963464149674473,
+      "sum-branch__de_std": 0.0337762834339139,
+      "gain_gradient": -0.2064365277512471,
+      "gain_de": 0.09236809578041671,
+      "gradient_seconds_mean": 1.2832378499952029,
+      "de_seconds_mean": 73.94151014999807,
+      "de_evaluations_mean": 52804.0
+    },
+    {
+      "dataset": "conjunction",
+      "fan_in": 32,
+      "n_parameters": 257,
+      "seeds": 3,
+      "full__gradient_mean": 0.6887592101385205,
+      "full__gradient_std": 0.22218622998988755,
+      "full__de_mean": 0.5,
+      "full__de_std": 0.0,
+      "sum-branch__gradient_mean": 0.6606672467592007,
+      "sum-branch__gradient_std": 0.041296037890579736,
+      "sum-branch__de_mean": 0.8344313455807709,
+      "sum-branch__de_std": 0.04133474394501581,
+      "gain_gradient": -0.02809196337931974,
+      "gain_de": 0.3344313455807709,
+      "gradient_seconds_mean": 2.9150006500033974,
+      "de_seconds_mean": 178.75870618333283,
+      "de_evaluations_mean": 62022.666666666664
+    }
+  ],
+  "d_real_datasets": [
+    {
+      "dataset": "iris",
+      "fan_in": 4,
+      "n_parameters": 33,
+      "seeds": 3,
+      "full__gradient_mean": 0.81,
+      "full__gradient_std": 0.21959746188763138,
+      "full__de_mean": 1.0,
+      "full__de_std": 0.0,
+      "sum-branch__gradient_mean": 1.0,
+      "sum-branch__gradient_std": 0.0,
+      "sum-branch__de_mean": 0.997037037037037,
+      "sum-branch__de_std": 0.004190262407031367,
+      "gain_gradient": 0.18999999999999995,
+      "gain_de": -0.002962962962962945,
+      "gradient_seconds_mean": 0.2856387166684726,
+      "de_seconds_mean": 5.408883666663314,
+      "de_evaluations_mean": 16104.0
+    },
+    {
+      "dataset": "wine",
+      "fan_in": 13,
+      "n_parameters": 105,
+      "seeds": 3,
+      "full__gradient_mean": 0.7945075757575758,
+      "full__gradient_std": 0.2376318519627862,
+      "full__de_mean": 0.9654356060606061,
+      "full__de_std": 0.01801732726367465,
+      "sum-branch__gradient_mean": 0.9857954545454546,
+      "sum-branch__gradient_std": 0.013673796475562194,
+      "sum-branch__de_mean": 0.9924242424242423,
+      "sum-branch__de_std": 0.0037282234251949367,
+      "gain_gradient": 0.19128787878787878,
+      "gain_de": 0.026988636363636243,
+      "gradient_seconds_mean": 0.5300205833312551,
+      "de_seconds_mean": 32.04236200000499,
+      "de_evaluations_mean": 51240.0
+    },
+    {
+      "dataset": "breast_cancer",
+      "fan_in": 30,
+      "n_parameters": 241,
+      "seeds": 3,
+      "full__gradient_mean": 0.6996203271028039,
+      "full__gradient_std": 0.059567984971878346,
+      "full__de_mean": 0.5,
+      "full__de_std": 0.0,
+      "sum-branch__gradient_mean": 0.9796534267912772,
+      "sum-branch__gradient_std": 0.009804803764936662,
+      "sum-branch__de_mean": 0.98023753894081,
+      "sum-branch__de_std": 0.008955328056133275,
+      "gain_gradient": 0.28003309968847334,
+      "gain_de": 0.48023753894081,
+      "gradient_seconds_mean": 3.0523123500024667,
+      "de_seconds_mean": 178.98916756666827,
+      "de_evaluations_mean": 60732.0
+    }
+  ],
+  "wall_clock_seconds": 3086.1393840999954
+}
