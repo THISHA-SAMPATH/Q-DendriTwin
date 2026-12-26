@@ -302,8 +302,7 @@ class DendriticNeuron:
                 #: dL/dlog(theta) = dL/dtheta * theta, which cancels the
                 #: division by theta inside grad_theta.
                 velocity_log_theta = (
-                    momentum * velocity_log_theta
-                    - cfg.learning_rate * grad_theta * self.theta
+                    momentum * velocity_log_theta - cfg.learning_rate * grad_theta * self.theta
                 )
                 log_theta = float(
                     np.clip(
@@ -314,9 +313,7 @@ class DendriticNeuron:
                 )
                 self.theta = float(np.exp(log_theta))
             else:
-                self.theta = float(
-                    np.clip(self.theta + velocity_theta, 1e-6, cfg.n_branches)
-                )
+                self.theta = float(np.clip(self.theta + velocity_theta, 1e-6, cfg.n_branches))
 
             record = {
                 "epoch": float(epoch),
