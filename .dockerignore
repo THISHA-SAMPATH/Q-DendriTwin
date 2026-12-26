@@ -26,6 +26,12 @@ docs
 *.md
 !backend/models/README.md
 
+# Note what is NOT excluded: backend/models/*.onnx, *.json and *.npz. Those
+# 496 KB are the trained segmenter and classifier, and `COPY backend/models/`
+# depends on them being in the context -- without them the image would build
+# and then serve fixtures. Do not add a blanket binary exclusion here without
+# reading backend/models/README.md.
+
 .env
 .env.*
 !.env.example

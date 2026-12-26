@@ -7,7 +7,8 @@
 # `backend/` would put them out of reach and every figure endpoint would 404.
 #
 #   docker build -t qdt-api .
-#   docker run -p 8000:8000 -e QDT_ADAPTERS=fake qdt-api
+#   docker run -p 8000:8000 qdt-api            # the trained models
+#   docker run -p 8000:8000 -e QDT_ADAPTERS=fake qdt-api   # labelled fixtures
 #
 # Python 3.11 is not a preference: 3.14 has no wheels for onnxruntime or the
 # rest of the scientific stack (backend/requirements.txt).
@@ -33,11 +34,12 @@ COPY experiments/results/ experiments/results/
 # explicitly that paths are configuration so another machine can relocate them.
 #
 # `backend/models/` always exists and always holds at least its README, so this
-# COPY cannot fail -- Docker errors on a missing source, and a conditional COPY
-# does not exist. When the directory holds only that README the API has no
-# models and must run with QDT_ADAPTERS=fake, whose output is labelled
-# SYNTHETIC in every response and badged in the interface. See that README for
-# the two ways to supply them.
+# The trained segmenter, its sidecar and the classifier -- 496 KB, committed to
+# the repository, so this COPY always has something real to take and the image
+# can serve the model rather than fixtures. If the directory is ever reduced to
+# its README, the image still builds and the API must then run with
+# QDT_ADAPTERS=fake, whose output is labelled SYNTHETIC in every response and
+# badged in the interface. See that README for what each artefact is.
 COPY backend/models/ /models/
 
 # The commit this image was built from. `.dockerignore` excludes `.git`, so the
@@ -58,7 +60,7 @@ ENV PYTHONUNBUFFERED=1 \
     QDT_PORT=8000 \
     QDT_DATA_ROOT=/data \
     QDT_MODEL_DIR=/models \
-    QDT_ADAPTERS=fake \
+    QDT_ADAPTERS=real \
     QDT_GIT_SHA=$GIT_SHA
 
 # `/data` holds the SQLite file, uploaded scans, predicted masks and cached

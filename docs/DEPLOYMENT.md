@@ -71,7 +71,7 @@ is an ordinary web service, and it is free on several hosts.
 |---|---|---|
 | `QDT_DATA_ROOT` | `/data` | SQLite, uploads, masks, cached meshes. Must be writable and must survive between requests. |
 | `QDT_MODEL_DIR` | `/models` | Where the Dockerfile puts `backend/models/`. |
-| `QDT_ADAPTERS` | `fake` or `real` | `real` needs the three artefacts; see `backend/models/README.md`. |
+| `QDT_ADAPTERS` | `fake` or `real` | Deployed as `real`. The three artefacts are committed; see `backend/models/README.md`. |
 | `QDT_CORS_ORIGINS` | your Vercel URL | Comma-separated. Wrong value shows as a CORS error in the browser while the API itself looks healthy. |
 | `PORT` | injected by the host | The entrypoint honours it, falling back to `QDT_PORT`. |
 
@@ -82,7 +82,7 @@ docker build -t qdt-api .
 ```
 
 ```powershell
-docker run -p 8000:8000 -e QDT_ADAPTERS=fake -v qdt-data:/data qdt-api
+docker run -p 8000:8000 -v qdt-data:/data qdt-api
 ```
 
 The named volume is what makes the twin reconstruct after a container restart.
@@ -138,7 +138,7 @@ Checked against `https://qdt-api.onrender.com` on 2026-12-26, not assumed:
 
 | endpoint | response |
 | --- | --- |
-| `/api/health` | `status ok`, `version 0.2.0`, `adapters fake` |
+| `/api/health` | `status ok`, `version 0.2.0`, `adapters fake` (before the models were committed) |
 | `/api/ready` | `ready true`; database, data_root and adapters all ok |
 | `/api/meta` | all four modules, each with its provenance note |
 
@@ -172,6 +172,37 @@ Render needs no build argument: redeploying picks the commit up by itself.
   honest for a project with one contributor.
 * **No secrets.** `.env.example` says the application requires none, and that
   is still true. Nothing in this document needs a key.
+## Running the trained models
+
+The deployment serves the real segmenter and classifier. `backend/models/`
+holds the three artefacts (496 KB, committed) and the image copies them to
+`/models`.
+
+Measured locally over nine BUSI frames before deploying, not assumed:
+
+| | |
+|---|---|
+| end-to-end analyse | 113-230 ms, mean 170 ms |
+| peak process memory | 140 MB, against the free plan's 512 MB |
+| memory growth over nine runs | none; working set stable at 107 MB |
+| written per run | ~450 KB (scan, mask, probability map) |
+
+In `real` mode `/api/ready` reports a fourth check, `model_artifacts`, which
+`fake` mode does not have: it is the difference between an API that is up and
+one that can actually answer.
+
+Falling back costs one dashboard change: set `QDT_ADAPTERS=fake` on the
+service. The whole pipeline still runs; it stops demonstrating the model and
+every response is labelled SYNTHETIC again.
+
+What this does **not** change: the model is still trained on 389 images from
+one public dataset at a single centre, and it still failed external validation
+on BUS-BRA (mean Dice 0.718 -> 0.578, lesion missed entirely on 11.3%). Serving
+the real model makes the demonstration honest about what the model *is*; it
+does not make the model better. Every response carries that note.
+
+---
+
 * **No claim that `fake` mode demonstrates the model.** It exercises the
   interface. Every response it produces is labelled SYNTHETIC and badged, and
   that labelling is the point, not a disclaimer bolted on afterwards.

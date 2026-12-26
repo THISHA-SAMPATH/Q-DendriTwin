@@ -21,11 +21,14 @@ services:
     region: oregon
     healthCheckPath: /api/health
     envVars:
-      # SYNTHETIC output, labelled as such in every response and badged in the
-      # interface. Switch to "real" only once backend/models/ holds the three
-      # artefacts -- see backend/models/README.md.
+      # The trained segmenter and classifier, not fixtures. backend/models/
+      # holds the three artefacts they need and the image copies them to
+      # /models; see backend/models/README.md for what each one is and what it
+      # was measured at. Set this to "fake" to fall back to labelled SYNTHETIC
+      # output -- the whole pipeline still runs, it just stops demonstrating
+      # the model. Measured at 140 MB peak against this plan's 512 MB.
       - key: QDT_ADAPTERS
-        value: fake
+        value: real
       - key: QDT_DATA_ROOT
         value: /data
       - key: QDT_MODEL_DIR

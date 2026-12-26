@@ -1,0 +1,12 @@
+{
+  "model": "unet_busi_v1",
+  "threshold": 0.6,
+  "input_size": 128,
+  "trained_on": "busi-deduplicated-train-split",
+  "best_val_dice": 0.6734767120992918,
+  "seed": 20261222,
+  "parameters": 121033,
+  "opset": 17,
+  "provenance": "derived",
+  "limitations": "Trained on 389 deduplicated BUSI training images from one centre. Not clinically validated. Masks are predictions, not annotations."
+}

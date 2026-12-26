@@ -52,6 +52,18 @@ runs/
 *.npz
 *.h5
 
+# The three artefacts the deployed API actually serves, and nothing else.
+# Together they are under 500 KB. They are exempted so that a clone -- and the
+# Docker image built from it -- can run `QDT_ADAPTERS=real` instead of serving
+# fixtures; see backend/models/README.md for what each one is.
+#
+# Negations are listed file by file rather than as `!backend/models/*` so that
+# a checkpoint dropped into that directory by a training run is still ignored.
+# The training checkpoints (.pt), the v2 arm and the ablation arms stay out:
+# they are large, they are regenerable, and nothing serves them.
+!backend/models/unet_busi_v1.onnx
+!backend/models/dendritic_rules_v1.npz
+
 # ---- OS / editor ----
 Thumbs.db
 desktop.ini
