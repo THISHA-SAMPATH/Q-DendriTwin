@@ -32,6 +32,10 @@ services:
         value: /models
       - key: QDT_LOG_JSON
         value: "true"
+      # No QDT_GIT_SHA here on purpose. Render sets RENDER_GIT_COMMIT on every
+      # deploy and `app/config.py` reads it, so the commit stays correct by
+      # itself. A SHA written into this file would be wrong from the next
+      # commit onwards, and a confident wrong commit is worse than none.
       # The browser calls this API from the Vercel domain, so that origin must
       # be allowed by name. Set it in the dashboard once the frontend has its
       # final URL; a wrong value here fails as a CORS error in the browser

@@ -40,13 +40,26 @@ COPY experiments/results/ experiments/results/
 # the two ways to supply them.
 COPY backend/models/ /models/
 
+# The commit this image was built from. `.dockerignore` excludes `.git`, so the
+# running container cannot work it out for itself, and `/api/health` plus every
+# run record would report "unknown" -- results that cannot name the code that
+# produced them. Pass it at build time:
+#
+#     docker build --build-arg GIT_SHA=$(git rev-parse HEAD) -t qdt-api .
+#
+# Left empty the image still builds and still runs; it just admits the gap.
+# Render needs no build argument: it sets RENDER_GIT_COMMIT at runtime, which
+# `app/config.py` reads as the second source.
+ARG GIT_SHA=""
+
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     QDT_HOST=0.0.0.0 \
     QDT_PORT=8000 \
     QDT_DATA_ROOT=/data \
     QDT_MODEL_DIR=/models \
-    QDT_ADAPTERS=fake
+    QDT_ADAPTERS=fake \
+    QDT_GIT_SHA=$GIT_SHA
 
 # `/data` holds the SQLite file, uploaded scans, predicted masks and cached
 # meshes. The twin endpoint reads back a mask that `diagnostics/analyse` wrote

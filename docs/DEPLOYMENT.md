@@ -142,12 +142,26 @@ Checked against `https://qdt-api.onrender.com` on 2026-12-26, not assumed:
 | `/api/ready` | `ready true`; database, data_root and adapters all ok |
 | `/api/meta` | all four modules, each with its provenance note |
 
-`git_sha` reports `unknown`. `.dockerignore` excludes `.git`, so the running
-container cannot read the commit it was built from. The frontend's own build
-is traceable through Vercel, and the API's through the Render deploy log, so
-nothing is lost -- but a response that cannot name its own commit is weaker
-provenance than the rest of the platform maintains. Passing the SHA in as a
-build argument would close it.
+`git_sha` reported `unknown` on that first deploy. `.dockerignore` excludes
+`.git`, so the running container could not read the commit it was built from,
+and the gap was wider than `/api/health`: `app/runs.py` stamps the SHA onto
+every run record, so each result the API stored named no code.
+
+It is now read from the environment, which survives the trip into a container,
+in this order:
+
+| source | set by | used when |
+| --- | --- | --- |
+| `QDT_GIT_SHA` | `docker build --build-arg GIT_SHA=$(git rev-parse HEAD)` | any Docker build |
+| `RENDER_GIT_COMMIT` | Render, on every deploy | the Render deployment |
+| `git rev-parse HEAD` | the repository itself | local development |
+
+A value that is not 7 to 40 hexadecimal characters is refused rather than
+echoed back, and `unknown` remains the floor. The string means the commit could
+not be established -- never that it does not matter -- so reporting a malformed
+one would be worse than admitting the gap, given where the value ends up.
+
+Render needs no build argument: redeploying picks the commit up by itself.
 
 ---
 

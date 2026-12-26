@@ -7,6 +7,8 @@ root for the full list.
 
 from __future__ import annotations
 
+import os
+import re
 import subprocess
 from enum import StrEnum
 from functools import lru_cache
@@ -146,14 +148,43 @@ def get_settings() -> Settings:
     return Settings()
 
 
+#: Environment variables that may carry the commit, in the order they are
+#: trusted. `QDT_GIT_SHA` is ours and works anywhere, including a plain
+#: `docker build --build-arg GIT_SHA=...`. `RENDER_GIT_COMMIT` is set by Render
+#: on every deploy; it is read because the alternative -- writing a SHA into
+#: `render.yaml` -- would be stale the moment the next commit lands, and a
+#: confidently wrong commit is worse provenance than an admitted gap.
+_SHA_ENV_VARS = ("QDT_GIT_SHA", "RENDER_GIT_COMMIT")
+
+#: A SHA-1 commit, in full or abbreviated. Anything else is not reported: this
+#: value is stamped onto every run record, so a malformed one would travel with
+#: results that claim to be reproducible from it.
+_SHA_PATTERN = re.compile(r"\A[0-9a-f]{7,40}\Z")
+
+
 @lru_cache
 def git_sha() -> str:
-    """Current commit, or 'unknown' outside a repository.
+    """Current commit, or 'unknown' when it cannot be established.
+
+    Checked in three places, because the commit has to survive the trip into a
+    container. A built image has no `.git` -- `.dockerignore` excludes it, and
+    shipping a repository inside a runtime image to answer one field would be a
+    poor trade -- so the deploy passes the SHA in through the environment
+    instead. Outside a container the environment is empty and the repository is
+    right there, so Git answers.
 
     Read-only: this project never performs a Git write operation (CLAUDE.md
-    section 3). At the time of writing the repository has not been initialised,
-    so 'unknown' is the expected value.
+    section 3).
+
+    Returns 'unknown' rather than guessing. That string is load-bearing: it
+    appears in `/api/health` and on every run record, and it means the commit
+    could not be established, never that it does not matter.
     """
+    for name in _SHA_ENV_VARS:
+        candidate = os.environ.get(name, "").strip().lower()
+        if _SHA_PATTERN.match(candidate):
+            return candidate
+
     try:
         result = subprocess.run(
             ["git", "rev-parse", "HEAD"],  # noqa: S607

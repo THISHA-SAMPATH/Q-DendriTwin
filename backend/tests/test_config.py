@@ -81,3 +81,91 @@ def test_unavailable_never_returns_a_fixture(tmp_path: Path) -> None:
     ):
         with pytest.raises(AdapterUnavailableError):
             call()
+
+
+class TestGitSha:
+    """The commit a result came from, which has to survive into a container.
+
+    `.dockerignore` excludes `.git`, so inside the image Git cannot answer and
+    the environment has to. This matters beyond `/api/health`: `app/runs.py`
+    stamps the SHA onto every run record, so a container that cannot name its
+    commit records results that cannot be traced back to the code that made
+    them.
+    """
+
+    @staticmethod
+    def _sha(monkeypatch: pytest.MonkeyPatch, **env: str | None) -> str:
+        from app.config import git_sha
+
+        for name in ("QDT_GIT_SHA", "RENDER_GIT_COMMIT"):
+            monkeypatch.delenv(name, raising=False)
+        for name, value in env.items():
+            if value is not None:
+                monkeypatch.setenv(name, value)
+        git_sha.cache_clear()
+        try:
+            return git_sha()
+        finally:
+            git_sha.cache_clear()
+
+    def test_an_explicit_sha_is_used(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """What `docker build --build-arg GIT_SHA=...` puts in the image."""
+        assert self._sha(monkeypatch, QDT_GIT_SHA="a" * 40) == "a" * 40
+
+    def test_render_supplies_the_sha_when_we_do_not(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Render sets this itself, so its deploy needs no build argument."""
+        assert self._sha(monkeypatch, RENDER_GIT_COMMIT="b" * 40) == "b" * 40
+
+    def test_our_own_variable_wins(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        sha = self._sha(monkeypatch, QDT_GIT_SHA="c" * 40, RENDER_GIT_COMMIT="d" * 40)
+        assert sha == "c" * 40
+
+    def test_an_abbreviated_sha_is_accepted(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        assert self._sha(monkeypatch, QDT_GIT_SHA="9cafe1f") == "9cafe1f"
+
+    def test_the_case_is_normalised(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Render reports uppercase; two spellings of one commit would read as two."""
+        assert self._sha(monkeypatch, QDT_GIT_SHA="ABCDEF1") == "abcdef1"
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "",
+            "   ",
+            "not-a-sha",
+            "unknown",
+            "main",
+            "zzzzzzz",
+            "abcdef",  # six characters: shorter than Git ever abbreviates
+            "a" * 41,
+            "$GIT_SHA",  # an unexpanded build argument
+        ],
+    )
+    def test_a_malformed_value_is_refused(
+        self, monkeypatch: pytest.MonkeyPatch, value: str
+    ) -> None:
+        """It is stamped onto run records, so a wrong one travels with results.
+
+        Falling through to Git or to 'unknown' is the honest outcome; echoing
+        the string back would make `/api/health` assert a commit that does not
+        exist.
+        """
+        assert self._sha(monkeypatch, QDT_GIT_SHA=value) != value
+
+    def test_unknown_is_the_floor_not_a_guess(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """With no environment and no repository, it admits the gap."""
+        import app.config as config_module
+        from app.config import git_sha
+
+        for name in ("QDT_GIT_SHA", "RENDER_GIT_COMMIT"):
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setattr(config_module, "REPO_ROOT", tmp_path)
+        git_sha.cache_clear()
+        try:
+            assert git_sha() == "unknown"
+        finally:
+            git_sha.cache_clear()
