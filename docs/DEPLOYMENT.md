@@ -110,14 +110,14 @@ not the dev server. The overview page's two 3D objects read
 `frontend/public/data/*.json`, which are endpoint responses saved verbatim, so
 the page is genuinely static.
 
-`/command` calls `/api/ready` and needs the API. Once it is deployed, add a
-rewrite to `frontend/vercel.json` so the browser keeps talking to one origin
-and CORS stops mattering for ordinary traffic:
+`/command` calls `/api/ready` and needs the API. `frontend/vercel.json`
+therefore rewrites `/api` to the deployed API, so the browser keeps talking to
+one origin and CORS stops mattering for ordinary traffic:
 
 ```json
 {
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "https://YOUR-API-HOST/api/$1" },
+    { "source": "/api/(.*)", "destination": "https://qdt-api.onrender.com/api/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
@@ -125,6 +125,29 @@ and CORS stops mattering for ordinary traffic:
 
 Order matters: the `/api` rule must come first, or the SPA catch-all swallows
 it and every API call returns `index.html`.
+
+The host is written out rather than read from an environment variable because
+Vercel resolves `vercel.json` before the build, so `$VITE_*` is not available
+here. Moving the API means editing this file -- a deliberate trade for having
+the deployed topology readable in the repository instead of only in a
+dashboard.
+
+### What the deployed API actually reports
+
+Checked against `https://qdt-api.onrender.com` on 2026-12-26, not assumed:
+
+| endpoint | response |
+| --- | --- |
+| `/api/health` | `status ok`, `version 0.2.0`, `adapters fake` |
+| `/api/ready` | `ready true`; database, data_root and adapters all ok |
+| `/api/meta` | all four modules, each with its provenance note |
+
+`git_sha` reports `unknown`. `.dockerignore` excludes `.git`, so the running
+container cannot read the commit it was built from. The frontend's own build
+is traceable through Vercel, and the API's through the Render deploy log, so
+nothing is lost -- but a response that cannot name its own commit is weaker
+provenance than the rest of the platform maintains. Passing the SHA in as a
+build argument would close it.
 
 ---
 
