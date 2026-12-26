@@ -1,0 +1,411 @@
+{
+  "experiment": "e24_real_vs_simulated_skew",
+  "question": "Does Dirichlet label skew predict the federated accuracy cost of real acquisition skew, measured on the same images at matched client sizes?",
+  "provenance": {
+    "dataset": "BUS-BRA (Gomez-Flores, Gregorio-Calas & Pereira, Medical Physics 2023)",
+    "dataset_licence": "MIT-style, citation required; see LICENSE.txt in the release",
+    "single_institute": "All four scanners are at one Brazilian institute. This is acquisition shift within a centre, NOT a multi-institutional federation.",
+    "features": "condition C -- 18 descriptors over U-Net predicted masks",
+    "segmenter_is_out_of_domain": "unet_busi_v1 scores Dice 0.578 on BUS-BRA (R5). Identical across all three arms, so it cannot explain a difference between them.",
+    "images_indexed": 1875,
+    "empty_predictions_dropped": 212,
+    "cases": 1002,
+    "test_cases_held_out": 200
+  },
+  "protocol": {
+    "rounds": 15,
+    "local_epochs": 60,
+    "central_epochs": 900,
+    "seeds": 5,
+    "alpha": 0.5,
+    "test_fraction": 0.2,
+    "seed": 20261226,
+    "bars": {
+      "claim_2_9_distance_ratio": 1.5,
+      "claim_2_10_auc_gap": 0.02,
+      "claim_2_11_skill_ratio": 0.9
+    }
+  },
+  "primary_4_clients": {
+    "partitions": {
+      "device": {
+        "n_clients": 4,
+        "sizes": [
+          642,
+          579,
+          90,
+          18
+        ],
+        "positive_rates": [
+          0.32710280373831774,
+          0.3281519861830743,
+          0.4777777777777778,
+          0.4444444444444444
+        ],
+        "positive_rate_spread": 0.15067497403946006,
+        "size_imbalance": 35.666666666666664,
+        "client_distance": 2.467635736200507,
+        "clients": [
+          "GE Logiq 7 @10-14MHz",
+          "GE Logiq 5 @10-12MHz",
+          "Toshiba Aplio 300 @12-14 MHz",
+          "U-Systems @10-14MHz"
+        ]
+      },
+      "dirichlet": {
+        "n_clients": 4,
+        "sizes": [
+          642,
+          579,
+          90,
+          18
+        ],
+        "positive_rates": [
+          0.07320872274143302,
+          0.5112262521588946,
+          1.0,
+          1.0
+        ],
+        "positive_rate_spread": 0.926791277258567,
+        "size_imbalance": 35.666666666666664,
+        "client_distance": 0.8689214639376205,
+        "clients": [
+          "dirichlet-GE Logiq 7 @10-14MHz",
+          "dirichlet-GE Logiq 5 @10-12MHz",
+          "dirichlet-Toshiba Aplio 300 @12-14 MHz",
+          "dirichlet-U-Systems @10-14MHz"
+        ]
+      },
+      "iid": {
+        "n_clients": 4,
+        "sizes": [
+          642,
+          579,
+          90,
+          18
+        ],
+        "positive_rates": [
+          0.3395638629283489,
+          0.3385146804835924,
+          0.34444444444444444,
+          0.3333333333333333
+        ],
+        "positive_rate_spread": 0.011111111111111127,
+        "size_imbalance": 35.666666666666664,
+        "client_distance": 0.6400729252189894,
+        "clients": [
+          "iid-GE Logiq 7 @10-14MHz",
+          "iid-GE Logiq 5 @10-12MHz",
+          "iid-Toshiba Aplio 300 @12-14 MHz",
+          "iid-U-Systems @10-14MHz"
+        ]
+      }
+    },
+    "models": {
+      "dendritic": {
+        "centralised": {
+          "mean": 0.6842583732057417,
+          "stdev_across_seeds": 0.03865852987555686,
+          "scores": [
+            0.6310207336523126,
+            0.6635964912280702,
+            0.6970494417862839,
+            0.6962918660287082,
+            0.7333333333333333
+          ]
+        },
+        "device": {
+          "mean": 0.695829346092504,
+          "stdev_across_seeds": 0.01193270003896231,
+          "scores": [
+            0.675,
+            0.6994417862838915,
+            0.7001594896331739,
+            0.6990430622009569,
+            0.7055023923444976
+          ],
+          "skill_ratio": 1.0627975417640438
+        },
+        "dirichlet": {
+          "mean": 0.6620095693779904,
+          "stdev_across_seeds": 0.04188189302221264,
+          "scores": [
+            0.5889154704944178,
+            0.6913875598086124,
+            0.6846491228070175,
+            0.6663875598086124,
+            0.6787081339712918
+          ],
+          "skill_ratio": 0.8792521423007006
+        },
+        "iid": {
+          "mean": 0.6741866028708134,
+          "stdev_across_seeds": 0.030586810245387803,
+          "scores": [
+            0.6375598086124402,
+            0.6561802232854864,
+            0.6952153110047847,
+            0.6678628389154705,
+            0.7141148325358851
+          ],
+          "skill_ratio": 0.9453388730199949
+        }
+      },
+      "logistic": {
+        "centralised": {
+          "mean": 0.7412838915470494,
+          "stdev_across_seeds": 6.046950114874695e-05,
+          "scores": [
+            0.741347687400319,
+            0.741347687400319,
+            0.7412679425837321,
+            0.7412280701754386,
+            0.7412280701754386
+          ]
+        },
+        "device": {
+          "mean": 0.7425039872408293,
+          "stdev_across_seeds": 0.00012608762600352749,
+          "scores": [
+            0.7426236044657097,
+            0.7425837320574162,
+            0.7425438596491228,
+            0.742304625199362,
+            0.7424641148325359
+          ],
+          "skill_ratio": 1.0050566810985888
+        },
+        "dirichlet": {
+          "mean": 0.738676236044657,
+          "stdev_across_seeds": 7.45944455098435e-05,
+          "scores": [
+            0.7385964912280701,
+            0.7386363636363636,
+            0.738676236044657,
+            0.738676236044657,
+            0.7387958532695375
+          ],
+          "skill_ratio": 0.9891925835343885
+        },
+        "iid": {
+          "mean": 0.741140350877193,
+          "stdev_across_seeds": 5.198726000960305e-05,
+          "scores": [
+            0.7411483253588517,
+            0.7411084529505582,
+            0.7412280701754386,
+            0.7411084529505582,
+            0.7411084529505582
+          ],
+          "skill_ratio": 0.9994050963413426
+        }
+      }
+    }
+  },
+  "secondary_3_clients": {
+    "partitions": {
+      "device": {
+        "n_clients": 3,
+        "sizes": [
+          642,
+          579,
+          90
+        ],
+        "positive_rates": [
+          0.32710280373831774,
+          0.3281519861830743,
+          0.4777777777777778
+        ],
+        "positive_rate_spread": 0.15067497403946006,
+        "size_imbalance": 7.133333333333334,
+        "client_distance": 1.967951710414211,
+        "clients": [
+          "GE Logiq 7 @10-14MHz",
+          "GE Logiq 5 @10-12MHz",
+          "Toshiba Aplio 300 @12-14 MHz"
+        ]
+      },
+      "dirichlet": {
+        "n_clients": 3,
+        "sizes": [
+          642,
+          579,
+          90
+        ],
+        "positive_rates": [
+          0.32710280373831774,
+          0.2469775474956822,
+          1.0
+        ],
+        "positive_rate_spread": 0.7530224525043178,
+        "size_imbalance": 7.133333333333334,
+        "client_distance": 0.7327966528958645,
+        "clients": [
+          "dirichlet-GE Logiq 7 @10-14MHz",
+          "dirichlet-GE Logiq 5 @10-12MHz",
+          "dirichlet-Toshiba Aplio 300 @12-14 MHz"
+        ]
+      },
+      "iid": {
+        "n_clients": 3,
+        "sizes": [
+          642,
+          579,
+          90
+        ],
+        "positive_rates": [
+          0.338006230529595,
+          0.3385146804835924,
+          0.3333333333333333
+        ],
+        "positive_rate_spread": 0.005181347150259086,
+        "size_imbalance": 7.133333333333334,
+        "client_distance": 0.3310709365051549,
+        "clients": [
+          "iid-GE Logiq 7 @10-14MHz",
+          "iid-GE Logiq 5 @10-12MHz",
+          "iid-Toshiba Aplio 300 @12-14 MHz"
+        ]
+      }
+    },
+    "models": {
+      "dendritic": {
+        "centralised": {
+          "mean": 0.6875757575757576,
+          "stdev_across_seeds": 0.025354111681229356,
+          "scores": [
+            0.6602870813397129,
+            0.6616028708133971,
+            0.6986842105263158,
+            0.7002791068580543,
+            0.7170255183413078
+          ]
+        },
+        "device": {
+          "mean": 0.6888676236044657,
+          "stdev_across_seeds": 0.03318059304807386,
+          "scores": [
+            0.6299043062200957,
+            0.6979665071770335,
+            0.7025518341307815,
+            0.7058213716108453,
+            0.7080940988835726
+          ],
+          "skill_ratio": 1.0068871694583794
+        },
+        "dirichlet": {
+          "mean": 0.6761164274322169,
+          "stdev_across_seeds": 0.025754103661380912,
+          "scores": [
+            0.6467304625199362,
+            0.6568181818181819,
+            0.6753987240829346,
+            0.6909090909090909,
+            0.710725677830941
+          ],
+          "skill_ratio": 0.9389082561006714
+        },
+        "iid": {
+          "mean": 0.6771291866028708,
+          "stdev_across_seeds": 0.024460667974967376,
+          "scores": [
+            0.6540271132376395,
+            0.6654306220095694,
+            0.6856060606060606,
+            0.6647527910685805,
+            0.715829346092504
+          ],
+          "skill_ratio": 0.9443074568489072
+        }
+      },
+      "logistic": {
+        "centralised": {
+          "mean": 0.7410526315789474,
+          "stdev_across_seeds": 6.046950114873231e-05,
+          "scores": [
+            0.7411483253588517,
+            0.7410685805422648,
+            0.7409888357256779,
+            0.7410287081339713,
+            0.7410287081339713
+          ]
+        },
+        "device": {
+          "mean": 0.7421291866028709,
+          "stdev_across_seeds": 4.54615400757021e-05,
+          "scores": [
+            0.7421850079744816,
+            0.7421052631578947,
+            0.7421451355661882,
+            0.7421451355661882,
+            0.7420653907496013
+          ],
+          "skill_ratio": 1.0044660579595077
+        },
+        "dirichlet": {
+          "mean": 0.7387639553429027,
+          "stdev_across_seeds": 4.367803488875831e-05,
+          "scores": [
+            0.7387958532695375,
+            0.7387958532695375,
+            0.7387161084529505,
+            0.7387161084529505,
+            0.7387958532695375
+          ],
+          "skill_ratio": 0.9905054915971946
+        },
+        "iid": {
+          "mean": 0.7406539074960128,
+          "stdev_across_seeds": 0.00013983794191983404,
+          "scores": [
+            0.740829346092504,
+            0.7407097288676237,
+            0.7407097288676237,
+            0.7405103668261563,
+            0.7405103668261563
+          ],
+          "skill_ratio": 0.9983459044594415
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "primary_4_clients": {
+      "client_distance_ratio": 2.8398835091702344,
+      "claim_2_9_pass": true,
+      "per_family": {
+        "dendritic": {
+          "auc_gap_dirichlet_vs_device": 0.03381977671451364,
+          "claim_2_10_pass": false,
+          "device_skill_ratio": 1.0627975417640438,
+          "claim_2_11_pass": true
+        },
+        "logistic": {
+          "auc_gap_dirichlet_vs_device": 0.003827751196172291,
+          "claim_2_10_pass": true,
+          "device_skill_ratio": 1.0050566810985888,
+          "claim_2_11_pass": true
+        }
+      }
+    },
+    "secondary_3_clients": {
+      "client_distance_ratio": 2.6855358886223932,
+      "claim_2_9_pass": true,
+      "per_family": {
+        "dendritic": {
+          "auc_gap_dirichlet_vs_device": 0.012751196172248846,
+          "claim_2_10_pass": true,
+          "device_skill_ratio": 1.0068871694583794,
+          "claim_2_11_pass": true
+        },
+        "logistic": {
+          "auc_gap_dirichlet_vs_device": 0.0033652312599681267,
+          "claim_2_10_pass": true,
+          "device_skill_ratio": 1.0044660579595077,
+          "claim_2_11_pass": true
+        }
+      }
+    }
+  },
+  "runtime_seconds": 747.5119142999902
+}

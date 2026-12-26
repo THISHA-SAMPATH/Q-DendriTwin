@@ -105,6 +105,9 @@ Notes:
 | 2.6 | Federated training converges | federated reaches ≥ 90% of centralised Dice | — | — |
 | 2.7 | Federated round fits in available RAM | peak RSS measured and reported; target below 3.0 GB | — | — |
 | 2.8 | Encrypted updates round-trip | AES-256-GCM decrypt recovers weights bit-exactly | — | — |
+| 2.9 | **A device partition of BUS-BRA is more heterogeneous than a size-matched Dirichlet one** | mean pairwise client distance in the 18 condition-C features at least 1.5x the Dirichlet partition's, same client sizes, same seeds | — | — |
+| 2.10 | **Dirichlet label skew predicts the federated cost of real acquisition skew** | federated AUC differs by at most 0.02 between the size-matched Dirichlet partition and the real device partition | — | — |
+| 2.11 | Federation over the real device partition clears the same bar claim 2.6 used | federated AUC at least 90% of centralised skill above chance, the floor-preserving reading of ADR-0072 | — | — |
 
 Notes:
 
@@ -198,9 +201,12 @@ Figures here are read from `experiments/results/*.json`, not retyped from prose.
 | 2.3 | PNS detected with no QBER rise | PNS QBER **0.015036**, honest channel **0.015036** — identical to six figures; decoy criterion aborts **100%**, QBER rule **0%** | **PASS** |
 | 2.4 | key-rate criterion aborts 100% | **1.00** under the key-rate test | **PASS** |
 | 2.5 | vacuum yield = dark-count rate | tested analytically over 5 configurations (E9): `yield_n(0)` returns Y₀ bit-for-bit; `gain(0)` agrees to 1.1e-16 absolute, a cancellation residue from `y0 + 1 − exp(−ηµ)` | **PASS** |
-| 2.6 | federated ≥ 90% of centralised | the claim named Dice for a task that has no Dice: what is federated is the label classifier, not the segmenter. Restated in AUC at the unchanged 90% bar (ADR-0072) — dendritic central **0.7349** → federated **0.7021**, which is 95.5% of the raw score but **86.0%** of the skill above chance | **FAIL** — 86.0% against a 90% bar, on the floor-preserving reading |
+| 2.6 | federated ≥ 90% of centralised | the claim named Dice for a task that has no Dice: what is federated is the label classifier, not the segmenter. Restated in AUC at the unchanged 90% bar (ADR-0072) — dendritic central **0.7349** → federated **0.7021**, which is 95.5% of the raw score but **86.0%** of the skill above chance | **FAIL** — 86.0% against a 90% bar, on the floor-preserving reading. Measured under a **Dirichlet alpha-0.5 partition**: E24 later found that protocol reproduces the failure (0.879) where a real device partition passes (1.063) on the same model, budget and client sizes, so part of this verdict belongs to the simulation rather than to federation (ADR-0080) |
 | 2.7 | peak RSS below 3.0 GB | **0.030 GB** peak working set during a 4,000,000-pulse decoy-state session (E9). Covers the serving process only: the training environment loads torch and is not measured here, and the browser is not counted | **PASS** |
 | 2.8 | AES-256-GCM round-trips bit-exactly | asserted in the test suite | **PASS** |
+| 2.9 | device partition at least 1.5x the Dirichlet partition's client distance | real scanners put clients **2.4676** apart in the 18-feature space against the size-matched Dirichlet partition's **0.8689** — a ratio of **2.84** (2.69 without U-Systems) | **PASS** — the real partition carries 2.8x the shift a simulated one does, so 2.10 has something to measure (E24) |
+| 2.10 | Dirichlet and device partitions within 0.02 AUC | in the primary 4-client analysis the dendritic gap is **0.0338** (device 0.6958, Dirichlet 0.6620), outside the bar; logistic agrees to 0.0038 but its partitions are all within 0.004 of each other, so it has no effect to predict | **FAIL** — refuted in the one arm where the partition changes anything (E24) |
+| 2.11 | device-partition federation at least 90% of centralised skill above chance | **1.063** dendritic and **1.005** logistic over the real device partition, against a 0.90 bar; the same dendritic arm on the *simulated* partition gives **0.879** and would fail it | **PASS** — federation over the real partition matches centralised within seed variation (E24) |
 
 ### Module 3 — Molecular screener
 
@@ -247,7 +253,7 @@ never updated to say so.
 
 ### Tally
 
-**24 PASS · 18 FAIL · 0 not reconciled · 0 NOT TESTED**, of **42** registered
+**26 PASS · 19 FAIL · 0 not reconciled · 0 NOT TESTED**, of **45** registered
 claims. A test asserts these five numbers against the rows above, because the
 first version of this line was counted by hand and was wrong.
 
@@ -1941,6 +1947,116 @@ keep the compartment and publish the price rather than quietly drop either.
   given its own sweep might do better still; none was given one, so the
   comparison is at the served configuration, not at each arm's best.
 * **Nothing about segmentation.** This is Module 1's classifier only.
+
+## E24 — Does simulated label skew predict real acquisition skew?
+
+**Status:** MEASURED. **Date:** 2026-12-26. **Claims:** 2.9, 2.10, 2.11.
+**Runtime:** 747.5 s.
+
+### Why this exists
+
+Every federated breast-ultrasound study this project could find builds its
+clients by partitioning one public dataset, and several name that as their own
+largest limitation. This project ships the same protocol — `dirichlet_partition`
+at alpha 0.5 — so the question indicts its own method first. BUS-BRA records the
+acquisition device for every image, which makes a controlled comparison possible
+on *the same images*: hold the model, the budget, the test set and the client
+sizes fixed, and change only where the heterogeneity comes from.
+
+### Method
+
+1,875 BUS-BRA scans, 1,663 surviving condition-C feature extraction (212 empty
+U-Net predictions dropped). Case-level split on the dataset's own `Case` field —
+1,002 cases, 200 held out, 1,329 train / 334 test images, leakage asserted
+absent. Three partitions of that training set, **all at identical client sizes**
+so quantity skew cannot confound anything: `device` (the real scanners),
+`dirichlet` (alpha 0.5 label skew, sizes copied from `device`), `iid` (the
+floor). FedAvg, 15 rounds x 60 local epochs, 5 seeds; centralised at the matched
+900-epoch budget. Primary analysis keeps all four devices; the secondary drops
+U-Systems, which holds 18 training images — both pre-committed before the run.
+
+### What the partitions look like
+
+| partition | client distance | positive-rate spread | sizes |
+| --- | --- | --- | --- |
+| device | **2.4676** | 0.1507 | 642 / 579 / 90 / 18 |
+| dirichlet | 0.8689 | **0.9268** | 642 / 579 / 90 / 18 |
+| iid | 0.6401 | 0.0111 | 642 / 579 / 90 / 18 |
+
+**This table is the result.** The two partitions do not differ in degree; they
+differ in kind, and in opposite directions. Dirichlet at alpha 0.5 manufactures
+severe label imbalance — spread 0.927, two clients entirely malignant — on top
+of feature distributions barely distinguishable from an IID split (0.87 against
+0.64). Real scanners do the reverse: mild label imbalance (0.151, a sixth of
+Dirichlet's) over feature distributions **2.84x further apart**. No real scanner
+in this dataset looks remotely like a Dirichlet client.
+
+### Results — AUC on the shared held-out test set
+
+| model | centralised | device | dirichlet | iid |
+| --- | --- | --- | --- | --- |
+| dendritic | 0.6843 | **0.6958** ± 0.0119 | 0.6620 ± 0.0419 | 0.6742 ± 0.0306 |
+| logistic | 0.7413 | 0.7425 ± 0.0001 | 0.7387 ± 0.0001 | 0.7411 ± 0.0001 |
+
+Skill above chance, as a fraction of centralised (ADR-0072's reading):
+
+| model | device | dirichlet | iid |
+| --- | --- | --- | --- |
+| dendritic | **1.063** | **0.879** | 0.945 |
+| logistic | 1.005 | 0.989 | 0.999 |
+
+**Claim 2.9: PASS** at 2.84 (2.69 in the 3-client analysis).
+
+**Claim 2.10: FAIL.** The dendritic gap is 0.0338 against a 0.02 bar. Logistic
+agrees to 0.0038, but its four conditions sit within 0.004 of one another with a
+seed deviation of 0.0001: it is convex, full-batch gradient descent reaches the
+same optimum whatever the partition, and a claim that simulation predicts
+reality is vacuous where neither partition does anything. The claim is refuted
+in the one arm where the partition changes the answer.
+
+**Claim 2.11: PASS**, 1.063 and 1.005 against a 0.90 bar.
+
+### The finding
+
+Where the partition matters at all, **the simulated partition does not predict
+the real one, and it errs in the direction nobody expects**. The field's worry
+is that simulation is too easy and reality will be worse. Here alpha 0.5 is
+*harsher* than real scanner heterogeneity: it costs 12 points of skill where the
+real devices cost none, and it is three times as seed-unstable (± 0.0419 against
+± 0.0119).
+
+The sharpest form of it is within this project's own register. Claim 2.6
+recorded **FAIL at 86.0%** of centralised skill, measured on a Dirichlet
+partition. On BUS-BRA, at the same bar: the Dirichlet arm gives **0.879**, which
+also fails, and the real device arm gives **1.063**, which passes comfortably.
+The same model, the same budget, the same test set, the same client sizes — the
+verdict flips with the partitioning protocol alone. A result this project
+published as a property of federation is, at least in part, a property of how
+the federation was simulated.
+
+### What this does not show
+
+* **Not a multi-institutional federation.** All four scanners sit in one
+  Brazilian institute. This is acquisition shift within a centre. Four hospitals
+  would differ by population, protocol and annotator as well, and nothing here
+  measures that.
+* **Not that federation beats centralised.** Dendritic device skill is 1.063,
+  nominally above the pooled ceiling, at ± 0.0119 over 5 seeds. FedAvg averaging
+  plausibly regularises a non-convex model, but 5 seeds cannot separate that
+  from noise and no superiority is claimed.
+* **One alpha.** 0.5 is the value this project ships and the field's common
+  default, which is why it was tested; a different alpha would move the
+  Dirichlet arm and the comparison with it.
+* **One task, one feature set, one segmenter.** The U-Net is out of domain on
+  BUS-BRA (Dice 0.578), which lowers every absolute number. It is identical
+  across arms, so it cannot explain a difference between them.
+* **A defect in this experiment's own pre-registration.** Claim 2.10 was written
+  without naming which model family decides it, and the two families disagree.
+  The verdict above is reasoned, not mechanical, and a reader is entitled to
+  weigh it differently. A pre-registration that leaves the adjudication rule
+  implicit is incompletely specified; later claims should name the arm.
+
+---
 
 ## E23 — The overview page's 3D on the GPU the project names
 

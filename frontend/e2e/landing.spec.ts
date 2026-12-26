@@ -28,8 +28,8 @@ test.describe('the overview page', () => {
      * and it is the kind of edit that looks like tidying.
      */
     await page.goto('/')
-    await expect(page.getByText(/24 pass, 18 fail/)).toBeVisible()
-    await expect(page.getByText(/of 42 registered claims/i)).toBeVisible()
+    await expect(page.getByText(/26 pass, 19 fail/)).toBeVisible()
+    await expect(page.getByText(/of 45 registered claims/i)).toBeVisible()
 
     const fails = page.getByRole('cell', { name: 'FAIL', exact: true })
     expect(await fails.count()).toBeGreaterThan(0)
@@ -88,7 +88,7 @@ test.describe('the overview page', () => {
     await page.goto('/')
     for (const target of [
       page.getByRole('heading', { name: /publishes its failures/i }),
-      page.getByText(/Forty-two claims are\s+registered/i),
+      page.getByText(/Forty-five claims are\s+registered/i),
       page.getByRole('link', { name: /open the instrument/i }).nth(1),
     ]) {
       const box = await target.boundingBox()

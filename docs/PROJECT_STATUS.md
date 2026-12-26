@@ -1,11 +1,121 @@
 # Project Status
 
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-26
 **Current milestone:** 8 — Final quality and research audit (**complete**).
-Research extension **R1** under way; see `docs/RESEARCH_ROADMAP.md`.
+Research extension **R1** complete; see `docs/RESEARCH_ROADMAP.md`.
 **Next milestone:** none. All eight milestones are built; what remains are the
 open items listed under "Known problems" and "Next actions", several of which
 are the owner's to decide.
+
+---
+
+## 2026-12-26 — E24: the simulated partition is not a stand-in for a real one
+
+**26 PASS · 19 FAIL · 0 not reconciled · 0 NOT TESTED, of 45.**
+
+The federated module partitions one dataset with a Dirichlet draw at alpha 0.5,
+which is the field's standard protocol and which several federated
+breast-ultrasound papers name as their own largest limitation. A prior-art
+search found no ultrasound study that splits real data by device, and none that
+tests whether the simulation predicts what it stands in for. BUS-BRA records the
+acquisition device per image, so E24 ran both on the same images at identical
+client sizes.
+
+**The partitions differ in kind, not degree, and in opposite directions.**
+
+| | client distance | positive-rate spread |
+|---|---|---|
+| device (real scanners) | **2.4676** | 0.1507 |
+| dirichlet (alpha 0.5) | 0.8689 | **0.9268** |
+| iid | 0.6401 | 0.0111 |
+
+Dirichlet manufactures severe label imbalance — two clients entirely malignant —
+over feature distributions barely distinguishable from an IID split. Real
+scanners give mild label imbalance over features **2.84x further apart**. No
+real scanner in this dataset looks anything like a Dirichlet client.
+
+**Claim 2.9 PASS** (2.84). **Claim 2.10 FAIL** — the dendritic gap between the
+two partitions is 0.0338 against a 0.02 bar. **Claim 2.11 PASS** (1.063).
+
+The sharpest form of the result is inside this project's own register. Claim 2.6
+recorded federation as a **FAIL at 86.0%** of centralised skill, measured under a
+Dirichlet partition. On BUS-BRA, at that same bar, the Dirichlet arm gives
+**0.879** and also fails, while the real device arm gives **1.063** and passes —
+same model, same budget, same test set, same client sizes. A result this project
+published as a property of federation is, in part, a property of how the
+federation was simulated. Claim 2.6's entry now says so (ADR-0080); the verdict
+is not withdrawn, because it was correctly measured under its stated protocol.
+
+Where the partition matters at all, simulation **over-states** the damage —
+costing 12 points of skill where real devices cost none, and running three times
+as seed-unstable. That is the opposite of the direction the field worries about.
+
+Limits recorded with the result: four scanners at **one Brazilian institute** is
+acquisition shift within a centre, not a multi-institutional federation; one
+alpha; 5 seeds, so the nominal 1.063 is not a claim that federation beats
+centralised; and a defect in E24's own pre-registration — claim 2.10 never named
+which model family adjudicates it, and the two families disagree.
+
+A fourth stale-prose defect was found by looking at the rendered page rather
+than the tests: three spelled-out counts on the overview page ("Six of the
+forty-two", one of them still "thirty-nine") had drifted, because the tally test
+checks the figures and never the sentences beside them.
+`test_the_overview_page_spells_its_counts_consistently` now checks the prose,
+and was mutation-tested to confirm it fails when a count goes stale.
+
+---
+
+## 2026-12-26 — E21 closes the dendritic question; the overview page leads with measured geometry
+
+**24 PASS · 18 FAIL · 0 not reconciled · 3 NOT TESTED, of 45.** The three
+untested claims are **pre-registered and not yet run** (2.9–2.11, E24), which
+is a different thing from the four that sat untested in December with no
+experiment behind them.
+
+**E21 refuted claim 1.10, with the sign reversed.** The gradient-free arm gains
+**+0.334** from removing the branch product at fan-in 32, where the gradient
+arm gains −0.028; on Breast Cancer Wisconsin's 30 real features it gains
+**+0.480** against +0.280. Part B explains it: at fan-in 32 the objective
+landscape is perfectly flat — loss sd 0.0000, 100% of sampled parameter sets
+giving a constant output — and the full arm scores **exactly 0.500**, chance,
+because its predictions have no spread at all. The obstacle is the forward
+pass, not the gradient, which is what ADR-0078 found at the soma. So the
+architecture is not hard to train *by gradient descent*: above roughly 16
+inputs, as built, it is hard to train **at all**.
+
+The optimiser was not starved into that result. At the same budget it scores
+1.000 ± 0.000 at fan-in 4 and 8 and 0.965 on wine, beating the gradient arm's
+0.767, 0.947 and 0.795. The run was trimmed from a projected ~14 h to 51 m by
+dropping fan-in 64 and the `digits` dataset, after a first launch spent 7 h 54 m
+and wrote nothing — buffered output, lost on stop — so **no result from it was
+ever seen** before the cut. Claim 1.10 is therefore a statement about fan-in 4
+to 32, and `docs/EXPERIMENTS.md` says so.
+
+**The overview page was rebuilt around two real 3D objects (ADR-0079).** Both
+are endpoint responses saved verbatim rather than models made for the page: a
+BUSI lesion at 864 triangles over 69,526 px, and the compound the quantum
+kernel ranked first at 40 heavy atoms. They parse through the instrument's own
+schemas and draw through its own geometry functions, so the page cannot render
+either differently from the application.
+
+**E23 measured what that costs**, on the adapter the project names rather than
+Playwright's software rasteriser: **16.70 ms median for both stages, 0 of 165
+frames over 33.4 ms, 59.9 FPS**, and **0 frames drawn while scrolled away**. It
+also corrected the ADR that prompted it — two WebGL contexts are *retained*,
+not one, because `frameloop="never"` stops a renderer drawing without disposing
+it.
+
+Three defects surfaced on the way, all pre-existing:
+
+* The hero read "Thirty-nine claims … Fifteen of them fail" against a register
+  saying 42 and 17. The tally test checks the figures below that sentence and
+  never the sentence; the e2e spec asserted the same stale numbers, and e2e
+  does not run in CI (ADR-0077).
+* The hint over the molecule and twin canvases used `--qdt-ink-3`, a token
+  tuned for the page background, on the near-black well: 5.85:1 in dark theme
+  and passing, **2.94:1 in light and failing AA** at 10 px.
+* A row-counting pattern that skips claim ids with a letter suffix made the
+  tally look off by one. It was not.
 
 ---
 
@@ -690,9 +800,9 @@ Bundle: `index.js` 331 kB (105 kB gzip), `index.css` 23.6 kB (5.7 kB gzip),
 
 ## Next actions
 
-1. Owner: commit the research work (R1–R3, `docs/RESEARCH_ROADMAP.md`,
-   `docs/PRESENTATION.md`, ADR-0038). Milestones 0–8 are all committed, the
-   last at `82fa1a1`.
+1. ~~Owner: commit the research work (R1–R3).~~ **Done.** Everything through
+   the overview redesign and E23 is committed; the working tree was clean at
+   `07595c2`.
 2. ~~Owner: download the Pawłowska et al. supplementary CSV and map it.~~
    **Resolved (ADR-0053).** Done as `experiments/e10_busi_defect_mapping.py`;
    it reproduces the letter's Table 3 before reporting, and found residual

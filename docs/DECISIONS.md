@@ -5021,3 +5021,70 @@ Three defects, all of which had survived the existing gates:
 - The diagram the page used to open with now sits beside the per-module table,
   where it illustrates the module with the weakest record (4 of 12) rather than
   introducing the project.
+
+---
+
+## ADR-0080 — The simulated partition is not a stand-in for a real one
+
+**Status:** Accepted. **Date:** 2026-12-26. **Supersedes nothing.**
+**Relates to:** ADR-0072 (claim 2.6), ADR-0002, ADR-0053.
+
+### Context
+
+The federated module partitions one dataset with `dirichlet_partition` at
+alpha 0.5. That is the field's standard protocol, and several federated
+breast-ultrasound papers name it as their own largest limitation: a Dirichlet
+draw over labels cannot reproduce scanner artefacts, population differences or
+annotator variability. A prior-art search found no ultrasound study that splits
+real data by device, and none that tests whether the simulation predicts what
+it stands in for. BUS-BRA records the acquisition device per image, so the test
+is possible on the same images.
+
+### Decision
+
+Keep `dirichlet_partition` as the project's simulation tool, and **stop
+treating a Dirichlet result as an estimate of a real-partition result**. Every
+federated number this project reports must name its partitioning protocol, and
+claim 2.6's FAIL is now annotated with the protocol it was measured under.
+
+### Why
+
+E24 measured both on BUS-BRA at identical client sizes. The partitions differ
+in kind, not degree, and in opposite directions:
+
+| | client distance | positive-rate spread |
+| --- | --- | --- |
+| device (real) | **2.4676** | 0.1507 |
+| dirichlet (alpha 0.5) | 0.8689 | **0.9268** |
+
+Dirichlet manufactures extreme label imbalance over near-IID features. Real
+scanners give mild label imbalance over features 2.84x further apart. The
+consequence, for the non-convex model where partitioning matters at all:
+
+| | dendritic skill vs centralised |
+| --- | --- |
+| device | **1.063** |
+| dirichlet | **0.879** |
+
+Claim 2.6 recorded federation as a FAIL at 86.0% of centralised skill. On
+BUS-BRA the Dirichlet arm reproduces that failure at 0.879 and the real device
+arm passes at 1.063 — same model, same budget, same test set, same client
+sizes. The protocol, not the federation, carries a large part of that verdict.
+Claim 2.10 is therefore recorded **FAIL**: simulation did not predict reality.
+
+### Consequences
+
+* Claim 2.6's entry and `PROJECT_STATUS.md` now state that its FAIL was
+  measured under a Dirichlet partition, with E24's contrast beside it. The
+  verdict is not withdrawn: it was correctly measured under its stated
+  protocol, and re-running M4 on a real partition is separate work.
+* `e24_real_vs_simulated_skew.py` carries a `size_matched_partition` that forces
+  client sizes while varying only the skew. A plain Dirichlet draw sets sizes
+  *and* ratios, so any comparison against it confounds quantity skew with label
+  skew. Future partition comparisons should use the size-matched form.
+* The honest limit is recorded everywhere this appears: four scanners at **one
+  Brazilian institute** is acquisition shift within a centre, not a
+  multi-institutional federation, and must never be described as one.
+* A defect in the pre-registration is recorded with the result: claim 2.10 did
+  not name which model family adjudicates it, and the two disagree. Later
+  claims name the deciding arm.

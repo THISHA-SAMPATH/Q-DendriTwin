@@ -24,7 +24,7 @@ interface Claim {
   pass: boolean
 }
 
-/** Six of the thirty-nine, chosen to show both verdicts honestly. */
+/** Six of the forty-five, chosen to show both verdicts honestly. */
 const CLAIMS: Claim[] = [
   {
     id: '2.1',
@@ -77,7 +77,7 @@ const CLAIMS: Claim[] = [
  */
 const MODULES = [
   { name: 'Dendritic edge AI', registered: 12, passed: 4, failed: 8, untested: 0 },
-  { name: 'Federated learning, simulated QKD', registered: 8, passed: 7, failed: 1, untested: 0 },
+  { name: 'Federated learning, simulated QKD', registered: 11, passed: 9, failed: 2, untested: 0 },
   { name: 'Molecular screener', registered: 5, passed: 4, failed: 1, untested: 0 },
   { name: 'Bio-digital twin', registered: 4, passed: 4, failed: 0, untested: 0 },
   { name: 'End-to-end', registered: 13, passed: 5, failed: 8, untested: 0 },
@@ -143,8 +143,8 @@ export function Landing() {
             <p className="lede mt-6">
               Breast-ultrasound segmentation, federated learning over a
               simulated quantum-key channel, molecular screening on a quantum
-              kernel, and a 3D twin of the lesion. Forty-two claims are
-              registered with a pass condition set in advance. Eighteen of
+              kernel, and a 3D twin of the lesion. Forty-five claims are
+              registered with a pass condition set in advance. Nineteen of
               them fail, and they are on this page with the rest.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -180,14 +180,14 @@ export function Landing() {
       <section className="wrap stats">
         <dl className="stat-row">
           <div className="stat">
-            <dt className="num stat-n">42</dt>
+            <dt className="num stat-n">45</dt>
             <dd>
               claims registered with a pass condition written down{' '}
               <em>before</em> the experiment ran
             </dd>
           </div>
           <div className="stat">
-            <dt className="num stat-n stat-fail">18</dt>
+            <dt className="num stat-n stat-fail">19</dt>
             <dd>of them failed. Published rather than quietly dropped</dd>
           </div>
           <div className="stat">
@@ -214,15 +214,15 @@ export function Landing() {
           <p className="lede mt-5">
             Every claim was written down with its pass condition{' '}
             <em>before</em> the experiment ran, and the verdict is whatever came
-            back. Six of the forty-two are below, passes and failures
+            back. Six of the forty-five are below, passes and failures
             together.
           </p>
 
           <p className="num mt-8 text-[2.75rem] leading-none text-[color:var(--teal)]">
-            24 pass, 18 fail
+            26 pass, 19 fail
           </p>
           <p className="mt-2 text-sm text-[color:var(--ink-3)]">
-            of 42 registered claims. None untested, none left unreconciled.
+            of 45 registered claims. None untested, none left unreconciled.
           </p>
 
           <div className="mt-10 overflow-x-auto">
@@ -268,7 +268,7 @@ export function Landing() {
           <div>
             <h2 className="display">Where the register falls</h2>
             <p className="lede mt-5">
-              The same forty-two claims, grouped by the module that registered
+              The same forty-five claims, grouped by the module that registered
               them. The bar is the share upheld — not progress, and not a
               percentage of anything built.
             </p>
