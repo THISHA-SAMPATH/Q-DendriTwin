@@ -10,7 +10,7 @@ That is the whole product. It is built to be **checked**, not to impress — and
 most of what it found is negative, which is why the results are near the top
 rather than buried.
 
-![The overview page: the headline reads "A research platform that publishes its failures", beside a diagram of one dendritic neuron](docs/images/landing-hero.png)
+![The overview page: the headline reads "A research platform that publishes its failures", beside a 3D reconstruction of a real BUSI lesion with a control to stop it turning](docs/images/landing-hero.png)
 
 *The overview page at* `/`*. The figure is one dendritic neuron drawn the way
 the model computes: each branch takes the product of its own four synapses, so

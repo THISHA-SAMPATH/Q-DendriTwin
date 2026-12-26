@@ -438,6 +438,82 @@ def test_the_overview_page_tally_matches_the_register() -> None:
     )
 
 
+#: The page writes its counts twice: as figures, which the test above checks,
+#: and spelled out in prose, which nothing checked. Three of those words were
+#: found stale at once in December -- one of them "thirty-nine" when the
+#: register had said forty-two for a week and then forty-five -- because the
+#: figures beside them were updated and the sentences were not. A reader meets
+#: the sentence first.
+_ONES = ("", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+_TENS = {
+    2: "twenty",
+    3: "thirty",
+    4: "forty",
+    5: "fifty",
+    6: "sixty",
+    7: "seventy",
+    8: "eighty",
+    9: "ninety",
+}
+
+
+_TEENS = (
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+)
+
+
+def _in_words(value: int) -> str:
+    """English for 10-99, the range a claim or failure count lives in.
+
+    The teens are not tens-plus-ones and need their own table; a first version
+    of this helper started at twenty and crashed on nineteen failures.
+    """
+    assert 10 <= value <= 99, f"only 10-99 is supported, got {value}"
+    if value < 20:
+        return _TEENS[value - 10]
+    tens, ones = divmod(value, 10)
+    return _TENS[tens] + (f"-{_ONES[ones]}" if ones else "")
+
+
+def test_the_overview_page_spells_its_counts_consistently() -> None:
+    tally = re.search(
+        r"\*\*(\d+) PASS · (\d+) FAIL · (\d+) not reconciled · (\d+) NOT TESTED",
+        EXPERIMENTS.read_text(encoding="utf-8"),
+    )
+    assert tally is not None, "EXPERIMENTS.md no longer states a tally in the expected form"
+    passes, fails, unreconciled, untested = (int(group) for group in tally.groups())
+    total = passes + fails + unreconciled + untested
+
+    page = _landing()
+    wanted = {_in_words(total), _in_words(fails)}
+    #: One pattern matching a whole number-word, hyphen included. Searching for
+    #: each candidate separately looked right and was not: a bare `\bforty\b`
+    #: matches inside "forty-five", because the hyphen is a word boundary, so
+    #: every correct page reported a stale "forty".
+    known = {_in_words(value) for value in range(10, 100)}
+    token = re.compile(
+        r"\b(?:ten|eleven|twelve|thir|four|fif|six|seven|eigh|nine)teen\b"
+        r"|\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-\w+)?\b",
+        re.IGNORECASE,
+    )
+    found = {match.group(0).lower() for match in token.finditer(page)} & known
+    stale = found - wanted
+    assert not stale, (
+        f"the overview page spells out {sorted(stale)}, but the register says "
+        f"{total} claims with {fails} failing, which is written "
+        f"{sorted(wanted)}. The figures were updated and the prose was not."
+    )
+
+
 @pytest.mark.parametrize(
     ("claim_id", "verdict"),
     re.findall(
