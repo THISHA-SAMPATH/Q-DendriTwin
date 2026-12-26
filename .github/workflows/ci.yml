@@ -91,3 +91,61 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Known vulnerabilities in what we ship. Added after an audit found four
+  # advisories against `orjson` -- a package that was pinned, never imported
+  # and required by nothing. Nothing in the repository would have reported it;
+  # it was found by running a scanner by hand, which is not a plan.
+  #
+  # `continue-on-error` is deliberate. An advisory is published on its own
+  # schedule, and a disclosure with no fix available would otherwise turn
+  # every unrelated push red until someone intervened. The job still reports,
+  # and the summary below says plainly when it found something, so a red cross
+  # is never needed to make it visible.
+  audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pip-audit
+        # Into the runner, not into the serving environment: the pins in
+        # requirements.txt are what CI tests against and must not drift.
+        run: python -m pip install --upgrade pip pip-audit
+
+      - name: Audit the Python pins
+        id: python
+        run: |
+          python -m pip_audit -r backend/requirements.txt \
+            --desc --progress-spinner off \
+            | tee "$RUNNER_TEMP/python-audit.txt"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Audit the npm tree
+        working-directory: frontend
+        run: npm audit --audit-level=moderate | tee "$RUNNER_TEMP/npm-audit.txt"
+
+      - name: Summarise
+        if: always()
+        run: |
+          {
+            echo "## Dependency audit"
+            echo
+            echo '### Python (backend/requirements.txt)'
+            echo '```'
+            cat "$RUNNER_TEMP/python-audit.txt" 2>/dev/null || echo 'did not run'
+            echo '```'
+            echo '### npm (frontend)'
+            echo '```'
+            cat "$RUNNER_TEMP/npm-audit.txt" 2>/dev/null || echo 'did not run'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -110,11 +110,16 @@ Installed and import-verified on 2026-12-22:
 | numpy | 2.4.6 |
 | pillow | 13.0.0 |
 | httpx | 0.29.0 |
-| orjson | 3.13.0 |
 | pytest | 9.2.0 |
 | pytest-asyncio | 1.5.0 |
 | ruff | 0.17.8 |
 | python-multipart | 0.0.37 |
+| onnxruntime | 1.24.1 |
+
+`orjson` was pinned here until an audit found it was never imported, never set
+as a response class, and required by nothing -- while carrying four advisories
+of its own. It was removed rather than upgraded. A dependency that is not used
+is not a dependency worth auditing.
 
 Verification performed:
 

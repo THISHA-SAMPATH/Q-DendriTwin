@@ -39,6 +39,19 @@ log = logging.getLogger(__name__)
 #: refused by name here rather than by whatever Pillow happens to support,
 #: because the set of formats Pillow can open is large, changes between
 #: versions, and includes several that have had decoder vulnerabilities.
+#:
+#: TIFF is the one entry here with a live caveat. CVE-2026-137940 crashes
+#: Pillow when `ImageMath` runs an integer divide or modulo against -1 on a
+#: mode-`I` image, and a crafted TIFF is how such an image gets in. No fix is
+#: published upstream as of 2026-12-26. It is not reachable in this project
+#: because nothing imports `ImageMath` -- a fact worth re-checking rather than
+#: assuming, since the delivery vector is accepted right here:
+#:
+#:     grep -rn "ImageMath" backend/
+#:
+#: If that ever returns a hit, either drop TIFF from this mapping or clamp the
+#: divisor. Do not add `ImageMath` to a path that touches an upload without
+#: reading the advisory first.
 ACCEPTED: dict[str, str] = {
     "PNG": ".png",
     "JPEG": ".jpg",
