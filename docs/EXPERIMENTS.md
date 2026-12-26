@@ -69,6 +69,22 @@ mean the branch product is a poor component regardless of optimiser, which is a
 *stronger* claim about the architecture and a weaker one about this project's
 training. Either outcome gets recorded.
 
+**Budget cut, 2026-12-26, recorded before any result was seen.** The first E21
+launch ran 7h54m without finishing and wrote nothing — its output was buffered
+to a file and lost when the run was stopped, so *no result from it was ever
+observed*. The evolutionary trainer costs about `parameters^1.75`: measured on
+this machine at 10.7 s for 33 parameters and 34.9 s for 65, fan-in 64 (513
+parameters) projected at 2.2 h and the `digits` dataset (64 features, 1797
+samples) at 9.9 h, together about 70% of the experiment. Both were removed.
+What was deliberately **not** cut is the per-run optimiser budget (popsize 8,
+maxiter 60, scaled with dimension): starving the optimiser would make the
+gradient-free arm underperform for a reason unrelated to the hypothesis, and
+since 1.10 passes when that arm gains little, a thin budget would manufacture
+its own confirmation. **Claim 1.10 is therefore evaluated over fan-in 4 to 32**
+(33 to 257 parameters) and its "largest fan-in" means 32, not 64; the claim is
+silent about 64. The run also records `de_converged` per run, so an
+under-trained evolutionary arm is visible in the results rather than hidden.
+
 Notes:
 
 - The blueprint's "< 30 ms CPU inference" and "≥ 70% fewer parameters than
@@ -170,7 +186,7 @@ Figures here are read from `experiments/results/*.json`, not retyped from prose.
 | 1.7 | each compartment contributes | measured by removing each one at matched parameter count (E19): the synaptic gate contributes (**−0.2405** AUC without it), the membrane sum is not distinguishable from zero, and removing the **dendritic branch product raises** test AUC from 0.6859 to **0.8197** | **FAIL** — one compartment of three contributes; the conjunction costs accuracy and buys the rules (ADR-0071) |
 | 1.8 | ONNX parity < 1e-4 | **1.23e-5** max abs; 0 of 524,288 mask pixels disagree | **PASS** |
 | 1.9 | the branch product's harm grows with fan-in, 4 of 5 points | gain from removing it, by fan-in on a fixed task: **+0.120, −0.075, −0.201, −0.075, −0.124** — only **1 of 4** steps increases | **FAIL** — refuted, and the sign is wrong: on a conjunctive target the product *helps* above 4 inputs |
-| 1.10 | gradient-free training gains ≤ 0.05 where gradient training gains more | **NOT TESTED** — E21's evolutionary arm had not finished when this row was written; the gradient half is in 1.9 | **NOT TESTED** |
+| 1.10 | gradient-free training gains ≤ 0.05 where gradient training gains more, fan-in 4 to 32 | at fan-in 32 the evolutionary arm gains **+0.334** (0.500 → 0.834), not ≤ 0.05, while the gradient arm gains **−0.028**; on Breast Cancer Wisconsin's 30 real features the evolutionary arm gains **+0.480** against the gradient arm's +0.280 | **FAIL** — refuted on both halves, and the sign is reversed: the gradient-free optimiser benefits *more* from removing the branch product, not less (E21) |
 | 1.11 | median \|∂L/∂w\| falls an order of magnitude from least to greatest fan-in | branch output falls from 8.6e-05 to **7.8e-75** (70 orders), and the gradient does **not fall at all**: 0.045, 0.050, 0.135, 0.049, 0.093 | **FAIL** — refuted by its own measurement; the log-space forward pass and the normalised branch weight cancel the decay (ADR-0078) |
 
 ### Module 2 — Federated learning and simulated QKD
@@ -231,7 +247,7 @@ never updated to say so.
 
 ### Tally
 
-**24 PASS · 17 FAIL · 0 not reconciled · 1 NOT TESTED**, of **42** registered
+**24 PASS · 18 FAIL · 0 not reconciled · 0 NOT TESTED**, of **42** registered
 claims. A test asserts these five numbers against the rows above, because the
 first version of this line was counted by hand and was wrong.
 
@@ -250,6 +266,37 @@ gradient does not decay with fan-in, and the branch product's harm does not
 grow with it. What the investigation found instead was a defect nobody had
 registered a claim about — the soma threshold is clipped to a floor above the
 value 16 inputs already need, so the model saturates (ADR-0078, E22).
+
+**1.10 is the third, and it refutes the hypothesis the other two were built
+on.** It asked whether gradients were the obstacle: if the branch product's
+problem were the backward pass, a gradient-free optimiser should not share it,
+so the substitution should buy that optimiser almost nothing. Measured, the
+gradient-free arm gains **more**, not less — +0.334 against the gradient arm's
+−0.028 at fan-in 32, and +0.480 against +0.280 on Breast Cancer Wisconsin's 30
+real features. Both halves of the condition fail and the sign is reversed.
+
+The reason is in Part B of the same run, and it is not an optimiser failure.
+At fan-in 32 the objective landscape is **perfectly flat** — loss standard
+deviation 0.0000, range 0.0000, 100% of sampled parameter sets producing a
+constant output — and the full arm scores exactly 0.500 ± 0.000, which is what
+this experiment reports when a model's predictions have no spread at all. The
+forward pass has gone degenerate before any training starts. No optimiser can
+select on an objective that returns the same number everywhere, so the obstacle
+was never the gradient; it is the forward pass, which is what ADR-0078 found at
+the soma and what E19 measured on BUSI.
+
+That reading survives the one objection that would otherwise sink it. This run
+was **cut to an affordable budget** (above), and a starved optimiser would fail
+in exactly this way for an unrelated reason. It was not starved: the same
+optimiser at the same budget scores **1.000 ± 0.000** at fan-in 4 and 8, and
+0.965 on wine, beating the gradient arm's 0.767, 0.947 and 0.795 on the same
+tasks. It is defeated only where the landscape has collapsed, and at fan-in 16,
+where 99.5% of samples are degenerate, it scores 0.804 ± **0.277** — some seeds
+collapse and some do not, which is what a half-dead objective looks like.
+
+E21's gradient arm also reproduces 1.9's pattern at different seeds and sample
+size (+0.218, −0.079, −0.206, −0.028 across fan-in 4 to 32: one increase in
+three steps, mostly negative). It does not change that FAIL; it corroborates it.
 
 One caution about 1.9 that its FAIL does not capture. The task was a two-literal
 conjunction padded with noise, chosen so that fan-in would be the only thing
@@ -1894,6 +1941,78 @@ keep the compartment and publish the price rather than quietly drop either.
   given its own sweep might do better still; none was given one, so the
   comparison is at the served configuration, not at each arm's best.
 * **Nothing about segmentation.** This is Module 1's classifier only.
+
+## E23 — The overview page's 3D on the GPU the project names
+
+**Status:** MEASURED. **Date:** 2026-12-26. **Claim:** none — this measures a
+decision (ADR-0079), not a registered claim.
+
+### Why this exists
+
+ADR-0079 put two WebGL objects on the page a reader meets first, and asserted
+two things about their cost on an Intel HD 4600: that one context draws at a
+time, and that each stage idles when scrolled away. Both were design intent.
+Neither had been measured, and the figure quoted nearby — 16.7 ms — was the
+**twin panel's** from E17, not this page's. A number borrowed from another
+viewport is not evidence about this one.
+
+### Method
+
+E17's method, unchanged, because the point is to be comparable with it: the
+in-app browser, which reaches the adapter through
+`ANGLE (Intel, Intel(R) HD Graphics 4600 (0x00000412) Direct3D11 vs_5_0
+ps_5_0, D3D11)` — hardware, not the SwiftShader path Playwright uses.
+`document.hidden` asserted false, Browser pane visible, viewport fixed at
+1280×800, device pixel ratio 1, idle `requestAnimationFrame` confirmed at
+16.7 ms before each run. 170 `requestAnimationFrame` intervals recorded, first
+five dropped.
+
+One difference from E17: these objects **turn on their own**, so no drag is
+needed. Continuous rotation is the page's resting state for a reader who has
+not pressed Pause, which makes it the cost that matters rather than a
+worst-case interaction.
+
+### Results — Intel HD 4600, hardware path, 1280×800
+
+| stage | canvas | triangles | calls | geometries | median | p95 | > 33.4 ms | FPS |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hero lesion | 543×368 | 864 | 1 | 1 | 16.70 ms | 16.8 ms | 0 of 165 | 59.9 |
+| compound | 531×368 | 7,248 | 4 | 4 | 16.70 ms | 16.8 ms | 0 of 165 | 59.9 |
+
+Both sit on the vsync interval with nothing dropped. As in E17 this is a floor
+rather than a ceiling: vsync caps the result at 60 FPS, so a scene twice as
+expensive could produce the same table. Headroom was not measured.
+
+The compound's 7,248 triangles are the same figure ADR-0070 recorded for the
+instrument's molecular viewport, which is expected — the page draws it with
+the instrument's own `Atoms` and `Bonds` at the same segment counts.
+
+### The finding that corrected the ADR
+
+| | measured |
+| --- | --- |
+| hero frames drawn while scrolled away | **0 of 165 ticks** |
+| live WebGL contexts after viewing both | **2** (`landing-lesion`, `landing-molecule`) |
+
+The idling works exactly as designed. The context accounting did not match
+what ADR-0079 claimed: it said "one WebGL context on the page at a time", and
+there are two. `frameloop="never"` stops a renderer drawing; it does not
+dispose it or release its context. A reader who scrolls the whole page ends up
+holding both, and on a GPU where an exhausted context pool is an ordinary
+failure (ADR-0029's `ViewportBoundary` exists for it) that distinction is worth
+stating correctly. ADR-0079 and DESIGN.md were corrected rather than the
+measurement being filed as agreement.
+
+### What this does not show
+
+* Headroom, for the vsync reason above.
+* Any other machine, driver or display. One adapter, one run per stage.
+* The cost of both stages drawing at once. At every supported width the two
+  are separated by several full sections, so no scroll position puts both on
+  screen; this was not forced.
+* Memory. Two retained contexts were counted, not measured in bytes.
+
+---
 
 ## E20 — Reproducing Ma et al. (2005) at its own parameters
 

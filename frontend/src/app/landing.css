@@ -250,3 +250,207 @@ html[data-page="landing"] body {
   .qdt-landing .soma-fire { opacity: 1; }
   .qdt-landing * { transition-duration: 1ms !important; }
 }
+
+/* ===========================================================================
+   The hero object, the numbers, the module record, and the deep band.
+   Added when the page was rebuilt around a real 3D reconstruction (ADR-0079).
+
+   One WebGL canvas on the page, and it is the hero. That is a budget decision
+   as much as a design one: the machine this targets is an Intel HD 4600 with
+   3.69 GB of memory, and the twin panel already measures 16.7 ms a frame for
+   this same geometry. A second canvas would buy a second ornament and cost a
+   second context.
+   ========================================================================== */
+
+/* ---- Hero ---------------------------------------------------------------- */
+
+.qdt-landing .hero { padding-block: clamp(2.5rem, 6vw, 5rem) clamp(2rem, 4vw, 3rem); }
+
+.qdt-landing .hero-grid {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
+}
+
+@media (min-width: 64rem) {
+  .qdt-landing .hero-grid {
+    /* Image-bearing track: minmax(0, …) so the canvas cannot push the
+       container wider than the page. */
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  }
+  /* The object bleeds toward the edge so it reads as an object rather than a
+     thumbnail. It never bleeds off-screen: overflow-x is clipped on the page,
+     and the figure keeps its caption inside the measure. */
+  .qdt-landing .hero-figure { margin-right: clamp(-5rem, -4vw, 0rem); }
+}
+
+.qdt-landing .hero-canvas {
+  width: 100%;
+  /* Tall enough that the slab's top face is legible at a glance; capped in vh
+     so it cannot push the headline and the buttons below the fold at 1280x800,
+     which is the size the hero is composed for. */
+  height: clamp(16rem, 42vh, 27rem);
+  /* A very soft radial seat under the object, in the paper's own family. It is
+     the single piece of pure decoration on the page: it stops the geometry
+     floating in a void, which is what the inspiration's lit ground does. */
+  background:
+    radial-gradient(60% 55% at 50% 58%, #e7e3d7 0%, rgba(231, 227, 215, 0) 72%);
+}
+
+/* Nothing to seat until the buffers have parsed. */
+.qdt-landing .hero-canvas[data-ready='false'] { background: none; }
+
+.qdt-landing .hero-fallback {
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+  padding: 2rem 0;
+  max-width: var(--measure);
+}
+
+.qdt-landing .hero-figure figcaption { margin-top: 1rem; }
+
+/* ---- The four numbers ---------------------------------------------------- */
+
+.qdt-landing .stats { padding-block: clamp(2rem, 4vw, 3.5rem); }
+
+.qdt-landing .stat-row {
+  display: grid;
+  gap: clamp(1.75rem, 3vw, 2.5rem);
+  margin: 0;
+  padding-block: clamp(1.75rem, 3vw, 2.25rem);
+  border-top: 1px solid var(--paper-3);
+  border-bottom: 1px solid var(--paper-3);
+}
+
+@media (min-width: 40rem) { .qdt-landing .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .qdt-landing .stat-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.qdt-landing .stat dd {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+  max-width: 28ch;
+}
+
+.qdt-landing .stat-n {
+  font-size: clamp(2.1rem, 3.6vw, 2.9rem);
+  line-height: 1;
+  color: var(--teal);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* A failing figure is drawn in the register's own fail ink. The word in the
+   description says it too -- the colour never carries the fact alone. */
+.qdt-landing .stat-fail { color: var(--fail); }
+
+/* ---- The module record --------------------------------------------------- */
+
+.qdt-landing .modules { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+
+.qdt-landing .modules th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  padding: 0 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--paper-3);
+}
+.qdt-landing .modules tbody th {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink);
+  padding: 0.85rem 0.75rem 0.85rem 0;
+  vertical-align: middle;
+}
+.qdt-landing .modules td {
+  padding: 0.85rem 0.75rem 0.85rem 0;
+  border-bottom: 1px solid var(--paper-3);
+  vertical-align: middle;
+  color: var(--ink-2);
+}
+.qdt-landing .modules tbody th { border-bottom: 1px solid var(--paper-3); }
+
+/* The header has to sit over its own column: left-aligned labels above
+   right-aligned figures read as belonging to the column on the left. */
+.qdt-landing .modules th.modules-n,
+.qdt-landing .modules td.modules-n { text-align: right; width: 4.75rem; white-space: nowrap; }
+/* The untested count is a footnote to the fail count, not a second figure in
+   the column, so it drops under it rather than widening the row. */
+.qdt-landing .modules-note    { display: block; }
+.qdt-landing .modules-bar-head{ width: 38%; }
+.qdt-landing .modules-note    { font-family: "Inter Tight", system-ui, sans-serif; font-size: 0.6875rem; color: var(--ink-3); }
+
+.qdt-landing .bar {
+  display: block;
+  height: 6px;
+  min-width: 4rem;
+  border-radius: 1px;
+  /* The unfilled remainder is a surface, not a second colour: the bar encodes
+     one quantity and should not look like it encodes two. */
+  background: var(--paper-3);
+}
+.qdt-landing .bar-fill { display: block; height: 100%; border-radius: 1px; background: var(--teal); }
+
+/* ---- The deep band ------------------------------------------------------- */
+
+.qdt-landing .band-deep {
+  background: var(--teal-deep);
+  /* Re-point the ink tokens inside the block rather than overriding each rule.
+     Every value below was checked against #0a3744: paper 13.4:1, the muted
+     14% -> 7.9:1, both well clear of AA at the sizes used here. */
+  --ink:    #f2efe7;
+  --ink-2:  #cfd9db;
+  --ink-3:  #b3c2c5;
+  --paper-3: rgba(242, 239, 231, 0.22);
+  color: #f2efe7;
+}
+.qdt-landing .band-deep .display { color: #f2efe7; }
+.qdt-landing .band-deep p        { color: #cfd9db; }
+.qdt-landing .band-deep h3       { color: #f2efe7; }
+.qdt-landing .band-deep a:focus-visible { outline-color: #f2efe7; }
+
+/* ---- The 3D stages ------------------------------------------------------- */
+
+/* Two of these on the page, and only the one on screen draws: `Stage3D` sets
+   the frameloop to 'never' once it scrolls out. The target is an Intel HD 4600
+   with 3.69 GB of memory, where a second live context is a real cost rather
+   than a theoretical one. */
+.qdt-landing .stage {
+  position: relative;
+  width: 100%;
+  /* A fixed box so nothing reflows when the buffers arrive: the page must not
+     jump under a reader who has started to read it. */
+  height: clamp(18rem, 46vh, 30rem);
+  /* A soft seat so the object is not floating in a void. The only purely
+     decorative thing on the page, and it is one radial stop of the paper. */
+  background: radial-gradient(58% 54% at 50% 56%, #e8e4d8 0%, rgba(232, 228, 216, 0) 70%);
+}
+
+.qdt-landing .stage-canvas { width: 100%; height: 100%; }
+
+.qdt-landing .stage-note {
+  margin: 0;
+  padding: 2rem 0;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+/* WCAG 2.2.2: the objects turn on their own, so stopping them must be possible
+   and must be reachable by keyboard. It sits on the object rather than under
+   the caption so it is found where the motion is. */
+.qdt-landing .stage-toggle {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: rgba(242, 239, 231, 0.82);
+  border: 1px solid var(--paper-3);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.qdt-landing .stage-toggle:hover { color: var(--teal); border-color: var(--teal); }

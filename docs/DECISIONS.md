@@ -4911,7 +4911,113 @@ defect, and most of it was not.
 ### Consequence for claims 1.9 to 1.11
 
 1.11 is **FAIL** — refuted by its own measurement, which is the outcome
-pre-registration exists to make possible. 1.9 and 1.10 are settled by E21,
-still running when this was written. The register will not pass until all
-three are filled in; `test_documentation.py` currently fails for that reason,
-by design.
+pre-registration exists to make possible. 1.9 is **FAIL**.
+
+1.10 is now also **FAIL**, and it is the one that matters for this ADR. E21
+finished on 2026-12-26 and tested the hypothesis directly: if the backward pass
+were the obstacle, a gradient-free optimiser should not share it. It shares it
+and then some — the evolutionary arm gains **+0.334** from removing the branch
+product at fan-in 32 where the gradient arm gains −0.028, and **+0.480** against
++0.280 on Breast Cancer Wisconsin. The sign is reversed from the prediction.
+
+This **confirms the correction recorded above rather than undermining it**. The
+same run measured the objective landscape at fan-in 32 as perfectly flat — loss
+standard deviation 0.0000, 100% of sampled parameter sets giving a constant
+output — and the full arm scores exactly 0.500 ± 0.000, chance, because its
+predictions have no spread. The failure is in the forward pass, before any
+optimiser is involved, which is precisely what the soma parameterisation defect
+predicts. The evolutionary arm is not simply weak: at the same budget it scores
+1.000 ± 0.000 at fan-in 4 and 8, beating the gradient arm outright. It loses
+only where the forward pass has already died.
+
+So the architecture is not hard to train by gradient descent. Above roughly 16
+inputs, as built, it is hard to train **at all**.
+
+## ADR-0079 — The overview page leads with measured geometry, not a rendering
+
+**Status:** accepted · 2026-12-26
+
+### Context
+
+The page was asked to take two reference designs: a biotech landing page that
+opens on a large, soft-lit cell, and a precision-medicine page built on warm
+paper with a row of big numerals, colour-blocked bands and a molecular
+structure. The project's own direction (ADR-0075) is already the warm-paper
+half of that, so the gap was the 3D: the page argued for a platform that
+reconstructs lesions and screens compounds, and showed a schematic diagram and
+two flat screenshots.
+
+The reference pages solve this with stock renders — a glowing cell, a tumbling
+ribbon. Those are illustrations of a category, not of a product, and this
+project cannot ship one: a decorative cell on the page that argues for honest
+reporting would be the exact failure the register exists to catch.
+
+### Decision
+
+Both 3D objects on the page are **endpoint responses saved verbatim**.
+
+- The hero is `GET /api/twin/{run_id}/mesh` for BUSI `malignant (1).png`:
+  864 triangles, 1,302 vertices, 69,526 px of lesion, segmented by the shipped
+  U-Net and reconstructed by `build_twin`.
+- The screening figure is `GET /api/screening/molecule/BACE_45`: 40 heavy
+  atoms, 44 bonds, the compound the quantum kernel ranked first.
+
+Both are parsed on the page by the **same strict schemas the live application
+uses** (`meshSchema`, `moleculeEnvelope`) and drawn by the same geometry
+functions, so the page cannot render either differently from the instrument,
+and a half-written asset blanks the figure instead of drawing a corrupted one.
+`landingAssets.test.ts` asserts every figure in the captions against the
+shipped files, so regenerating an asset from a different scan or compound
+fails the build rather than leaving a caption describing something else.
+
+The numeral row takes the reference's form and refuses its content. Of its four
+figures two are failures — 17 claims failed, and held-out Dice is 0.718 against
+the 0.75 this project set itself — because a row of flattering numbers is the
+one thing this page cannot do and remain what it claims to be. For the same
+reason the single full-bleed colour block is spent on **What this is not**
+rather than on a call to action.
+
+### What this cost, and what was found doing it
+
+Three defects, all of which had survived the existing gates:
+
+1. **The hero prose was stale.** It read "Thirty-nine claims are registered …
+   Fifteen of them fail" while the register said 42 and 17. The tally test
+   checks the figures `24 pass, 17 fail` and `of 42 registered claims`; it
+   never read the sentence above them. The e2e spec asserted the same two stale
+   numbers, and e2e does not run in CI (ADR-0077), so nothing caught it.
+2. **A contrast failure in both viewports.** The hint over the molecule and
+   twin canvases used `--qdt-ink-3`, a token tuned for the page background, on
+   the near-black `well`. In dark theme that is 5.85:1 and passes; in **light**
+   it is 2.94:1 and fails AA at 10px. `--qdt-well-ink-2` is the token for that
+   surface and gives 7.68:1 in both. Fixed in `MoleculeViewer` and `TwinViewer`.
+3. **A near-miss on the tally itself.** Counting the register's rows to build
+   the per-module table, a pattern of `\d+\.\d+` skipped claim `1.2b` and
+   made the tally look like an off-by-one. It is not — 42 and 17 are correct.
+   The register already records this exact trap from a previous occurrence, and
+   `test_documentation.py` already accepts a letter suffix. Recorded here
+   because the counting pattern is the thing that keeps being wrong, and the
+   second person to count these rows should expect it.
+
+### Consequences
+
+- **One context draws at a time — but two exist.** Each stage fetches nothing
+  until it is near the viewport and sets `frameloop` to `never` once scrolled
+  away. Measured on the real adapter (E23): the hero drew **0 frames across
+  165 sampled ticks** while scrolled away. The context itself is *retained*,
+  not released, so a reader who has scrolled the whole page holds two live
+  WebGL contexts. An earlier draft of this ADR said "one context on the page
+  at a time", which was wrong: idling a renderer is not disposing it.
+- Both objects turn by themselves, so each carries a visible pause control
+  (WCAG 2.2.2) and starts stopped under `prefers-reduced-motion`.
+- The lesion is lit by a **raking** key at a summed intensity of 1.95. The
+  first attempt summed 3.15 with a frontal key, which is the error ADR-0069
+  records against the molecule viewer: ACES carries the lit face toward white,
+  the curvature ramp stops being readable, and the caption's claim that the
+  surface colour *is* curvature stops being true on screen.
+- The camera fits the **smaller** of the horizontal and vertical half-angles,
+  read from the renderer. Fitting the vertical alone cropped the lesion on a
+  375px stage, where the stage is taller than it is wide.
+- The diagram the page used to open with now sits beside the per-module table,
+  where it illustrates the module with the weakest record (4 of 12) rather than
+  introducing the project.

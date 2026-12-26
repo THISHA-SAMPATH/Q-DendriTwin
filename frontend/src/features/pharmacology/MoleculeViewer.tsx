@@ -55,7 +55,7 @@ const CYLINDER_OPEN_ENDED = true
 /** The cylinder's own axis, which every bond transform rotates away from. */
 const UP = new THREE.Vector3(0, 1, 0)
 
-function Atoms({
+export function Atoms({
   molecule,
   centre,
   selected,
@@ -158,7 +158,7 @@ function AtomGroup({
   )
 }
 
-function Bonds({ molecule, centre }: { molecule: Molecule; centre: Vec3 }) {
+export function Bonds({ molecule, centre }: { molecule: Molecule; centre: Vec3 }) {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const invalidate = useThree((state) => state.invalidate)
 
@@ -355,7 +355,7 @@ export function MoleculeViewer({
 
       <figcaption className="sr-only">{description}</figcaption>
 
-      <p className="pointer-events-none absolute bottom-1.5 left-2 m-0 text-[10px] text-ink-3">
+      <p className="pointer-events-none absolute bottom-1.5 left-2 m-0 text-[10px] text-well-ink-2">
         Drag to rotate · scroll to zoom · click an atom
       </p>
     </figure>

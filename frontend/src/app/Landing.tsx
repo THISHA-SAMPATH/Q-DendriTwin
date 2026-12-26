@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Dendrite } from './Dendrite'
+import { LESION, MOLECULE } from './landingAssets'
+import { Stage3D } from './Stage3D'
 import './landing.css'
 
 /**
@@ -62,6 +64,25 @@ const CLAIMS: Claim[] = [
   },
 ]
 
+/**
+ * The register broken down by module. Counted from the reconciliation table in
+ * `docs/EXPERIMENTS.md` and asserted against it by `test_documentation.py`:
+ * these are the only numbers on this page that summarise the register rather
+ * than quoting one row, so they are the easiest to let drift.
+ *
+ * The ordering is the register's own, not best-first. Module 1 leads because it
+ * is module 1, and it happens to hold the worst record on the page — the part
+ * the platform is named for is the part that fails most. Sorting that into the
+ * middle would be a presentation decision about an unflattering result.
+ */
+const MODULES = [
+  { name: 'Dendritic edge AI', registered: 12, passed: 4, failed: 8, untested: 0 },
+  { name: 'Federated learning, simulated QKD', registered: 8, passed: 7, failed: 1, untested: 0 },
+  { name: 'Molecular screener', registered: 5, passed: 4, failed: 1, untested: 0 },
+  { name: 'Bio-digital twin', registered: 4, passed: 4, failed: 0, untested: 0 },
+  { name: 'End-to-end', registered: 13, passed: 5, failed: 8, untested: 0 },
+]
+
 const STAGES = [
   {
     n: '01',
@@ -109,34 +130,81 @@ export function Landing() {
 
       <hr className="rule" />
 
-      {/* ---- Hero ---------------------------------------------------------- */}
-      <section className="wrap grid items-center gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <div>
-          <h1 className="display">A research platform that publishes its failures.</h1>
-          <p className="lede mt-6">
-            Breast-ultrasound segmentation, federated learning over a simulated
-            quantum-key channel, molecular screening on a quantum kernel, and a
-            3D twin of the lesion. Thirty-nine claims are registered with a
-            target set in advance. Fifteen of them fail.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/command" className="btn btn-primary">
-              Open the instrument
-            </Link>
-            <a href="#register" className="btn btn-quiet">
-              Read the register
-            </a>
+      {/* ---- Hero ----------------------------------------------------------
+          The object is the subject. It is not an illustration of a lesion: it
+          is the lesion, reconstructed by the running pipeline from a real BUSI
+          frame, and the caption says which frame. The figure bleeds past the
+          container on wide screens so the geometry reads as an object in the
+          room rather than a thumbnail in a column. ------------------------- */}
+      <section className="hero">
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <h1 className="display">A research platform that publishes its failures.</h1>
+            <p className="lede mt-6">
+              Breast-ultrasound segmentation, federated learning over a
+              simulated quantum-key channel, molecular screening on a quantum
+              kernel, and a 3D twin of the lesion. Forty-two claims are
+              registered with a pass condition set in advance. Eighteen of
+              them fail, and they are on this page with the rest.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/command" className="btn btn-primary">
+                Open the instrument
+              </Link>
+              <a href="#register" className="btn btn-quiet">
+                Read the register
+              </a>
+            </div>
           </div>
-        </div>
 
-        <figure>
-          <Dendrite />
-          <figcaption>
-            One dendritic neuron, as the model computes it: each branch takes
-            the product of its own synapses, so it conducts only when all four
-            are open. A diagram of the architecture — it is not measured data.
-          </figcaption>
-        </figure>
+          <figure className="hero-figure">
+            <Stage3D kind="lesion" src={LESION.src} name="the lesion" />
+            <figcaption>
+              A real lesion, not a drawing of one: BUSI{' '}
+              <span className="num">{LESION.scan}</span>, segmented by the
+              U&#8209;Net and reconstructed by this platform —{' '}
+              {LESION.triangles.toLocaleString()} triangles over{' '}
+              {LESION.areaPx.toLocaleString()} px. Its depth is invented:
+              ultrasound is a 2D modality here, and the third dimension is an
+              extrusion of the flat mask. The surface colour is boundary
+              curvature — geometry, not a tissue property.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* ---- The four numbers ----------------------------------------------
+          Deliberately not a highlight reel. Two of the four are failures,
+          because a row of flattering figures is the one thing this page
+          cannot do and remain what it claims to be. -------------------------- */}
+      <section className="wrap stats">
+        <dl className="stat-row">
+          <div className="stat">
+            <dt className="num stat-n">42</dt>
+            <dd>
+              claims registered with a pass condition written down{' '}
+              <em>before</em> the experiment ran
+            </dd>
+          </div>
+          <div className="stat">
+            <dt className="num stat-n stat-fail">18</dt>
+            <dd>of them failed. Published rather than quietly dropped</dd>
+          </div>
+          <div className="stat">
+            <dt className="num stat-n">780</dt>
+            <dd>
+              real BUSI scans, of which 174 were excluded as near&#8209;duplicates
+              before any model saw them
+            </dd>
+          </div>
+          <div className="stat">
+            <dt className="num stat-n stat-fail">0.718</dt>
+            <dd>
+              held&#8209;out Dice against the 0.75 this project set itself. The
+              target is inside the interval, so the sample does not settle it
+            </dd>
+          </div>
+        </dl>
       </section>
 
       {/* ---- The register -------------------------------------------------- */}
@@ -151,10 +219,10 @@ export function Landing() {
           </p>
 
           <p className="num mt-8 text-[2.75rem] leading-none text-[color:var(--teal)]">
-            24 pass, 17 fail
+            24 pass, 18 fail
           </p>
           <p className="mt-2 text-sm text-[color:var(--ink-3)]">
-            of 42 registered claims. One untested, none left unreconciled.
+            of 42 registered claims. None untested, none left unreconciled.
           </p>
 
           <div className="mt-10 overflow-x-auto">
@@ -187,6 +255,73 @@ export function Landing() {
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      {/* ---- Where the register falls --------------------------------------
+          A bar per module, drawn from the same counts. It is a proportion of
+          claims upheld, never a completion bar: nothing here is a percentage
+          of work done, and the row states the three counts in words beside
+          the bar so the geometry is never the only way to read it. --------- */}
+      <section className="wrap">
+        <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-start">
+          <div>
+            <h2 className="display">Where the register falls</h2>
+            <p className="lede mt-5">
+              The same forty-two claims, grouped by the module that registered
+              them. The bar is the share upheld — not progress, and not a
+              percentage of anything built.
+            </p>
+
+            <table className="modules mt-10">
+              <thead>
+                <tr>
+                  <th scope="col">Module</th>
+                  <th scope="col" className="modules-bar-head">Upheld</th>
+                  <th scope="col" className="modules-n">Pass</th>
+                  <th scope="col" className="modules-n">Fail</th>
+                  <th scope="col" className="modules-n">Registered</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MODULES.map((m) => (
+                  <tr key={m.name}>
+                    <th scope="row">{m.name}</th>
+                    <td>
+                      {/* The bar is decoration over a number that is already
+                          in the row. aria-hidden keeps a screen reader from
+                          reading the same fact twice. */}
+                      <span aria-hidden className="bar">
+                        <span
+                          className="bar-fill"
+                          style={{ width: `${(m.passed / m.registered) * 100}%` }}
+                        />
+                      </span>
+                    </td>
+                    <td className="num modules-n">{m.passed}</td>
+                    <td className="num modules-n">
+                      {m.failed}
+                      {m.untested > 0 ? (
+                        <span className="modules-note">+{m.untested} untested</span>
+                      ) : null}
+                    </td>
+                    <td className="num modules-n">{m.registered}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <figure>
+            <Dendrite />
+            <figcaption>
+              The arrangement the platform is named for: each branch takes the
+              product of its own synapses, so it conducts only when all four are
+              open. It is also the module with the weakest record above — claim
+              1.7 found that removing this very compartment raises test AUC from
+              0.6859 to 0.8197. A diagram of the architecture, not measured data.
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -241,37 +376,43 @@ export function Landing() {
       <section className="wrap">
         <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
           <div>
-            <h2 className="display">Two candidates, and whether the model got them right</h2>
+            <h2 className="display">A ranked candidate, and what the rank is worth</h2>
             <p className="lede mt-5">
-              The ranking puts one compound above another. The comparison says
-              whether the assay agrees — and when the model has inverted a pair,
-              it says that instead.
+              The screener orders compounds by a quantum-kernel SVM margin and
+              says whether the assay agrees. Against classical controls on the
+              same folds, the quantum arm won 6 of 480 paired comparisons — so
+              the ordering is reported, and the kernel's advantage is not.
             </p>
             <p className="mt-5 text-[0.9375rem]">
-              The two conformers are never superposed. Each was embedded and
-              relaxed from its own SMILES string, so the coordinate sets share
-              no frame of reference; aligning them would make the most
-              persuasive and least honest picture in the project.
+              In the instrument, two candidates are compared side by side and
+              never superposed. Each conformer is embedded and relaxed from its
+              own SMILES string, so the coordinate sets share no frame of
+              reference; aligning them would make the most persuasive and least
+              honest picture in the project.
             </p>
           </div>
           <figure>
-            <img
-              className="shot-crop"
-              src="/shots/molecules.png"
-              width={1176}
-              height={1702}
-              alt="Two BACE-1 candidates side by side in separate 3D viewports, with a line stating the model put one at rank 1 and the other at rank 3 and that the ordering is consistent with the labels, above a table of computed descriptors and their differences."
-            />
+            <Stage3D kind="molecule" src={MOLECULE.src} name="the compound" />
             <figcaption>
-              Two BACE-1 candidates in the running application. Each number
-              carries a badge saying where it came from.
+              <span className="num">{MOLECULE.cid}</span>, the compound the
+              quantum kernel ranked first — {MOLECULE.heavyAtoms} heavy atoms
+              and {MOLECULE.bonds} bonds, as the screener recorded them.
+              The atoms and bonds come from the assay dataset; the coordinates
+              are computed, one low&#8209;energy conformer from an ETKDGv3
+              embedding relaxed under MMFF94. It is not a measured geometry and
+              not a binding pose: nothing here was docked against BACE&#8209;1
+              or anything else.
             </figcaption>
           </figure>
         </div>
       </section>
 
-      {/* ---- The boundaries ------------------------------------------------ */}
-      <section className="band">
+      {/* ---- The boundaries -------------------------------------------------
+          The one full-bleed colour block on the page, and it is spent on the
+          limitations rather than on a call to action. That is the inversion
+          the page exists to make: the block a reader's eye lands on hardest
+          carries what the work cannot do. ---------------------------------- */}
+      <section className="band band-deep">
         <div className="wrap">
           <h2 className="display">What this is not</h2>
           <p className="lede mt-5">

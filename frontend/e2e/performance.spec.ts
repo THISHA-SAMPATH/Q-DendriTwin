@@ -202,6 +202,74 @@ test.describe('the twin viewport', () => {
   })
 })
 
+test.describe('the overview page stages', () => {
+  /*
+   * Triangle counts, draw calls and whether a renderer draws at all are
+   * properties of the scene, not of the adapter, so they are measurable here
+   * even though Playwright renders on SwiftShader. The frame times are not,
+   * and are deliberately absent: E23 measures those on the real Intel HD 4600
+   * (16.70ms median for both stages, nothing over 33.4ms).
+   */
+
+  test('each stage stays inside the triangle budget and draws in few calls', async ({
+    page,
+  }) => {
+    //: Measured: lesion 864 triangles in 1 call, compound 7,248 in 4. The
+    //: compound figure is the same one ADR-0070 brought the instrument's
+    //: viewport down to, and it is the one that was over budget before.
+    await page.goto('/')
+
+    const lesion = page.locator('.stage-lesion')
+    await expect(lesion.locator('canvas')).toBeVisible({ timeout: 30_000 })
+    await page.waitForTimeout(800)
+    const lesionInfo = await gpu(page, 'landing-lesion')
+    expect(lesionInfo, 'no lesion renderer was registered').not.toBeNull()
+    expect(lesionInfo!.triangles).toBeLessThanOrEqual(8_000)
+    expect(lesionInfo!.triangles, 'an empty scene would mean nothing drew').toBeGreaterThan(0)
+    expect(lesionInfo!.calls, 'lesion draw calls').toBeLessThanOrEqual(4)
+
+    const molecule = page.locator('.stage-molecule')
+    await molecule.scrollIntoViewIfNeeded()
+    await expect(molecule.locator('canvas')).toBeVisible({ timeout: 30_000 })
+    await page.waitForTimeout(800)
+    const moleculeInfo = await gpu(page, 'landing-molecule')
+    expect(moleculeInfo, 'no compound renderer was registered').not.toBeNull()
+    expect(moleculeInfo!.triangles).toBeLessThanOrEqual(8_000)
+    expect(moleculeInfo!.calls, 'compound draw calls').toBeLessThanOrEqual(8)
+  })
+
+  test('a stage scrolled out of view stops drawing', async ({ page }) => {
+    /*
+     * The page's whole performance argument rests on this: two stages are
+     * affordable because only the one being looked at costs anything. If the
+     * IntersectionObserver wiring breaks, nothing looks wrong -- both scenes
+     * stay correct and the laptop quietly renders two rotating objects for
+     * ever. Measured on the real adapter: 0 frames across 165 ticks (E23).
+     */
+    await page.goto('/')
+    await expect(page.locator('.stage-lesion canvas')).toBeVisible({ timeout: 30_000 })
+    await page.waitForTimeout(800)
+
+    await page.locator('.stage-molecule').scrollIntoViewIfNeeded()
+    await expect(page.locator('.stage-molecule canvas')).toBeVisible({ timeout: 30_000 })
+    await page.waitForTimeout(1200)
+
+    const drawn = await page.evaluate(async () => {
+      const registry = (window as unknown as Record<string, unknown>).__qdtGL as
+        | Map<string, { info: { render: { frame: number } } }>
+        | undefined
+      const read = () => registry?.get('landing-lesion')?.info.render.frame ?? null
+      const before = read()
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      const after = read()
+      return before === null || after === null ? null : after - before
+    })
+
+    expect(drawn, 'the lesion renderer was not registered').not.toBeNull()
+    expect(drawn, 'the off-screen stage kept drawing').toBe(0)
+  })
+})
+
 test.describe('with WebGL unavailable', () => {
   /**
    * The regression this exists for was severe and silent.

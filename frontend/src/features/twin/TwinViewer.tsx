@@ -484,7 +484,7 @@ export function TwinViewer({
 
       <figcaption className="sr-only">{description}</figcaption>
 
-      <p className="pointer-events-none absolute bottom-1.5 left-2 m-0 text-[10px] text-ink-3">
+      <p className="pointer-events-none absolute bottom-1.5 left-2 m-0 text-[10px] text-well-ink-2">
         Drag to rotate · scroll to zoom · use the view buttons from the keyboard
       </p>
     </figure>

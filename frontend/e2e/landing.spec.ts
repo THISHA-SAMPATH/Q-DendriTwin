@@ -28,11 +28,36 @@ test.describe('the overview page', () => {
      * and it is the kind of edit that looks like tidying.
      */
     await page.goto('/')
-    await expect(page.getByText(/24 pass, 15 fail/)).toBeVisible()
-    await expect(page.getByText(/of 39 registered claims/i)).toBeVisible()
+    await expect(page.getByText(/24 pass, 18 fail/)).toBeVisible()
+    await expect(page.getByText(/of 42 registered claims/i)).toBeVisible()
 
     const fails = page.getByRole('cell', { name: 'FAIL', exact: true })
     expect(await fails.count()).toBeGreaterThan(0)
+  })
+
+  test('draws both 3D objects, each with a way to stop it', async ({ page }) => {
+    /*
+     * The two stages are the page's only WebGL. A canvas that never gets a
+     * context leaves a captioned empty box, which reads as finished and shows
+     * nothing -- the same failure the image test below exists for.
+     *
+     * The pause control is not decoration: both objects turn by themselves,
+     * which WCAG 2.2.2 requires a reader to be able to stop.
+     */
+    await page.goto('/')
+
+    const lesion = page.locator('.stage-lesion')
+    await expect(lesion.locator('canvas')).toBeVisible({ timeout: 30_000 })
+    await expect(lesion.getByRole('button', { name: /pause the lesion/i })).toBeVisible()
+
+    //: Scrolled to, because nothing is fetched until the object is near view.
+    const molecule = page.locator('.stage-molecule')
+    await molecule.scrollIntoViewIfNeeded()
+    await expect(molecule.locator('canvas')).toBeVisible({ timeout: 30_000 })
+
+    const pause = lesion.getByRole('button', { name: /pause the lesion/i })
+    await pause.click()
+    await expect(lesion.getByRole('button', { name: /turn the lesion/i })).toBeVisible()
   })
 
   test('loads every picture it promises', async ({ page }) => {
@@ -63,7 +88,7 @@ test.describe('the overview page', () => {
     await page.goto('/')
     for (const target of [
       page.getByRole('heading', { name: /publishes its failures/i }),
-      page.getByText(/Thirty-nine claims are registered/i),
+      page.getByText(/Forty-two claims are\s+registered/i),
       page.getByRole('link', { name: /open the instrument/i }).nth(1),
     ]) {
       const box = await target.boundingBox()
@@ -86,6 +111,15 @@ test.describe('the overview page', () => {
 
   test.describe('with motion turned off', () => {
     test.use({ reducedMotion: 'reduce' })
+
+    test('the 3D objects start still', async ({ page }) => {
+      //: They turn on their own, so a reader who has asked for less motion
+      //: must get a stopped object -- and the control must offer to start it.
+      await page.goto('/')
+      const lesion = page.locator('.stage-lesion')
+      await expect(lesion.locator('canvas')).toBeVisible({ timeout: 30_000 })
+      await expect(lesion.getByRole('button', { name: /turn the lesion/i })).toBeVisible()
+    })
 
     test('the dendrite still reads, settled rather than mid-cycle', async ({ page }) => {
       /*

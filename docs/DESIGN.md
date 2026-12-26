@@ -204,6 +204,45 @@ But the budget is tight, and the design reflects it:
 
 ---
 
+## 7a. The overview page's 3D (ADR-0079)
+
+The overview page carries two WebGL objects, and both are **endpoint responses
+saved verbatim** rather than models made for the page: the hero is a real BUSI
+lesion reconstructed by `build_twin` (864 triangles, 69,526 px), and the
+screening figure is the compound the quantum kernel ranked first (40 heavy
+atoms, 44 bonds). They are parsed by the same strict schemas the instrument
+uses and drawn by the same geometry functions, so the page cannot render either
+differently from the application. `landingAssets.test.ts` checks every figure
+printed in the captions against the shipped files.
+
+Rules that follow from the hardware and from what the captions claim:
+
+- **One context *draws* at a time; two are retained.** Each stage fetches
+  nothing until it is near the viewport and sets `frameloop` to `never` once
+  scrolled away — measured at 0 frames drawn while off screen (E23). Idling a
+  renderer does not dispose it, so a reader who reaches the foot of the page
+  is holding two live contexts.
+- **Light sums below about 2.** The lesion is lit by a raking key summing to
+  1.95. Past roughly 2, ACES carries the lit face toward white and the
+  curvature ramp stops being readable — which would make the caption's claim
+  that the surface colour *is* curvature untrue on screen. Same failure as
+  ADR-0069.
+- **Rake, do not front-light.** A frontal key flattens the extrusion's stepped
+  wall into one even field. That staircase is the mask's own pixel
+  quantisation and is worth seeing.
+- **Fit the smaller half-angle.** The camera fits the lesser of the horizontal
+  and vertical fields, read from the renderer. Fitting the vertical alone crops
+  the object on a stage taller than it is wide, which is every phone.
+- **Anything that turns by itself carries a pause control**, and starts stopped
+  under `prefers-reduced-motion` (WCAG 2.2.2).
+
+The numeral row under the hero takes its form from the reference design and
+refuses its content: two of its four figures are failures, because a row of
+flattering numbers is the one thing this page cannot do. The single full-bleed
+colour block is spent on *What this is not* rather than on a call to action.
+
+---
+
 ## 8. Accessibility
 
 WCAG 2.2 AA is the floor, and it was audited in a real browser rather than
@@ -215,6 +254,17 @@ assumed. Two defects were found and fixed during Milestone 1:
    names the page and states that it is a research demonstration, not a medical
    device.
 
+A third was found in December 2026 (ADR-0079) and is worth recording because
+of how it hid: the hint over the molecule and twin canvases was set in
+`--qdt-ink-3`, a token tuned for the **page** background, while sitting on the
+near-black `well`. In dark theme that is 5.85:1 and passes; in light theme it
+is 2.94:1 and fails AA at 10px. The token for that surface is
+`--qdt-well-ink-2`, at 7.68:1 in both. **A colour token carries the surface it
+was measured against**, and moving text onto a different surface means
+re-checking it, not reusing the name.
+
 Current state: one banner, one `main`, four labelled regions, correct heading
 order, no element without an accessible name, no unlabelled SVG, `lang="en"`, no
-horizontal overflow at 375 px. Focus rings are visible and use the accent.
+horizontal overflow at 375 px. Focus rings are visible and use the accent. The
+18 checks in `e2e/accessibility.spec.ts` and the 8 in `e2e/landing.spec.ts`
+pass, axe reporting no violations on either route.
