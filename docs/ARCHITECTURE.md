@@ -36,10 +36,19 @@ C:\Users\Admin\Downloads\Q-DendriTwin\
 │   │   └── digital_twin/
 │   └── tests/
 ├── frontend/
-├── notebooks/                   # Colab/Kaggle training, self-contained
+├── notebooks/                   # empty; see the note below
 ├── experiments/                 # experiment configs; outputs go to D:\qdt\runs
 └── docs/
 ```
+
+`notebooks/` is empty, and holds only a `.gitkeep` to keep the path in the
+tree. It was intended for Colab and Kaggle training notebooks; training was
+done with the scripts in `experiments/` instead, which are versioned, seeded
+and runnable from `scripts/reproduce.ps1` in a way a notebook is not. The
+directory is kept because the ONNX export path still assumes a GPU elsewhere,
+and that is where such a notebook would go. Listed here as empty rather than
+described as populated.
+
 
 ### The one hard rule
 

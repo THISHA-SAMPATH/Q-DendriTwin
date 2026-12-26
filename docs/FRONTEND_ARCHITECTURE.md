@@ -507,3 +507,40 @@ fetched moments earlier while the twin was still building, and told the reader
 that no reconstruction had been requested — directly beneath the reconstruction.
 That was on screen before it was fixed, and no test caught it: both queries were
 individually correct.
+
+---
+
+## The one console warning, and why it stays
+
+Loading any page with a 3D view prints:
+
+```
+THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+```
+
+It is not ours. `@react-three/fiber` 9.8.2 constructs a `THREE.Clock` in its
+own render loop, and `three` 0.188.0 deprecated that class. Nothing in
+`src/` names `Clock`:
+
+```powershell
+Select-String -Path frontend/src/*.ts,frontend/src/**/*.tsx -Pattern "Clock"
+```
+
+returns nothing. There is no supported way to make React Three Fiber use
+`THREE.Timer` from outside it, so the fix is a version of the library that
+has moved across, and the options meanwhile would be pinning `three` back or
+silencing the console -- both worse than one honest warning.
+
+It is written down here so the next person does not spend an afternoon
+looking for it in this codebase. A console that prints one known, explained
+warning is still a quiet console; a console whose warnings nobody has
+accounted for is not.
+
+### Production build weight
+
+`build.sourcemap` is `false` (`vite.config.ts`). It was `true`, which put
+11 MB of maps into a 13 MB `dist` -- about five sixths of everything
+deployed -- with nothing to consume them: there is no error-reporting service
+to symbolicate a trace, and the source is already public in this repository.
+Turning it off took `dist` to 2.9 MB. Set it back to `true` while chasing a
+production-only fault.

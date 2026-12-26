@@ -84,3 +84,9 @@ desktop.ini
 
 # ---- Drafted commit messages (never committed; purged from history once already) ----
 commit-*.txt
+
+# Screenshots that `frontend/scripts/capture-shots.mjs` produces for local
+# inspection. Only twin.png is rendered by the site, so only twin.png is
+# committed -- anything else in public/ ships to every visitor unused.
+frontend/public/shots/*
+!frontend/public/shots/twin.png

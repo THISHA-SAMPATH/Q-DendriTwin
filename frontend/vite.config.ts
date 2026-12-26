@@ -28,7 +28,16 @@ export default defineConfig({
     // Intel HD Graphics 4600 / 3.69 GB RAM: keep the main chunk small so the
     // 3D and charting libraries load only on the routes that need them.
     target: 'es2022',
-    sourcemap: true,
+    // Off, after measuring: the maps were 11 MB of a 13 MB `dist`, roughly
+    // five sixths of everything deployed, and nothing consumed them. There is
+    // no error-reporting service wired up to symbolicate a stack trace, and
+    // the source they would reveal is already public under Apache-2.0 in this
+    // repository -- so they bought no transparency the repository does not
+    // already give, at the cost of most of the bundle.
+    //
+    // Set this to true while debugging a production-only fault; it is one
+    // line and a rebuild.
+    sourcemap: false,
     // No manualChunks. A manual chunk is emitted as a `modulepreload` link in
     // index.html, so grouping a library there makes it download on first paint
     // even when the only module importing it is lazily loaded. That cost this

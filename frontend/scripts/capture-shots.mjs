@@ -1,8 +1,24 @@
+/*
+ * Screenshots for the site itself. Only `twin.png` is consumed -- the overview
+ * page renders it (src/app/Landing.tsx). The other captures below are a
+ * developer convenience for looking at a panel at 2x without running the app;
+ * they are deliberately NOT committed, because an image in `public/` ships to
+ * every visitor whether or not a page references it. Two of them did exactly
+ * that for a while, at 415 KB.
+ *
+ * Needs the API running with real adapters and BUSI present; override the scan
+ * with QDT_SHOT_SCAN.
+ */
 import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const OUT = 'C:/Users/Admin/Downloads/Q-DendriTwin/frontend/public/shots'
-const SCAN = 'D:/qdt/datasets/busi_raw/malignant/malignant (1).png'
+// Resolved from this file, not written out: the absolute path that used to be
+// here only existed on one laptop.
+const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'shots')
+const SCAN =
+  process.env.QDT_SHOT_SCAN ?? 'D:/qdt/datasets/busi_raw/malignant/malignant (1).png'
 mkdirSync(OUT, { recursive: true })
 
 const browser = await chromium.launch()
