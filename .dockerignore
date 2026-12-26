@@ -1,0 +1,31 @@
+# The image needs the API, its dependencies and the checked-in results the API
+# serves. Everything else is weight: the frontend is deployed separately as a
+# static site, and the experiments are run on a workstation, not in the image.
+
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+
+# The frontend ships to Vercel, not here.
+frontend
+
+# Experiment *scripts* are not run in the image; their recorded *results* are,
+# because the API serves them as checked-in evidence. The negation is load
+# bearing: without it the Dockerfile's `COPY experiments/results/` finds an
+# empty context and every recorded-figure endpoint 404s.
+experiments
+!experiments/results
+notebooks
+tools
+
+docs
+*.md
+!backend/models/README.md
+
+.env
+.env.*
+!.env.example

@@ -1,0 +1,55 @@
+# Render blueprint for the Q-DendriTwin API.
+#
+# Render is chosen here only because its free tier runs a Docker image as one
+# long-lived container, which is what this API needs and what a serverless
+# platform cannot give it: `diagnostics/analyse` writes a mask to disk and the
+# twin endpoint reads that mask back on a LATER request. Railway and Fly.io
+# work the same way from the same Dockerfile; nothing below is Render-specific
+# except the file format.
+#
+# Deploy: push this file, then in the Render dashboard choose
+# New > Blueprint and point it at the repository.
+services:
+  - type: web
+    name: qdt-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # The build context must be the repository root, not `backend/`:
+    # `app/config.py` reads `experiments/results` from two levels above itself.
+    dockerContext: .
+    plan: free
+    region: oregon
+    healthCheckPath: /api/health
+    envVars:
+      # SYNTHETIC output, labelled as such in every response and badged in the
+      # interface. Switch to "real" only once backend/models/ holds the three
+      # artefacts -- see backend/models/README.md.
+      - key: QDT_ADAPTERS
+        value: fake
+      - key: QDT_DATA_ROOT
+        value: /data
+      - key: QDT_MODEL_DIR
+        value: /models
+      - key: QDT_LOG_JSON
+        value: "true"
+      # The browser calls this API from the Vercel domain, so that origin must
+      # be allowed by name. Set it in the dashboard once the frontend has its
+      # final URL; a wrong value here fails as a CORS error in the browser
+      # console while the API itself looks perfectly healthy, which is a
+      # confusing hour if you are not expecting it.
+      - key: QDT_CORS_ORIGINS
+        sync: false
+
+# On the free plan the container's filesystem is NOT a persistent disk. It
+# survives for as long as the instance runs -- which is enough for the
+# analyse-then-reconstruct flow, because both requests hit the same container --
+# but it is wiped on every redeploy and restart, and the service sleeps after
+# about 15 minutes of inactivity, so the first request after a nap waits for a
+# cold start. Uploaded scans and runs do not outlive that. For a demonstration
+# that is the right trade; for anything you want to keep, attach a disk, which
+# is a paid feature:
+#
+#    disk:
+#      name: qdt-data
+#      mountPath: /data
+#      sizeGB: 1
