@@ -40,6 +40,29 @@ Push-Location (Join-Path $root 'backend')
 Invoke-Gate 'backend: ruff check'        { & $serve -m ruff check . }
 Invoke-Gate 'backend: ruff format'       { & $serve -m ruff format --check . }
 Invoke-Gate 'backend: pytest'            { & $serve -m pytest tests/ -q }
+
+# The pass above runs on a machine that HAS D:\qdt, so a test that quietly
+# depends on this laptop still passes it. That is exactly how two tests in
+# test_dendritic_adapter.py reached main: they pointed at the real model
+# directory, found the checkpoint here, and on the runner got a
+# checkpoint-missing error standing in for the refusal they meant to assert.
+#
+# This second pass points the data and model roots at empty directories, so the
+# suite sees what a fresh clone sees. Tests that genuinely need the artefacts
+# skip, by their own guards; tests that only thought they did now fail here
+# instead of in CI.
+$fresh = Join-Path ([System.IO.Path]::GetTempPath()) ("qdt-fresh-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Force -Path (Join-Path $fresh 'data'), (Join-Path $fresh 'models') | Out-Null
+Invoke-Gate 'backend: pytest (fresh clone)' {
+    $env:QDT_DATA_ROOT = Join-Path $fresh 'data'
+    $env:QDT_MODEL_DIR = Join-Path $fresh 'models'
+    $env:QDT_ADAPTERS = 'fake'
+    try { & $serve -m pytest tests/ -q }
+    finally {
+        Remove-Item Env:QDT_DATA_ROOT, Env:QDT_MODEL_DIR, Env:QDT_ADAPTERS -ErrorAction SilentlyContinue
+    }
+}
+Remove-Item -Recurse -Force $fresh -ErrorAction SilentlyContinue
 Pop-Location
 
 # --- frontend, as ci.yml runs it from the frontend/ directory ----------------

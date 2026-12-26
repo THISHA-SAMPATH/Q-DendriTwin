@@ -22,7 +22,13 @@ from modules.dendritic.features import FEATURE_NAMES, N_FEATURES
 
 #: The shipped checkpoint lives outside the repository (ADR-0003), so tests that
 #: need it skip on a fresh clone rather than failing it.
-MODEL_DIR = Path(r"D:\qdt\models")
+#: Taken from settings rather than written out, so that `QDT_MODEL_DIR` can
+#: point this at an empty directory and reproduce what a fresh clone sees. With
+#: the default settings it resolves to the same `D:\qdt\models` it used to name
+#: outright, so nothing changes on this machine -- what changes is that the
+#: fresh-clone case becomes reachable from a local run instead of only from CI,
+#: which is where two tests that silently needed this drive were finally caught.
+MODEL_DIR = get_settings().resolved_model_dir
 checkpoint_only = pytest.mark.skipif(
     not (MODEL_DIR / get_settings().classifier_name).exists(),
     reason="dendritic checkpoint not trained",
@@ -181,7 +187,16 @@ def _write_mask(path, array):
     return path
 
 
-def test_classify_refuses_an_empty_mask(tmp_path):
+#: These two reach `classify()`, which loads the checkpoint BEFORE it looks at
+#: the mask, so they need one present. They originally pointed at MODEL_DIR --
+#: the real `D:\qdt\models` -- and so passed here and failed on any machine
+#: without that drive, CI included, with the checkpoint-missing error standing
+#: in for the refusal they meant to assert. The fixture gives them a checkpoint
+#: of their own, which is what the rest of this file already does, and keeps the
+#: guard under test everywhere rather than skipping it exactly where nobody is
+#: watching. The two `_mask_is_empty` tests below need no checkpoint and so take
+#: `tmp_path`: a directory that exists on every machine.
+def test_classify_refuses_an_empty_mask(trained_checkpoint: Path, tmp_path: Path) -> None:
     """Found by end-to-end testing, not by unit tests.
 
     The segmenter returns an empty mask when it finds nothing above threshold
@@ -197,12 +212,12 @@ def test_classify_refuses_an_empty_mask(tmp_path):
     Image.fromarray(np.full((64, 64), 120, dtype=np.uint8)).save(scan)
     mask = _write_mask(tmp_path / "scan_mask.png", np.zeros((64, 64), dtype=bool))
 
-    module = DendriticModule(MODEL_DIR)
+    module = DendriticModule(trained_checkpoint.parent)
     with pytest.raises(AdapterUnavailableError, match="no lesion pixels"):
         module.classify(scan, mask)
 
 
-def test_empty_mask_refusal_explains_itself(tmp_path):
+def test_empty_mask_refusal_explains_itself(trained_checkpoint: Path, tmp_path: Path) -> None:
     """The message must say an empty mask is not evidence of benignity --
     otherwise a caller catching it may well default to 'negative'."""
     from PIL import Image
@@ -211,7 +226,7 @@ def test_empty_mask_refusal_explains_itself(tmp_path):
     Image.fromarray(np.full((64, 64), 120, dtype=np.uint8)).save(scan)
     mask = _write_mask(tmp_path / "scan_mask.png", np.zeros((64, 64), dtype=bool))
 
-    module = DendriticModule(MODEL_DIR)
+    module = DendriticModule(trained_checkpoint.parent)
     with pytest.raises(AdapterUnavailableError) as caught:
         module.classify(scan, mask)
     assert "not evidence of a benign finding" in str(caught.value)
@@ -226,7 +241,7 @@ def test_a_non_empty_mask_is_not_refused(tmp_path):
     blob = (xx - 32) ** 2 + (yy - 32) ** 2 < 100
     mask = _write_mask(tmp_path / "scan_mask.png", blob)
 
-    module = DendriticModule(MODEL_DIR)
+    module = DendriticModule(tmp_path)
     assert module._mask_is_empty(mask) is False
 
 
@@ -237,7 +252,7 @@ def test_mask_emptiness_ignores_near_black_noise(tmp_path):
     noisy = np.full((32, 32), 40, dtype=np.uint8)
     path = tmp_path / "m.png"
     Image.fromarray(noisy).save(path)
-    assert DendriticModule(MODEL_DIR)._mask_is_empty(path) is True
+    assert DendriticModule(tmp_path)._mask_is_empty(path) is True
 
 
 @checkpoint_only
