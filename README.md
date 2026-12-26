@@ -10,6 +10,14 @@ That is the whole product. It is built to be **checked**, not to impress — and
 most of what it found is negative, which is why the results are near the top
 rather than buried.
 
+**[Open the platform](https://q-dendri-twin.vercel.app)** · [API health](https://qdt-api.onrender.com/api/health) · [API schema](https://qdt-api.onrender.com/api/docs)
+
+The deployment runs the **trained** segmenter and classifier, not fixtures:
+upload an ultrasound frame at `/command` and the U-Net that produced every
+figure below runs on it. The API sleeps after about fifteen minutes of
+inactivity, so the first request after a quiet spell waits for a cold start,
+and uploads do not survive a redeploy. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ![The overview page: the headline reads "A research platform that publishes its failures", beside a 3D reconstruction of a real BUSI lesion with a control to stop it turning](docs/images/landing-hero.png)
 
 *The overview page at* `/`*. The figure is one dendritic neuron drawn the way
